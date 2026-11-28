@@ -80,8 +80,10 @@ enum RunHeartRateFinish {
     /// The source stored for a run the watch measured (path B).
     static let watchSource = "Apple Watch"
     /// A summary opened within this long of the run's end asks Health again if
-    /// it has no heart rate yet: a watch syncs to Health some time after a run.
-    /// Older than this, the answer is whatever it was.
+    /// it has no heart rate yet, or has only Health's: a watch or a Garmin
+    /// syncs to Health some time after a run, so a few samples at Finish can
+    /// become the whole run later. Older than this, the answer is whatever it
+    /// was.
     static let requeryWindow: TimeInterval = 7 * 24 * 60 * 60
 
     /// What a run keeps once it ends.
@@ -111,16 +113,33 @@ enum RunHeartRateFinish {
         return RunHeartRateRecord(averageBpm: summary.averageBpm, maxBpm: summary.maxBpm, source: healthSource)
     }
 
-    /// Whether a saved run should ask Health again: it ended, it has no heart
-    /// rate, the setting is not Off, and it ended less than seven days ago.
-    static func shouldRequery(endedAt: Date?, hasFigures: Bool, setting: HeartRateSetting, now: Date) -> Bool {
-        guard setting != .off, !hasFigures, let endedAt else { return false }
+    /// Whether a saved run should ask Health again: it ended, the setting is
+    /// not Off, it ended less than seven days ago, and it has no heart rate or
+    /// only figures Health gave it. A run a strap or the watch measured live is
+    /// never asked again: what it heard is the run's own.
+    static func shouldRequery(endedAt: Date?, hasFigures: Bool, source: String?,
+                              setting: HeartRateSetting, now: Date) -> Bool {
+        guard setting != .off, let endedAt else { return false }
+        guard !hasFigures || source == healthSource else { return false }
         let age = now.timeIntervalSince(endedAt)
         return age < requeryWindow
     }
 
-    /// Fills a saved run's heart rate from Health when `shouldRequery` says to.
-    /// True when it changed the run; the caller saves.
+    /// Whether Health's new answer replaces what a run has. A run with nothing
+    /// takes it; a Health-sourced run takes it when it differs, because a
+    /// device that syncs after the run adds the samples Finish did not have,
+    /// and Health's figures are the run's figures. The run keeps no sample
+    /// count, so the figures are what is compared; an empty answer is no
+    /// answer and never clears a run. A live source's figures are never
+    /// replaced.
+    static func replaces(_ stored: RunHeartRateRecord?, with new: RunHeartRateRecord) -> Bool {
+        guard let stored else { return true }
+        return stored.source == healthSource && stored != new
+    }
+
+    /// Fills a saved run's heart rate from Health when `shouldRequery` says to,
+    /// and `replaces` takes the answer. True when it changed the run; the
+    /// caller saves.
     ///
     /// Health answers after a wait, and the run can be deleted in the meantime
     /// (the review's Delete, or the list's): nothing is written to a model that
@@ -132,12 +151,21 @@ enum RunHeartRateFinish {
                      isStillWanted: @MainActor () -> Bool = { true }) async -> Bool {
         guard let endedAt = activity.endedAt,
               shouldRequery(endedAt: endedAt, hasFigures: activity.averageBpm != nil || activity.maxBpm != nil,
-                            setting: setting, now: now),
+                            source: activity.heartRateSource, setting: setting, now: now),
               let record = await fromHealth(history, from: activity.startedAt, to: endedAt) else { return false }
-        guard !Task.isCancelled, isStillWanted(), !activity.isDeleted, activity.modelContext != nil
+        guard !Task.isCancelled, isStillWanted(), !activity.isDeleted, activity.modelContext != nil,
+              replaces(stored(in: activity), with: record)
         else { return false }
         apply(record, to: activity)
         return true
+    }
+
+    /// What a run has now, or nil when it has no figures.
+    @MainActor
+    private static func stored(in activity: OutdoorActivity) -> RunHeartRateRecord? {
+        guard activity.averageBpm != nil || activity.maxBpm != nil else { return nil }
+        return RunHeartRateRecord(averageBpm: activity.averageBpm ?? 0, maxBpm: activity.maxBpm ?? 0,
+                                  source: activity.heartRateSource ?? "")
     }
 
     static func apply(_ record: RunHeartRateRecord?, to activity: OutdoorActivity) {

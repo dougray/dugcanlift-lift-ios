@@ -248,7 +248,7 @@ final class RunHeartRatePipelineTests: XCTestCase {
     /// Held by the test: a model is only in a store while its context lives.
     private var storeContext: ModelContext!
 
-    private func finishedRun(endedAt: Date, figures: Bool = false) -> OutdoorActivity {
+    private func finishedRun(endedAt: Date, figures: Bool = false, source: String = "Polar H10") -> OutdoorActivity {
         if storeContext == nil { storeContext = ModelContext(container) }
         let activity = OutdoorActivity(activityType: .run, startedAt: endedAt.addingTimeInterval(-1800))
         storeContext.insert(activity)
@@ -256,9 +256,102 @@ final class RunHeartRatePipelineTests: XCTestCase {
         if figures {
             activity.averageBpm = 140
             activity.maxBpm = 160
-            activity.heartRateSource = "Polar H10"
+            activity.heartRateSource = source
         }
         return activity
+    }
+
+    // MARK: - A Health-sourced run fills in later
+
+    /// A few samples at Finish, then a Garmin syncs the whole run: the summary
+    /// takes Health's fuller answer.
+    func testAHealthSourcedRunIsRequeriedAndTakesTheFullerAnswer() async {
+        let activity = finishedRun(endedAt: now.addingTimeInterval(-2 * 86_400), figures: true, source: "Health")
+        let history = FakeHistory([120, 150, 170, 160])
+        let changed = await RunHeartRateFinish.fill(activity, setting: .automatic, history: history, now: now)
+        XCTAssertTrue(changed)
+        XCTAssertEqual(history.calls.count, 1)
+        XCTAssertEqual(activity.averageBpm, 150)
+        XCTAssertEqual(activity.maxBpm, 170)
+        XCTAssertEqual(activity.heartRateSource, "Health")
+    }
+
+    /// Health saying the same again changes nothing, so nothing is saved.
+    func testAHealthSourcedRunWhoseAnswerIsTheSameIsNotChanged() async {
+        let activity = finishedRun(endedAt: now.addingTimeInterval(-86_400), figures: true, source: "Health")
+        let history = FakeHistory([120, 160])          // average 140, max 160: what it has
+        let changed = await RunHeartRateFinish.fill(activity, setting: .automatic, history: history, now: now)
+        XCTAssertEqual(history.calls.count, 1)
+        XCTAssertFalse(changed)
+    }
+
+    /// An empty answer or a Health failure never clears what a run has.
+    func testAHealthSourcedRunIsNeverClearedByAnEmptyOrFailedAnswer() async {
+        let activity = finishedRun(endedAt: now.addingTimeInterval(-86_400), figures: true, source: "Health")
+        let empty = FakeHistory([])
+        let emptyChanged = await RunHeartRateFinish.fill(activity, setting: .automatic, history: empty, now: now)
+        XCTAssertFalse(emptyChanged)
+        let failing = FakeHistory([100])
+        failing.error = Boom()
+        let failedChanged = await RunHeartRateFinish.fill(activity, setting: .automatic, history: failing, now: now)
+        XCTAssertFalse(failedChanged)
+        XCTAssertEqual(activity.averageBpm, 140)
+        XCTAssertEqual(activity.maxBpm, 160)
+        XCTAssertEqual(activity.heartRateSource, "Health")
+    }
+
+    /// A run the watch measured live is the watch's: Health never touches it.
+    func testAWatchMeasuredRunIsNeverRequeried() async {
+        let activity = finishedRun(endedAt: now.addingTimeInterval(-86_400), figures: true, source: "Apple Watch")
+        let history = FakeHistory([100, 190])
+        let changed = await RunHeartRateFinish.fill(activity, setting: .automatic, history: history, now: now)
+        XCTAssertFalse(changed)
+        XCTAssertEqual(history.calls.count, 0)
+        XCTAssertEqual(activity.averageBpm, 140)
+        XCTAssertEqual(activity.heartRateSource, "Apple Watch")
+    }
+
+    func testAHealthSourcedRunOlderThanSevenDaysIsNotRequeried() async {
+        let activity = finishedRun(endedAt: now.addingTimeInterval(-7 * 86_400 - 1), figures: true, source: "Health")
+        let history = FakeHistory([100, 190])
+        let changed = await RunHeartRateFinish.fill(activity, setting: .automatic, history: history, now: now)
+        XCTAssertFalse(changed)
+        XCTAssertEqual(history.calls.count, 0)
+        XCTAssertEqual(activity.averageBpm, 140)
+    }
+
+    func testOffNeverRequeriesAHealthSourcedRun() async {
+        let activity = finishedRun(endedAt: now.addingTimeInterval(-86_400), figures: true, source: "Health")
+        let history = FakeHistory([100, 190])
+        let changed = await RunHeartRateFinish.fill(activity, setting: .off, history: history, now: now)
+        XCTAssertFalse(changed)
+        XCTAssertEqual(history.calls.count, 0)
+        XCTAssertEqual(activity.averageBpm, 140)
+    }
+
+    func testTheRequeryRuleAsAValue() {
+        let ended = now.addingTimeInterval(-86_400)
+        XCTAssertTrue(RunHeartRateFinish.shouldRequery(endedAt: ended, hasFigures: false, source: nil,
+                                                       setting: .automatic, now: now))
+        XCTAssertTrue(RunHeartRateFinish.shouldRequery(endedAt: ended, hasFigures: true, source: "Health",
+                                                       setting: .automatic, now: now))
+        XCTAssertFalse(RunHeartRateFinish.shouldRequery(endedAt: ended, hasFigures: true, source: "Polar H10",
+                                                        setting: .automatic, now: now))
+        XCTAssertFalse(RunHeartRateFinish.shouldRequery(endedAt: ended, hasFigures: true, source: "Apple Watch",
+                                                        setting: .watch, now: now))
+        XCTAssertFalse(RunHeartRateFinish.shouldRequery(endedAt: ended, hasFigures: true, source: nil,
+                                                        setting: .automatic, now: now),
+                       "figures with no source, as a restored backup may have, are left alone")
+        XCTAssertFalse(RunHeartRateFinish.shouldRequery(endedAt: ended, hasFigures: true, source: "Health",
+                                                        setting: .off, now: now))
+
+        let health = RunHeartRateRecord(averageBpm: 140, maxBpm: 160, source: "Health")
+        let fuller = RunHeartRateRecord(averageBpm: 150, maxBpm: 170, source: "Health")
+        XCTAssertTrue(RunHeartRateFinish.replaces(nil, with: fuller))
+        XCTAssertTrue(RunHeartRateFinish.replaces(health, with: fuller))
+        XCTAssertFalse(RunHeartRateFinish.replaces(health, with: health))
+        XCTAssertFalse(RunHeartRateFinish.replaces(RunHeartRateRecord(averageBpm: 140, maxBpm: 160, source: "Polar H10"),
+                                                   with: fuller))
     }
 
     func testASummaryOpenedLaterFillsFromHealth() async throws {

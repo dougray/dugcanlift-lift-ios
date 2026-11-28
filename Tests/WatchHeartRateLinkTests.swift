@@ -12,7 +12,12 @@ import XCTest
 @MainActor
 final class FakeWatch: WatchHeartRateLinking {
     var onReading: (@MainActor (Int, Date) -> Void)?
+    var onDropped: (@MainActor () -> Void)?
     var failsToStart = false
+    var failsToReask = false
+    /// Every re-ask that reached the watch, by run: only the run it is
+    /// measuring for, as the real link's `WatchLinkRuns.isCurrent` rule.
+    private(set) var reasks: [UUID] = []
     var holdsStart = false
     private var startWaiting: [CheckedContinuation<Void, Never>] = []
     private var runs = WatchLinkRuns()
@@ -38,12 +43,22 @@ final class FakeWatch: WatchHeartRateLinking {
         }
     }
 
+    func reask(run: UUID) async throws {
+        guard runs.isCurrent(run) else { return }
+        reasks.append(run)
+        if failsToReask { throw NotReachable() }
+    }
+
     func stop(run: UUID) {
         stops += 1
         guard runs.stop(run) else { return }
         effectiveStops += 1
         onReading = nil
+        onDropped = nil
     }
+
+    /// The watch's session is lost.
+    func drop() { onDropped?() }
 
     /// Lets the oldest held start answer.
     func releaseStart() {
@@ -53,6 +68,31 @@ final class FakeWatch: WatchHeartRateLinking {
 
     /// The watch sends a reading.
     func deliver(_ bpm: Int, at: Date) { onReading?(bpm, at) }
+}
+
+/// The waits between re-asks, held until the test lets each one pass.
+@MainActor
+final class FakeReaskSleep {
+    private(set) var requested: [TimeInterval] = []
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    func sleep(_ seconds: TimeInterval) async {
+        requested.append(seconds)
+        await withCheckedContinuation { waiting.append($0) }
+    }
+
+    var isWaiting: Bool { !waiting.isEmpty }
+
+    /// Lets the oldest wait end.
+    func pass() {
+        guard !waiting.isEmpty else { return }
+        waiting.removeFirst().resume()
+    }
+
+    /// Ends every wait, so no task is left suspended after a test.
+    func passAll() {
+        while !waiting.isEmpty { waiting.removeFirst().resume() }
+    }
 }
 
 @MainActor
@@ -89,9 +129,17 @@ final class WatchHeartRateLinkTests: XCTestCase {
     }
 
     private func makeRun(history: FakeHistory = FakeHistory(), central: FakeCentral? = nil,
-                         watch: FakeWatch, ready: Bool = true) -> ActiveRun {
-        ActiveRun(history: history, central: central ?? FakeCentral(), watch: watch,
-                  watchAvailability: FakeWatchAvailability(ready), defaults: defaults)
+                         watch: FakeWatch, ready: Bool = true, sleep: FakeReaskSleep? = nil) -> ActiveRun {
+        let sleep = sleep ?? FakeReaskSleep()
+        addTeardownBlock { @MainActor in sleep.passAll() }
+        return ActiveRun(history: history, central: central ?? FakeCentral(), watch: watch,
+                         watchAvailability: FakeWatchAvailability(ready), defaults: defaults,
+                         reaskSleep: { await sleep.sleep($0) })
+    }
+
+    /// Lets the run's tasks run until `done`, or gives up.
+    private func settle(until done: () -> Bool) async {
+        for _ in 0..<500 where !done() { await Task.yield() }
     }
 
     // MARK: - The values
@@ -418,5 +466,258 @@ final class WatchHeartRateLinkTests: XCTestCase {
         XCTAssertNil(watch.current)
         let activity = try await run.finish(in: ModelContext(container))
         XCTAssertEqual(activity.heartRateSource, "Health")
+    }
+
+    // MARK: - A dropped watch is asked again
+
+    func testTheReaskWaitsGrowThenHold() {
+        var reask = WatchReask()
+        var waits: [TimeInterval] = []
+        for _ in 0..<5 {
+            waits.append(reask.nextDelay)
+            reask.didAsk()
+        }
+        XCTAssertEqual(waits, [10, 30, 60, 60, 60])
+        reask.watchIsBack()
+        XCTAssertEqual(reask.nextDelay, 10, "a watch that came back starts the waits over")
+    }
+
+    func testAReaskAsksOnlyTheSameRunStillListeningToTheWatch() {
+        XCTAssertEqual(WatchReask.step(sameRun: true, sourceIsWatch: true, finishing: false), .ask)
+        XCTAssertEqual(WatchReask.step(sameRun: true, sourceIsWatch: true, finishing: true), .wait,
+                       "Finish is deciding: not now, but a failed save goes on recording")
+        XCTAssertEqual(WatchReask.step(sameRun: false, sourceIsWatch: true, finishing: false), .stop)
+        XCTAssertEqual(WatchReask.step(sameRun: true, sourceIsWatch: false, finishing: false), .stop)
+    }
+
+    func testAReaskOnlyActsForTheRunBeingMeasured() {
+        let a = UUID(), b = UUID()
+        var runs = WatchLinkRuns()
+        XCTAssertFalse(runs.isCurrent(a))
+        runs.began(a)
+        XCTAssertTrue(runs.isCurrent(a))
+        _ = runs.stop(a)
+        XCTAssertFalse(runs.isCurrent(a), "a run that is over is never asked for again")
+        runs.began(b)
+        XCTAssertFalse(runs.isCurrent(a))
+        XCTAssertTrue(runs.isCurrent(b))
+    }
+
+    /// The watch gives up on a phone it lost after about 17 seconds. The phone
+    /// asks it again -- 10 s, 30 s, then every 60 s -- the watch only, for the
+    /// same run, and never anything in its place.
+    func testADroppedWatchIsAskedAgainWithGrowingWaits() async throws {
+        store(.automatic, devices: [polar])
+        let watch = FakeWatch()
+        let central = FakeCentral()          // the strap is not in range at Start
+        let sleep = FakeReaskSleep()
+        let run = makeRun(central: central, watch: watch, sleep: sleep)
+        XCTAssertTrue(run.start(.run))
+        await run.awaitHeartRateSource()
+        addTeardownBlock { @MainActor in run.cancel() }
+        XCTAssertEqual(run.heartRate?.source, .watch)
+        let token = try XCTUnwrap(watch.current)
+
+        central.nearby = [polar.id]          // and turns up while the watch is lost
+        watch.drop()
+        await settle { sleep.requested.count == 1 }
+        XCTAssertEqual(sleep.requested, [10])
+        XCTAssertTrue(watch.reasks.isEmpty, "nothing is asked before the first wait is up")
+
+        watch.drop()                          // the same drop, heard twice
+        await settle { false }
+        XCTAssertEqual(sleep.requested, [10], "one loop at a time")
+
+        for asked in 1...4 {
+            sleep.pass()
+            await settle { sleep.requested.count == asked + 1 }
+            XCTAssertEqual(watch.reasks.count, asked)
+        }
+        XCTAssertEqual(sleep.requested, [10, 30, 60, 60, 60])
+        XCTAssertEqual(Set(watch.reasks), [token], "the same run each time")
+        XCTAssertEqual(watch.starts, 1, "a re-ask is not a new start")
+        XCTAssertEqual(run.heartRate?.source, .watch)
+        XCTAssertTrue(central.connects.isEmpty, "never a strap in the watch's place")
+        XCTAssertEqual(central.probes.count, 1)
+    }
+
+    /// A reading is the watch back: the asking stops, and a later drop starts
+    /// the waits over from 10 s.
+    func testAReadingStopsTheAskingAndStartsTheWaitsOver() async throws {
+        store(.watch)
+        let watch = FakeWatch()
+        let sleep = FakeReaskSleep()
+        let run = makeRun(watch: watch, sleep: sleep)
+        XCTAssertTrue(run.start(.run))
+        await run.awaitHeartRateSource()
+        addTeardownBlock { @MainActor in run.cancel() }
+
+        watch.drop()
+        await settle { sleep.requested.count == 1 }
+        sleep.pass()
+        await settle { sleep.requested.count == 2 }
+        XCTAssertEqual(watch.reasks.count, 1)
+
+        let at = Date.now
+        watch.deliver(150, at: at)
+        XCTAssertEqual(run.liveHeartRate(now: at)?.number, "150 bpm")
+        sleep.pass()                          // the 30 s wait of a loop that was stopped
+        await settle { false }
+        XCTAssertEqual(watch.reasks.count, 1, "the watch is back: no more asking")
+        XCTAssertEqual(sleep.requested.count, 2)
+
+        watch.drop()
+        await settle { sleep.requested.count == 3 }
+        XCTAssertEqual(sleep.requested.last, 10, "a new drop starts over")
+    }
+
+    /// A re-ask the watch does not answer is not the end: the run still wants
+    /// it, and the next wait asks again.
+    func testAFailedReaskKeepsAsking() async throws {
+        store(.watch)
+        let watch = FakeWatch()
+        watch.failsToReask = true
+        let sleep = FakeReaskSleep()
+        let run = makeRun(watch: watch, sleep: sleep)
+        XCTAssertTrue(run.start(.run))
+        await run.awaitHeartRateSource()
+        addTeardownBlock { @MainActor in run.cancel() }
+        let token = try XCTUnwrap(watch.current)
+
+        watch.drop()
+        await settle { sleep.requested.count == 1 }
+        sleep.pass()
+        await settle { sleep.requested.count == 2 }
+        sleep.pass()
+        await settle { sleep.requested.count == 3 }
+        XCTAssertEqual(watch.reasks, [token, token])
+        XCTAssertEqual(watch.current, token)
+        XCTAssertEqual(run.heartRate?.source, .watch)
+    }
+
+    func testCancelStopsTheAsking() async throws {
+        store(.watch)
+        let watch = FakeWatch()
+        let sleep = FakeReaskSleep()
+        let run = makeRun(watch: watch, sleep: sleep)
+        XCTAssertTrue(run.start(.run))
+        await run.awaitHeartRateSource()
+
+        watch.drop()
+        await settle { sleep.requested.count == 1 }
+        run.cancel()
+        sleep.pass()
+        await settle { false }
+        XCTAssertTrue(watch.reasks.isEmpty)
+        XCTAssertEqual(sleep.requested.count, 1, "and no further wait")
+    }
+
+    func testFinishStopsTheAsking() async throws {
+        store(.watch)
+        let watch = FakeWatch()
+        let sleep = FakeReaskSleep()
+        let run = makeRun(history: FakeHistory([120, 130]), watch: watch, sleep: sleep)
+        XCTAssertTrue(run.start(.run))
+        await run.awaitHeartRateSource()
+
+        watch.drop()
+        await settle { sleep.requested.count == 1 }
+        _ = try await run.finish(in: ModelContext(container))
+        sleep.pass()
+        await settle { false }
+        XCTAssertTrue(watch.reasks.isEmpty)
+        XCTAssertEqual(sleep.requested.count, 1)
+    }
+
+    /// While Finish waits on Health the watch is not asked, and the asking does
+    /// not end either: a failed save leaves the run recording.
+    func testNothingIsAskedWhileFinishWaitsOnHealth() async throws {
+        store(.watch)
+        let watch = FakeWatch()
+        let sleep = FakeReaskSleep()
+        let history = FakeHistory([120, 130])
+        history.holds = true
+        let run = makeRun(history: history, watch: watch, sleep: sleep)
+        XCTAssertTrue(run.start(.run))
+        await run.awaitHeartRateSource()
+
+        watch.drop()
+        await settle { sleep.requested.count == 1 }
+        let context = ModelContext(container)
+        let finishing = Task { @MainActor in _ = try await run.finish(in: context) }
+        await settle { run.isFinishing && !history.calls.isEmpty }
+        XCTAssertTrue(run.isFinishing)
+
+        sleep.pass()
+        await settle { sleep.requested.count == 2 }
+        XCTAssertTrue(watch.reasks.isEmpty, "not asked while Finish decides")
+        XCTAssertEqual(sleep.requested, [10, 10], "waiting again, the same wait")
+
+        history.release()
+        try await finishing.value
+        sleep.pass()
+        await settle { false }
+        XCTAssertTrue(watch.reasks.isEmpty)
+    }
+
+    /// Run A's drop arrives after A was cancelled and B began: it does nothing,
+    /// and B's own drop asks for B.
+    func testALateDropFromAnEarlierRunAsksNothing() async throws {
+        store(.watch)
+        let watch = FakeWatch()
+        let sleep = FakeReaskSleep()
+        let run = makeRun(watch: watch, sleep: sleep)
+        XCTAssertTrue(run.start(.run))
+        await run.awaitHeartRateSource()
+        let dropA = try XCTUnwrap(watch.onDropped)
+        run.cancel()
+
+        XCTAssertTrue(run.start(.run))
+        await run.awaitHeartRateSource()
+        addTeardownBlock { @MainActor in run.cancel() }
+        let runB = try XCTUnwrap(watch.current)
+
+        dropA()
+        await settle { false }
+        XCTAssertTrue(sleep.requested.isEmpty, "A's drop starts nothing for B")
+
+        watch.drop()
+        await settle { sleep.requested.count == 1 }
+        sleep.pass()
+        await settle { sleep.requested.count == 2 }
+        XCTAssertEqual(watch.reasks, [runB])
+    }
+
+    /// A watch that never started is no source, so a drop has nothing to ask.
+    func testAWatchThatNeverStartedIsNeverAskedAgain() async throws {
+        store(.watch)
+        let watch = FakeWatch()
+        watch.failsToStart = true
+        let sleep = FakeReaskSleep()
+        let run = makeRun(watch: watch, sleep: sleep)
+        XCTAssertTrue(run.start(.run))
+        await run.awaitHeartRateSource()
+        addTeardownBlock { @MainActor in run.cancel() }
+        XCTAssertNil(watch.onDropped)
+        XCTAssertNil(run.heartRate?.source)
+    }
+
+    /// The asking holds neither the run's owner nor its recording.
+    func testAWaitingReaskDoesNotRetainTheRun() async throws {
+        store(.watch)
+        let watch = FakeWatch()
+        let sleep = FakeReaskSleep()
+        var run: ActiveRun? = makeRun(watch: watch, sleep: sleep)
+        XCTAssertTrue(run?.start(.run) ?? false)
+        await run?.awaitHeartRateSource()
+        watch.drop()
+        await settle { sleep.requested.count == 1 }
+        weak var weakRun = run
+        run?.recording?.handle(.cancel)   // stops the tracker without ending through the link
+        run = nil
+        XCTAssertNil(weakRun, "a re-ask waiting holds the run weakly")
+        sleep.pass()
+        await settle { false }
+        XCTAssertTrue(watch.reasks.isEmpty, "and asks nothing for a run that is gone")
     }
 }

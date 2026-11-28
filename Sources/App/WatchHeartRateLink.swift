@@ -68,8 +68,16 @@ protocol WatchHeartRateLinking: AnyObject {
     /// Ends the watch's session for `run`. A no-op for any run but the one the
     /// watch is measuring; safe at any time, and more than once.
     func stop(run: UUID)
+    /// Asks the watch to start again for `run`, after its session was lost.
+    /// Does nothing unless `run` is still the one the watch is measuring for,
+    /// so a late re-ask from a run that is over never starts the watch for the
+    /// next. A failure leaves `run` wanting the watch: the next try may reach it.
+    func reask(run: UUID) async throws
     /// Each reading, on the main actor.
     var onReading: (@MainActor (Int, Date) -> Void)? { get set }
+    /// The session the run listens to ended, failed or lost the watch, on the
+    /// main actor. The run decides whether to ask again (`WatchReask`).
+    var onDropped: (@MainActor () -> Void)? { get set }
 }
 
 /// Which run the watch is measuring for, if any.
@@ -80,6 +88,11 @@ struct WatchLinkRuns: Equatable {
 
     mutating func began(_ run: UUID) {
         current = run
+    }
+
+    /// Whether `run` is still the one being measured, so a re-ask for it acts.
+    func isCurrent(_ run: UUID) -> Bool {
+        current == run
     }
 
     /// True when `run` was the one being measured, so the stop acts. A stale
@@ -111,6 +124,55 @@ enum WatchLinkStart {
     }
 }
 
+/// When the phone asks a dropped watch again.
+///
+/// The watch tries to reach the phone for about 17 seconds (2, 5 and 10 s,
+/// `RunHeartRateRelayPolicy.reconnectDelays`) and then ends its relay, so a
+/// run longer than a dropout would otherwise lose its watch for good. The
+/// phone asks it to start again instead: 10 s after the drop, then 30 s, then
+/// every 60 s for as long as the run wants the watch. Only the watch is ever
+/// asked -- never a strap or Health in its place -- and a reading reaching the
+/// phone is the watch back, which starts the waits over. A re-ask that reaches
+/// a watch still relaying starts nothing there
+/// (`RunHeartRateRelayPolicy.shouldStart`).
+struct WatchReask: Equatable {
+    /// The waits before each re-ask, in order; the last repeats.
+    static let delays: [TimeInterval] = [10, 30, 60]
+
+    /// Re-asks made since the watch was last heard.
+    private(set) var asked = 0
+
+    /// The wait before the next re-ask.
+    var nextDelay: TimeInterval {
+        Self.delays[min(asked, Self.delays.count - 1)]
+    }
+
+    mutating func didAsk() {
+        asked += 1
+    }
+
+    /// A reading arrived: the watch is back, and the next drop starts over.
+    mutating func watchIsBack() {
+        asked = 0
+    }
+
+    enum Step: Equatable {
+        /// Ask the watch to start again.
+        case ask
+        /// Not now (Finish is deciding), but the run may go on: wait again.
+        case wait
+        /// The run is over, is another run, or does not listen to the watch.
+        case stop
+    }
+
+    /// What a re-ask does when its wait is up. `sameRun` is the run that asked
+    /// the watch first, by its token, still recording.
+    static func step(sameRun: Bool, sourceIsWatch: Bool, finishing: Bool) -> Step {
+        guard sameRun, sourceIsWatch else { return .stop }
+        return finishing ? .wait : .ask
+    }
+}
+
 /// What the link does with a mirrored session HealthKit hands it.
 enum WatchMirrorDecision: Equatable {
     /// A run asked for it: listen to it (again, after the watch reconnected).
@@ -133,6 +195,7 @@ final class WatchHeartRateLink: NSObject, WatchHeartRateLinking {
     static let closeGrace: Duration = .seconds(2)
 
     var onReading: (@MainActor (Int, Date) -> Void)?
+    var onDropped: (@MainActor () -> Void)?
 
     private let healthStore = HKHealthStore()
     /// The session the watch mirrored here, while a run listens to it.
@@ -157,30 +220,43 @@ final class WatchHeartRateLink: NSObject, WatchHeartRateLinking {
     func start(run: UUID) async throws {
         install()
         runs.began(run)
-        let configuration = HKWorkoutConfiguration()
-        configuration.activityType = .running
-        configuration.locationType = .outdoor
         do {
-            // The completion form, so a `false` with no error is a failure
-            // decided here (`WatchLinkStart.failure`), not left to the bridge.
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                healthStore.startWatchApp(with: configuration) { success, error in
-                    if let failure = WatchLinkStart.failure(success: success, error: error) {
-                        continuation.resume(throwing: failure)
-                    } else {
-                        continuation.resume()
-                    }
-                }
-            }
+            try await launchWatchApp()
         } catch {
             _ = runs.stop(run)
             throw error
         }
     }
 
+    func reask(run: UUID) async throws {
+        guard runs.isCurrent(run) else { return }
+        // The watch starts a new relay and mirrors it here, where `received`
+        // adopts it. A failure keeps the run: the next re-ask may reach it.
+        try await launchWatchApp()
+    }
+
+    /// `startWatchApp` for an outdoor run. The completion form, so a `false`
+    /// with no error is a failure decided here (`WatchLinkStart.failure`), not
+    /// left to the bridge.
+    private func launchWatchApp() async throws {
+        let configuration = HKWorkoutConfiguration()
+        configuration.activityType = .running
+        configuration.locationType = .outdoor
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            healthStore.startWatchApp(with: configuration) { success, error in
+                if let failure = WatchLinkStart.failure(success: success, error: error) {
+                    continuation.resume(throwing: failure)
+                } else {
+                    continuation.resume()
+                }
+            }
+        }
+    }
+
     func stop(run: UUID) {
         guard runs.stop(run) else { return }
         onReading = nil
+        onDropped = nil
         guard let mirrored else { return }
         self.mirrored = nil
         close(mirrored)
@@ -224,9 +300,20 @@ final class WatchHeartRateLink: NSObject, WatchHeartRateLinking {
     private func lost(_ session: HKWorkoutSession) {
         // The watch ended or failed (its own run or lift took the session, or
         // it gave up on a phone it could not reach). The run keeps the watch as
-        // its source and shows no number; nothing else is swapped in.
+        // its source and shows no number; nothing else is swapped in. The run
+        // asks the watch again (`WatchReask`).
         guard session === mirrored else { return }
         mirrored = nil
+        onDropped?()
+    }
+
+    private func disconnected(_ session: HKWorkoutSession) {
+        // The watch tries to reconnect on its own and may give up while the
+        // phone is out of reach, when its end never arrives here. The run
+        // starts its re-asks now too; one that reaches a watch still relaying
+        // starts nothing there.
+        guard session === mirrored else { return }
+        onDropped?()
     }
 }
 
@@ -270,7 +357,9 @@ extension WatchHeartRateLink: HKWorkoutSessionDelegate {
 
     /// The watch tries the phone again after 2, 5 and 10 seconds
     /// (`RunHeartRateRelayPolicy`), and a reconnect arrives as a mirrored
-    /// session, adopted above.
+    /// session, adopted above. The run re-asks it as well, in case it gave up.
     nonisolated func workoutSession(_ workoutSession: HKWorkoutSession,
-                                    didDisconnectFromRemoteDeviceWithError error: Error?) {}
+                                    didDisconnectFromRemoteDeviceWithError error: Error?) {
+        Task { @MainActor [weak self] in self?.disconnected(workoutSession) }
+    }
 }

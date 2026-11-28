@@ -24,7 +24,9 @@ public enum RunHeartRateRelayPolicy {
 
     /// The waits before each try at reaching a phone that dropped off, in
     /// order. After the last one fails the relay ends: a phone that is gone
-    /// must not leave a workout running on the wrist.
+    /// must not leave a workout running on the wrist. A phone still recording
+    /// the run asks the watch to start again (the app's `WatchReask`), which
+    /// begins a new relay.
     public static let reconnectDelays: [TimeInterval] = [2, 5, 10]
 
     /// No connection to the phone for this long ends the relay, whatever

@@ -52,19 +52,26 @@ final class ActiveRun {
     /// This run's name to the watch, so a late answer from an earlier run can
     /// never start or stop the watch for this one.
     @ObservationIgnored private var watchRun: UUID?
+    /// Asking a dropped watch again, while it is lost (`WatchReask`).
+    @ObservationIgnored private var reasking: Task<Void, Never>?
+    @ObservationIgnored private var reask = WatchReask()
+    /// The wait between re-asks; tests hand in one they control.
+    private let reaskSleep: @MainActor (TimeInterval) async -> Void
 
     init(history: HeartRateHistory = HealthKitManager.shared,
          central: HeartRateConnecting? = nil,
          watch: WatchHeartRateLinking? = nil,
          watchAvailability: WatchAvailability? = nil,
          defaults: UserDefaults = .standard,
-         save: @escaping @MainActor (ModelContext) throws -> Void = { try $0.save() }) {
+         save: @escaping @MainActor (ModelContext) throws -> Void = { try $0.save() },
+         reaskSleep: @escaping @MainActor (TimeInterval) async -> Void = { try? await Task.sleep(for: .seconds($0)) }) {
         self.history = history
         self.central = central ?? HeartRateCentral.shared
         self.watch = watch ?? WatchHeartRateLink.shared
         self.watchAvailability = watchAvailability ?? PairedWatchAvailability()
         self.defaults = defaults
         self.save = save
+        self.reaskSleep = reaskSleep
     }
 
     /// Begins a run and shows its screen. False, and nothing changes, while
@@ -95,9 +102,10 @@ final class ActiveRun {
     /// after the run -- and nothing re-picks when a reading goes quiet.
     ///
     /// LIFT on the Apple Watch is picked only when it is ready (paired, LIFT
-    /// installed: `WatchAvailability`, read once now), and asked to start once.
+    /// installed: `WatchAvailability`, read once now), and asked to start.
     /// If it cannot be asked the run has no live source, and Health fills the
-    /// summary after it.
+    /// summary after it. Once it is the source, a watch that drops is asked
+    /// again until it is back or the run ends (`WatchReask`), never replaced.
     private func beginHeartRate(for run: OutdoorRecording) {
         let setting = HeartRateStorage.setting(from: defaults.string(forKey: HeartRateStorage.settingKey) ?? "")
         let added = HeartRateStorage.devices(from: defaults.string(forKey: HeartRateStorage.devicesKey) ?? "")
@@ -107,6 +115,7 @@ final class ActiveRun {
         let watchAvailable = setting == .off ? false : watchAvailability.isWatchAppReady
         let watchRun = UUID()
         self.watchRun = watchRun
+        reask = WatchReask()
         picking = Task { [weak self] in
             guard let self else { return }
             var inRange: [AddedHeartRateDevice] = []
@@ -145,14 +154,61 @@ final class ActiveRun {
                     session?.receive(bpm, at: at)
                 }
             } else if source == .watch {
-                // The same rule as the strap's: weak, the session only, on the
-                // main actor (the link hops there). A watch that goes quiet
-                // hides the number at ten seconds and nothing is swapped in.
-                watch.onReading = { [weak session] bpm, at in
+                // The same rule as the strap's: weak, on the main actor (the
+                // link hops there), and never holding the run's owner. A watch
+                // that goes quiet hides the number at ten seconds and nothing
+                // is swapped in; one whose session is lost is asked again.
+                watch.onReading = { [weak self, weak session] bpm, at in
                     session?.receive(bpm, at: at)
+                    self?.watchIsBack()
+                }
+                watch.onDropped = { [weak self, weak run] in
+                    guard let self, let run else { return }
+                    self.watchDropped(run: run, token: watchRun)
                 }
             }
         }
+    }
+
+    /// What a re-ask does now, for the run that first asked the watch.
+    private func reaskStep(run: OutdoorRecording, token: UUID) -> WatchReask.Step {
+        WatchReask.step(sameRun: recording === run && watchRun == token,
+                        sourceIsWatch: heartRate?.source == .watch,
+                        finishing: finishing === run)
+    }
+
+    /// The watch's session was lost: ask it to start again, 10 s, 30 s, then
+    /// every 60 s, until a reading arrives or the run ends. One loop at a time;
+    /// a second drop while it runs is the same drop.
+    private func watchDropped(run: OutdoorRecording, token: UUID) {
+        guard reasking == nil, reaskStep(run: run, token: token) != .stop else { return }
+        let watch = watch
+        let sleep = reaskSleep
+        reasking = Task { [weak self, weak run] in
+            while !Task.isCancelled {
+                guard let delay = self?.reask.nextDelay else { return }
+                await sleep(delay)
+                guard !Task.isCancelled, let self, let run else { return }
+                switch self.reaskStep(run: run, token: token) {
+                case .stop:
+                    self.reasking = nil
+                    return
+                case .wait:
+                    continue
+                case .ask:
+                    self.reask.didAsk()
+                    try? await watch.reask(run: token)
+                }
+            }
+        }
+    }
+
+    /// A reading arrived: the watch is back, so stop asking, and a later drop
+    /// starts the waits over.
+    private func watchIsBack() {
+        reask.watchIsBack()
+        reasking?.cancel()
+        reasking = nil
     }
 
     /// Returns once the source has been picked (or the run ended first).
@@ -244,6 +300,8 @@ final class ActiveRun {
     private func end() {
         picking?.cancel()
         picking = nil
+        reasking?.cancel()
+        reasking = nil
         // Lets the strap or the watch go and ends the session, so a late
         // reading is dropped.
         central.disconnect()

@@ -13,6 +13,9 @@ final class FakeHistory: HeartRateHistory, @unchecked Sendable {
     private let lock = NSLock()
     private var _calls: [(from: Date, to: Date)] = []
     private var waiting: CheckedContinuation<Void, Never>?
+    /// Set by a `release()` that came before the held question had stored its
+    /// wait, so the wait, when it is stored, ends at once rather than never.
+    private var released = false
     var result: [Int]
     var error: Error?
     var holds = false
@@ -27,16 +30,25 @@ final class FakeHistory: HeartRateHistory, @unchecked Sendable {
         let first = lock.withLock { () -> Bool in _calls.append((from, to)); return _calls.count == 1 }
         if holds && first {
             await withCheckedContinuation { continuation in
-                lock.withLock { waiting = continuation }
+                let goNow = lock.withLock { () -> Bool in
+                    if released { return true }
+                    waiting = continuation
+                    return false
+                }
+                if goNow { continuation.resume() }
             }
         }
         if let error { throw error }
         return result
     }
 
+    /// Ends the held question. The question is recorded in `calls` before its
+    /// wait is stored, so a test that sees the call and releases at once can
+    /// land in between; `released` keeps that release from being lost.
     func release() {
         let continuation = lock.withLock { () -> CheckedContinuation<Void, Never>? in
             defer { waiting = nil }
+            if waiting == nil { released = true }
             return waiting
         }
         continuation?.resume()

@@ -871,7 +871,9 @@ enum BackupStore {
             // Whole bpm or nothing: 141.5, a string or a boolean is no figure.
             activity.averageBpm = wholeBpm(raw["averageBpm"])
             activity.maxBpm = wholeBpm(raw["maxBpm"])
-            activity.heartRateSource = (raw["heartRateSource"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+            activity.heartRateSource = (raw["heartRateSource"] as? String)
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .flatMap { $0.isEmpty ? nil : $0 }
             context.insert(activity)
             known.insert(id)
             added += 1

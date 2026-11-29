@@ -135,7 +135,7 @@ final class ActiveRun {
                 // strap or Health in its place -- and Finish is never held up:
                 // Health fills the summary after the run.
                 let started: Bool
-                do { try await watch.start(run: watchRun); started = true } catch { started = false }
+                do { try await watch.start(run: watchRun, activity: run.activityType); started = true } catch { started = false }
                 source = WatchLinkStart.source(started: started)
                 guard !Task.isCancelled, recording === run, finishing !== run else {
                     // Asked, and the run ended or began finishing meanwhile:

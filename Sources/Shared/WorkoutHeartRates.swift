@@ -6,8 +6,9 @@ import Combine
 /// by `WorkoutDay.id` (LIFT superproject, `2026-10-28-build-plan.md` item 16).
 ///
 /// **A side-car, not a column.** `SetEntry` and `WorkoutDay` are this app's
-/// versioned models (`LiftSchemaV10`), so a column is a V11 with frozen copies
-/// of every model, for a read-only number nobody edits. A JSON file in the
+/// versioned models (`LiftSchemaV10` when this was written), so a column is a
+/// new schema version with frozen copies of every model, for a read-only number
+/// nobody edits. A JSON file in the
 /// app's own Application Support costs no schema, and nothing in LiftKit
 /// changes, so Coach iPhone's schema is untouched too. Not `UserDefaults`,
 /// where `WatchSessionHeartRateStore` kept one pair: this grows a figure per

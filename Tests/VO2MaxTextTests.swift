@@ -68,6 +68,16 @@ final class VO2MaxTextTests: XCTestCase {
         XCTAssertEqual(line(0.05), "VO2 max 0.1 · Nov 8")
     }
 
+    func testAnAbsurdValueIsNoLineHoweverItIsSpelled() {
+        // LIFT Android's cases: a VO2 max is never near a thousand.
+        XCTAssertNil(line(1e16))
+        XCTAssertNil(line(1e300))
+        XCTAssertNil(line(.greatestFiniteMagnitude))
+        XCTAssertNil(line(1000))
+        XCTAssertNil(line(999.96), "rounds to 1000, which is never shown")
+        XCTAssertEqual(line(999.9), "VO2 max 999.9 · Nov 8")
+    }
+
     // MARK: - The date follows the reader's locale
 
     func testTheDateIsAbbreviatedMonthThenDayInUS() {

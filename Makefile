@@ -143,6 +143,8 @@ app-test: project ## Run the app's unit tests on the iPhone simulator
 		-scheme $(SCHEME) \
 		-destination '$(DEST)' \
 		-derivedDataPath $(DERIVED) \
+		-test-timeouts-enabled YES \
+		-default-test-execution-time-allowance 120 \
 		test | $(PRETTY)
 
 # The watch app's domain logic, plain Swift with no simulator. Read the

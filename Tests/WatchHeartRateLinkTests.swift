@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import XCTest
+import HealthKit
 @testable import Lift
 
 // Path B: LIFT on the Apple Watch measures a run the phone records. The rules,
@@ -27,14 +28,16 @@ final class FakeWatch: WatchHeartRateLinking {
     /// Stops that ended the watch for the run it was measuring.
     private(set) var effectiveStops = 0
     private(set) var startedRuns: [UUID] = []
+    private(set) var startedActivities: [OutdoorActivityType] = []
 
     var current: UUID? { runs.current }
 
     struct NotReachable: Error {}
 
-    func start(run: UUID) async throws {
+    func start(run: UUID, activity: OutdoorActivityType) async throws {
         starts += 1
         startedRuns.append(run)
+        startedActivities.append(activity)
         runs.began(run)
         if holdsStart { await withCheckedContinuation { startWaiting.append($0) } }
         if failsToStart {
@@ -212,6 +215,26 @@ final class WatchHeartRateLinkTests: XCTestCase {
     }
 
     // MARK: - Through a run
+
+    /// A walk or hike asks the watch for that workout, not a run: the watch's
+    /// session takes the type the phone sends.
+    func testTheWatchIsAskedForTheKindOfActivityBeingRecorded() async throws {
+        for type in [OutdoorActivityType.walk, .hike, .run] {
+            store(.watch)
+            let watch = FakeWatch()
+            let run = makeRun(history: FakeHistory(), watch: watch)
+            XCTAssertTrue(run.start(type))
+            await run.awaitHeartRateSource()
+            XCTAssertEqual(watch.startedActivities, [type])
+            _ = try await run.finish(in: ModelContext(container))
+        }
+    }
+
+    func testEachActivityHasItsOwnHealthWorkoutType() {
+        XCTAssertEqual(OutdoorActivityType.run.workoutActivityType, .running)
+        XCTAssertEqual(OutdoorActivityType.walk.workoutActivityType, .walking)
+        XCTAssertEqual(OutdoorActivityType.hike.workoutActivityType, .hiking)
+    }
 
     func testWatchReadingsStoreAppleWatchAndNeverQueryHealth() async throws {
         store(.watch)

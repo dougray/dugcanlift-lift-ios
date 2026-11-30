@@ -189,11 +189,7 @@ final class HealthKitManager: HeartRateHistory, VO2MaxHistory {
               let endedAt = activity.endedAt else { return nil }
 
         let configuration = HKWorkoutConfiguration()
-        switch activity.activityType {
-        case .run:  configuration.activityType = .running
-        case .walk: configuration.activityType = .walking
-        case .hike: configuration.activityType = .hiking
-        }
+        configuration.activityType = activity.activityType.workoutActivityType
         configuration.locationType = .outdoor
 
         let builder = HKWorkoutBuilder(
@@ -387,5 +383,18 @@ final class HealthKitManager: HeartRateHistory, VO2MaxHistory {
             counts[DayKey.make(from: statistics.startDate)] = Int(sum.rounded())
         }
         return counts
+    }
+}
+
+extension OutdoorActivityType {
+    /// The Health workout type for a run, walk or hike: the one mapping, read
+    /// by the Health export and by the watch link, so a walk is a walk on the
+    /// watch too.
+    var workoutActivityType: HKWorkoutActivityType {
+        switch self {
+        case .run:  return .running
+        case .walk: return .walking
+        case .hike: return .hiking
+        }
     }
 }

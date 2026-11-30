@@ -220,6 +220,21 @@ final class BackupOutdoorTests: XCTestCase {
         XCTAssertNil(run.heartRateSource, "a number is not a source name")
     }
 
+    /// A blank or space-only name is no name: the card would say "from  ".
+    func testASpaceOnlySourceRestoresNilAndANameIsTrimmed() throws {
+        func run(_ source: String) -> [String: Any] {
+            ["id": UUID().uuidString, "activityType": "RUN",
+             "startedAtEpochMs": 1_789_600_000_000, "endedAtEpochMs": 1_789_601_800_000,
+             "distanceMeters": 5000, "elevationGainMeters": 0, "routePoints": [[String: Any]](),
+             "averageBpm": 140, "maxBpm": 160, "heartRateSource": source]
+        }
+        let context = makeContext()
+        XCTAssertEqual(BackupStore.restore(context: context, from: try file(["outdoor": [run("   "), run(" Polar H10 \n")]])).added, 2)
+        let sources = try activities(context).map(\.heartRateSource)
+        XCTAssertEqual(sources.compactMap { $0 }, ["Polar H10"])
+        XCTAssertEqual(sources.filter { $0 == nil }.count, 1)
+    }
+
     // MARK: - Ids and rules
 
     func testIdsDifferingOnlyInCaseDoNotDuplicate() throws {

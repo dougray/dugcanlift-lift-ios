@@ -61,10 +61,11 @@ enum HeartRateWatchRow {
 /// never start or stop the watch for the run after it.
 @MainActor
 protocol WatchHeartRateLinking: AnyObject {
-    /// Asks the watch to start measuring for `run`. Throws when it cannot be
+    /// Asks the watch to start measuring for `run`, a run, walk or hike
+    /// (`activity`, which the watch's workout takes). Throws when it cannot be
     /// asked or did not launch; a watch that starts but never sends is not an
     /// error, only a run with no live number.
-    func start(run: UUID) async throws
+    func start(run: UUID, activity: OutdoorActivityType) async throws
     /// Ends the watch's session for `run`. A no-op for any run but the one the
     /// watch is measuring; safe at any time, and more than once.
     func stop(run: UUID)
@@ -202,6 +203,8 @@ final class WatchHeartRateLink: NSObject, WatchHeartRateLinking {
     private var mirrored: HKWorkoutSession?
     private var runs = WatchLinkRuns()
     private var installed = false
+    /// What the current run is, so a re-ask starts the same kind of workout.
+    private var activity: OutdoorActivityType = .run
 
     /// Installs the mirroring handler. Called once, from `LiftApp.init`:
     /// HealthKit says to set it promptly at launch, because a watch that
@@ -217,9 +220,10 @@ final class WatchHeartRateLink: NSObject, WatchHeartRateLinking {
         }
     }
 
-    func start(run: UUID) async throws {
+    func start(run: UUID, activity: OutdoorActivityType) async throws {
         install()
         runs.began(run)
+        self.activity = activity
         do {
             try await launchWatchApp()
         } catch {
@@ -235,12 +239,13 @@ final class WatchHeartRateLink: NSObject, WatchHeartRateLinking {
         try await launchWatchApp()
     }
 
-    /// `startWatchApp` for an outdoor run. The completion form, so a `false`
+    /// `startWatchApp` for the current run, walk or hike: a walk was started
+    /// on the watch as a running workout before. The completion form, so a `false`
     /// with no error is a failure decided here (`WatchLinkStart.failure`), not
     /// left to the bridge.
     private func launchWatchApp() async throws {
         let configuration = HKWorkoutConfiguration()
-        configuration.activityType = .running
+        configuration.activityType = activity.workoutActivityType
         configuration.locationType = .outdoor
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             healthStore.startWatchApp(with: configuration) { success, error in

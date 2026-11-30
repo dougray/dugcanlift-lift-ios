@@ -140,7 +140,10 @@ final class BackupRememberedFoodTests: XCTestCase {
         XCTAssertNotNil(kept["outdoor"], "a held outdoor copy waits for its absorb to save")
         XCTAssertNotNil(kept["steps"])
         XCTAssertNil(kept["rememberedBarcodes"])
-        XCTAssertEqual(BackupStore.droppedHeldSections, ["rememberedBarcodes"])
+        // The shopping list's two sections joined in V12, for the same reason
+        // (`ShoppingBackupTests.testAHeldForeignCopyIsDroppedNotWrittenBack`);
+        // `outdoor` must never join them.
+        XCTAssertEqual(BackupStore.droppedHeldSections, ["rememberedBarcodes", "shoppingItems", "shoppingNotes"])
     }
 
     /// The file holds whole milliseconds and the store holds sub-millisecond

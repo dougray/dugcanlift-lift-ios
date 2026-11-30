@@ -68,6 +68,8 @@ struct RecipeListView: View {
     @Query(sort: \Recipe.name) private var recipes: [Recipe]
 
     @State private var editing: Recipe?
+    /// The recipe whose ingredients are going on the shopping list.
+    @State private var addingToList: Recipe?
     @State private var creatingNew = false
     @State private var showingFromSafari = false
     @State private var showingFromBrowser = false
@@ -217,6 +219,9 @@ struct RecipeListView: View {
         .sheet(item: $editing) { recipe in
             RecipeEditorView(recipe: recipe).liftAppearance()
         }
+        .sheet(item: $addingToList) { recipe in
+            AddIngredientsView(recipe: recipe).liftAppearance()
+        }
     }
 
     /// The search field over the list. A `TextField` rather than
@@ -251,14 +256,15 @@ struct RecipeListView: View {
     }
 
     /// The card opens the editor; its menu, beside it rather than inside the
-    /// button, holds Share and Print. The same two are on a long press.
+    /// button, holds "Add ingredients to the list", Share and Print. The same
+    /// three are on a long press.
     private func card(_ recipe: Recipe) -> some View {
         Button { editing = recipe } label: { row(recipe) }
             .buttonStyle(.plain)
-            .contextMenu { RecipeTextActions(recipe: recipe) }
+            .contextMenu { cardActions(recipe) }
             .overlay(alignment: .topTrailing) {
                 Menu {
-                    RecipeTextActions(recipe: recipe)
+                    cardActions(recipe)
                 } label: {
                     Image(systemName: "ellipsis.circle")
                         .scaledFont(size: 20)
@@ -270,6 +276,16 @@ struct RecipeListView: View {
                 .padding(.top, 2)
                 .padding(.trailing, 2)
             }
+    }
+
+    @ViewBuilder
+    private func cardActions(_ recipe: Recipe) -> some View {
+        Button {
+            addingToList = recipe
+        } label: {
+            Label(ShoppingWords.addIngredients, systemImage: "cart.badge.plus")
+        }
+        RecipeTextActions(recipe: recipe)
     }
 
     private func row(_ recipe: Recipe) -> some View {
@@ -805,113 +821,3 @@ struct RecipePickerView: View {
     }
 }
 
-// MARK: - Shopping
-
-struct ShoppingListView: View {
-    @Environment(\.modelContext) private var context
-
-    @Query private var planned: [PlannedMeal]
-    @Query private var recipes: [Recipe]
-    @Query private var checks: [ShoppingListCheck]
-    @Environment(\.pageWidth) private var pageWidth
-
-    var body: some View {
-        let lines = ShoppingList.build(
-            from: upcoming,
-            recipes: Dictionary(uniqueKeysWithValues: recipes.map { ($0.id, $0) })
-        )
-        let checkedKeys = Set(checks.map(\.itemKey))
-
-        ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
-                if lines.isEmpty {
-                    Text("Nothing planned for the next week, so there is nothing to buy yet.")
-                        .font(Theme.detail)
-                        .foregroundStyle(Theme.textSecondary)
-                } else {
-                    AdaptiveGrid(columns: AdaptiveLayout.columns(
-                        for: AdaptiveLayout.contentWidth(forPage: pageWidth), maxColumns: 3), spacing: 10) {
-                        ForEach(lines) { line in
-                            row(line, isChecked: checkedKeys.contains(line.key))
-                        }
-                    }
-
-                    if !checkedKeys.isEmpty {
-                        Button("Clear ticks") { clearChecks() }
-                            .font(Theme.detail)
-                            .foregroundStyle(Theme.textSecondary)
-                            .buttonStyle(.plain)
-                            .padding(.top, 8)
-                    }
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 40)
-            .adaptivePageWidth()
-        }
-    }
-
-    /// Only what is still ahead. A list that keeps yesterday's shopping on it
-    /// stops being a list you trust.
-    private var upcoming: [PlannedMeal] {
-        let today = DayKey.today
-        return planned.filter { $0.dayKey >= today }
-    }
-
-    private func row(_ line: ShoppingListLine, isChecked: Bool) -> some View {
-        Button {
-            toggle(line.key, isChecked: isChecked)
-        } label: {
-            HStack(alignment: .top, spacing: 12) {
-                // textSecondary, not hairline: an empty box needs 3:1 to be
-                // seen at all (hairline was about 1.4:1).
-                Image(systemName: isChecked ? "checkmark.square.fill" : "square")
-                    .scaledFont(size: 18)
-                    .foregroundStyle(isChecked ? Theme.accentText : Theme.textSecondary)
-                    .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(line.displayName)
-                        .font(Theme.body)
-                        .foregroundStyle(isChecked ? Theme.textSecondary : Theme.textPrimary)
-                        .strikethrough(isChecked, color: Theme.textSecondary)
-
-                    if !line.amounts.isEmpty {
-                        Text(ShoppingAmountFormat.label(line.amounts))
-                            .font(Theme.detail)
-                            .foregroundStyle(Theme.textSecondary)
-                    }
-
-                    // Ingredients that never parsed. Shown verbatim so nothing
-                    // silently drops off the list you shop from.
-                    ForEach(line.unparsed, id: \.self) { raw in
-                        Text(raw)
-                            .font(Theme.detail)
-                            .foregroundStyle(Theme.textSecondary)
-                    }
-                }
-                Spacer()
-            }
-            .padding(Theme.cardPadding)
-            .liftCardBackground()
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityValue(isChecked ? "Checked" : "Not checked")
-        .accessibilityAddTraits(.isToggle)
-    }
-
-    private func toggle(_ key: String, isChecked: Bool) {
-        if isChecked {
-            for check in checks where check.itemKey == key { context.delete(check) }
-        } else {
-            context.insert(ShoppingListCheck(itemKey: key))
-        }
-        try? context.save()
-    }
-
-    private func clearChecks() {
-        for check in checks { context.delete(check) }
-        try? context.save()
-    }
-}

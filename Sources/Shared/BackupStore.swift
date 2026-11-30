@@ -382,6 +382,20 @@ enum BackupStore {
             }
         }
 
+        // ---- the shopping list's own lines and notes ----
+        // `shoppingItems[]` and `shoppingNotes[]` (BACKUP-FORMAT.md), each
+        // omitted when empty. Ticks are not written: see `neverBackedUp`.
+        // Restored by `restoreShopping`, merged so an older file never
+        // deletes anything.
+        let shoppingItems = try context.fetch(FetchDescriptor<AddedShoppingItem>())
+        if let section = ShoppingBackup.itemsSection(shoppingItems.map(ShoppingRows.Added.init)) {
+            data["shoppingItems"] = section
+        }
+        let shoppingNotes = try context.fetch(FetchDescriptor<ShoppingNote>())
+        if let section = ShoppingBackup.notesSection(shoppingNotes.map { (key: $0.itemKey, text: $0.text) }) {
+            data["shoppingNotes"] = section
+        }
+
         // A section another client wrote that this app does not store goes back
         // out as it came in. Added last-wins-never: it can only fill a key this
         // app did not write, so a preserved copy cannot roll back real data. A
@@ -694,6 +708,7 @@ enum BackupStore {
 
         added += restoreOutdoor(payload["outdoor"], iosExtras: ios["outdoor"] as? [String: Any] ?? [:], context: context)
         added += restoreRememberedFoods(payload["rememberedBarcodes"], context: context)
+        added += restoreShopping(items: payload["shoppingItems"], notes: payload["shoppingNotes"], context: context)
         // Before the foreign sections are gathered below, so a copy an earlier
         // build preserved is stored, not carried forward again.
         absorbPreservedOutdoor(context: context)
@@ -760,7 +775,7 @@ enum BackupStore {
     /// sections".
     static let storedSections: Set<String> = [
         "food", "workouts", "weights", "coach", "goal", "settings", "recipes", "plan", "outdoor",
-        "rememberedBarcodes"
+        "rememberedBarcodes", "shoppingItems", "shoppingNotes"
     ]
 
     /// Sections whose held foreign copy is dropped rather than carried: `build`
@@ -775,7 +790,11 @@ enum BackupStore {
     /// and must never be: `absorbPreservedOutdoor` removes its held copy only
     /// once the store has saved it, and a restore after a failed save keeps it
     /// for the next try.
-    static let droppedHeldSections: Set<String> = ["rememberedBarcodes"]
+    ///
+    /// `shoppingItems` and `shoppingNotes` for the same reason: a build before
+    /// V12 held a file's copy as foreign data, and it must never be written
+    /// out in place of the list this phone now keeps.
+    static let droppedHeldSections: Set<String> = ["rememberedBarcodes", "shoppingItems", "shoppingNotes"]
 
     /// The held foreign sections a restore keeps: all but `droppedHeldSections`.
     static func retainedHeldData(_ held: [String: Any]) -> [String: Any] {
@@ -968,6 +987,38 @@ enum BackupStore {
             changed += 1
         }
         return changed
+    }
+
+    // MARK: - Shopping list
+
+    /// Merges a file's `shoppingItems[]` and `shoppingNotes[]` into the store
+    /// by `ShoppingBackup`'s rules: an item by id and a note by key, what this
+    /// phone already holds winning, and nothing ever deleted. A file without
+    /// either section changes nothing.
+    ///
+    /// Returns how many items and notes were added. Does not save; `restore`
+    /// does, once.
+    @discardableResult
+    static func restoreShopping(items itemsSection: Any?, notes notesSection: Any?,
+                                context: ModelContext, now: Date = .now) -> Int {
+        var added = 0
+        let incomingItems = ShoppingBackup.items(in: itemsSection, now: now)
+        if !incomingItems.isEmpty {
+            let existing = Set((try? context.fetch(FetchDescriptor<AddedShoppingItem>()))?.map(\.id) ?? [])
+            for item in ShoppingBackup.itemsToAdd(incomingItems, existing: existing) {
+                context.insert(AddedShoppingItem(id: item.id, text: item.text, note: item.note, addedAt: item.addedAt))
+                added += 1
+            }
+        }
+        let incomingNotes = ShoppingBackup.notes(in: notesSection)
+        if !incomingNotes.isEmpty {
+            let existing = Set((try? context.fetch(FetchDescriptor<ShoppingNote>()))?.map(\.itemKey) ?? [])
+            for note in ShoppingBackup.notesToAdd(incomingNotes, existing: existing) {
+                context.insert(ShoppingNote(itemKey: note.key, text: note.text))
+                added += 1
+            }
+        }
+        return added
     }
 
     /// A nutrient amount: a number, and not below zero. A negative one is no

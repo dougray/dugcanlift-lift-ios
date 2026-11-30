@@ -293,6 +293,58 @@ from the kit's `RecipeText`, as Dough's are from `DoughFormula.text`. Print is
 `UISimpleTextPrintFormatter`, no PDF code and no file; `TextPrintingTests` lays
 a long recipe out on Letter and checks every line lands once. Neither is a send.
 
+**The shopping list you can write on.** The plan's lines are still derived and
+never stored; beside them sit the person's own: `AddedShoppingItem` (typed,
+scanned, or from a recipe) and `ShoppingNote` (a note on a derived line, keyed
+by the kit's `ShoppingListLine.key` exactly as its tick is). Both are LIFT's own
+`@Model`s in **schema V12** (`v11ToV12`, lightweight: two new entities, nothing
+frozen); `testAStoreWrittenBeforeV12OpensWithEveryRow` opens an on-disk V11
+store under V12, and `testNoTwoEntitiesShareAName` pins the simple-name rule.
+The rules are `ShoppingRows` (`Sources/Shared/`, no view): one order for both
+kinds, by lower-cased name, the derived line first on a tie, then added lines by
+`addedAt`; an added line's tick is `added:<lowercase id>` in the same
+`ShoppingListCheck` table, so it never ticks a derived "Spinach"; a derived
+line's note is not shown while the plan does not make the line, and is never
+deleted for it. Every write is `ShoppingListEdits` (`Sources/App/`), which the
+tests call too. An added line is text and nothing else: no amount is parsed out
+of it, it has no nutrition, and it never reaches a plan, a total or Send to
+Coach (`testPlanLinkByteIdenticalWithNotesAndItems`).
+
+**Clear ticks** unticks every line and deletes the ticked added lines, and says
+so under the button. An added line is removed by a swipe, its long-press menu,
+or the Remove accessibility action, with Undo. The swipe is hand-built
+(`SwipeToRemove`) because the list is a grid of cards in a `ScrollView` and
+`.swipeActions` exists only on a `List`. **Add ingredients to the list** is on
+each recipe card's menu: a stepper from the recipe's servings (0.5 a step, 0.5
+at least), one line per line of the kit's `ShoppingList.build(recipe:servings:)`
+worded by `addedItemText`, so it says what a meal planned at those servings
+would; no meal is booked, and adding twice adds twice. **Scan** sits beside Add
+where food search would offer one, and asks `BarcodeLookup`, the same lookup
+food search uses: a hit is "{name}, {brand}", a miss says "Not in the offline
+food list. Type it instead." and adds nothing. **Share and Print** send
+`ShoppingRows.text`, the kit's `ShoppingListText` ungrouped (no aisles until
+ReciMe's land), the screen's rows in the screen's order;
+`Tests/Fixtures/shopping-text-cases.json` and its `.sha256` are the kit's pair.
+Every word the list says is in `ShoppingWords` and is shared by the six Cook
+builds: change it in all or in none.
+
+**The store cuts the count sentinel.** `IngredientParser.countUnit` is
+"\u{0000}count", and SwiftData stores a string only up to its NUL: an
+ingredient read back from the store has the unit "", which printed "2 " (a
+trailing space) and would not meet a count from an unsaved ingredient.
+`ShoppingRows.repaired` reads "" as the count on every derived line and every
+Add ingredients line; `testACountReadBackFromTheStoreIsStillACount` pins it, and
+fails the day the store keeps the NUL. The fix belongs in the kit eventually.
+
+**In a backup** they are `data.shoppingItems` (`{id, text, note?, addedAt}`, id
+in lower case, `addedAt` epoch ms) and `data.shoppingNotes` (`{key, text}`),
+each left out when empty and never carrying `clientId`, which is Coach's. A
+restore merges an item by id and a note by key, what the phone already holds
+winning, and never deletes; junk rows are skipped, and a missing `addedAt` is the
+restore's time (`ShoppingBackup`, `restoreShopping`). Ticks stay out, as before.
+Both keys are in `droppedHeldSections`, so a copy a pre-V12 build held as
+foreign data is never written back in place of the list.
+
 **A shared route is opt-in and trimmed.** Send to Coach always carries runs,
 walks and hikes as times, distances and bests (`o`, `ob`), but the newest
 one's route (`lr`) goes only when `coachShareLastRoute` is on, and it is off by

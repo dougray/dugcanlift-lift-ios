@@ -77,6 +77,9 @@ struct DoughView: View {
                 .pickerStyle(.menu)
                 .labelsHidden()
                 .tint(Theme.accentText)
+                // One line: a menu label that wraps ("Instant / dry yeast")
+                // reads as two choices.
+                .fixedSize()
             }
 
             row("Pieces") {
@@ -147,6 +150,7 @@ struct DoughView: View {
                 .pickerStyle(.menu)
                 .labelsHidden()
                 .tint(Theme.accentText)
+                .fixedSize()
             }
 
             row("Fermentation") {
@@ -157,6 +161,7 @@ struct DoughView: View {
                 .pickerStyle(.menu)
                 .labelsHidden()
                 .tint(Theme.accentText)
+                .fixedSize()
             }
 
             percents
@@ -311,6 +316,7 @@ struct DoughView: View {
                 .buttonStyle(.bordered)
             }
             .tint(Theme.accentText)
+            .foregroundStyle(Theme.accentText)
             .scaledFont(size: 15, weight: .semibold)
 
             Button(action: save) {

@@ -4,6 +4,10 @@ import LiftCore
 
 /// The shopping list prints what LIFT web (`trimNum`) and LIFT Android
 /// (`cookDisplay`) print: two decimals at most, whole numbers bare.
+///
+/// The formatter moved from this app into LiftKit 1.19.0, verbatim, so every
+/// Cook build's screen and shared text use one; these checks stay here because
+/// this is the screen that showed it first.
 final class ShoppingAmountFormatTests: XCTestCase {
 
     func testRoundsToTwoDecimals() {

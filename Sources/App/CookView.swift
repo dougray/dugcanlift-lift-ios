@@ -8,20 +8,25 @@ import LiftCore
 /// The client half. The trainer half is the COOK page in Coach, which authors
 /// the same `PlannedMeal` shapes and sends them here as a link.
 ///
-/// Three segments rather than three tabs: they are one workflow — pick recipes,
-/// place them on days, shop for what that adds up to — and splitting them
-/// across the top bar would suggest they are separate places.
+/// Segments rather than tabs: recipes, plan and shopping are one workflow —
+/// pick recipes, place them on days, shop for what that adds up to — and
+/// splitting them across the top bar would suggest they are separate places.
+/// Dough comes last: a calculator that feeds the recipes, as it does on every
+/// Cook build.
 struct CookView: View {
 
     enum Section: String, CaseIterable, Identifiable {
         case recipes = "Recipes"
         case plan = "Plan"
         case shopping = "Shopping"
+        case dough = "Dough"
 
         var id: String { rawValue }
     }
 
     @State private var section: Section = .recipes
+    /// A dough just saved as a recipe, open in the editor so it can be costed.
+    @State private var savedDough: Recipe?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -31,16 +36,28 @@ struct CookView: View {
             .pickerStyle(.segmented)
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
-            // Three short words do not need a 1,300pt control.
+            // Four short words do not need a 1,300pt control.
             .readableContentWidth()
 
+            // A switch, so leaving a section drops its view and its state: the
+            // recipe search clears, and Dough starts again at Neapolitan.
             switch section {
             case .recipes:  RecipeListView()
             case .plan:     MealPlanView()
             case .shopping: ShoppingListView()
+            case .dough:
+                DoughView { recipe in
+                    // Where LIFT web goes too: the recipe in its list, its
+                    // editor open on top.
+                    section = .recipes
+                    savedDough = recipe
+                }
             }
         }
         .liftScreen()
+        .sheet(item: $savedDough) { recipe in
+            RecipeEditorView(recipe: recipe).liftAppearance()
+        }
     }
 }
 
@@ -56,9 +73,13 @@ struct RecipeListView: View {
     @State private var showingFromBrowser = false
     @State private var browsingCatalogue = false
     @State private var pasting = false
+    /// Nothing stored: the field clears when the section changes.
+    @State private var query = ""
     @Environment(\.pageWidth) private var pageWidth
 
     private var contentWidth: CGFloat { AdaptiveLayout.contentWidth(forPage: pageWidth) }
+
+    private var shown: [Recipe] { recipes.filter { RecipeSearch.matches($0, query: query) } }
 
     /// Five actions: one, two, three over two, or five across -- never four
     /// over one.
@@ -149,10 +170,19 @@ struct RecipeListView: View {
                         .foregroundStyle(Theme.textSecondary)
                         .padding(.top, 4)
                 } else {
-                    AdaptiveGrid(columns: AdaptiveLayout.columns(for: contentWidth, maxColumns: 3)) {
-                        ForEach(recipes) { recipe in
-                            Button { editing = recipe } label: { row(recipe) }
-                                .buttonStyle(.plain)
+                    searchField
+                        .frame(maxWidth: AdaptiveLayout.readableWidth, alignment: .leading)
+
+                    let matching = shown
+                    if matching.isEmpty {
+                        Text("No recipes match \u{201C}\(query.trimmingCharacters(in: .whitespacesAndNewlines))\u{201D}.")
+                            .font(Theme.detail)
+                            .foregroundStyle(Theme.textSecondary)
+                    } else {
+                        AdaptiveGrid(columns: AdaptiveLayout.columns(for: contentWidth, maxColumns: 3)) {
+                            ForEach(matching) { recipe in
+                                card(recipe)
+                            }
                         }
                     }
                 }
@@ -189,6 +219,59 @@ struct RecipeListView: View {
         }
     }
 
+    /// The search field over the list. A `TextField` rather than
+    /// `.searchable`, which needs a navigation bar Cook does not have.
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(Theme.textSecondary)
+                .accessibilityHidden(true)
+            TextField("Search your recipes", text: $query)
+                .font(Theme.body)
+                .foregroundStyle(Theme.textPrimary)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(Theme.textSecondary)
+                        .frame(minWidth: 30, minHeight: 30)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear search")
+            }
+        }
+        .padding(.horizontal, Theme.cardPadding)
+        .padding(.vertical, 10)
+        .liftCardBackground()
+    }
+
+    /// The card opens the editor; its menu, beside it rather than inside the
+    /// button, holds Share and Print. The same two are on a long press.
+    private func card(_ recipe: Recipe) -> some View {
+        Button { editing = recipe } label: { row(recipe) }
+            .buttonStyle(.plain)
+            .contextMenu { RecipeTextActions(recipe: recipe) }
+            .overlay(alignment: .topTrailing) {
+                Menu {
+                    RecipeTextActions(recipe: recipe)
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                        .scaledFont(size: 20)
+                        .foregroundStyle(Theme.accentText)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("More for \(recipe.name)")
+                .padding(.top, 2)
+                .padding(.trailing, 2)
+            }
+    }
+
     private func row(_ recipe: Recipe) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
@@ -200,6 +283,8 @@ struct RecipeListView: View {
                     .font(Theme.detail)
                     .foregroundStyle(Theme.textSecondary)
             }
+            // Room for the menu laid over the card's corner.
+            .padding(.trailing, 34)
 
             if let nutrition = recipe.nutritionPerServing {
                 HStack(spacing: 10) {
@@ -234,6 +319,24 @@ struct RecipeListView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Theme.cardPadding)
         .liftCardBackground()
+    }
+}
+
+/// Share and Print for one recipe, both from the kit's `RecipeText`, so the
+/// two cannot say different things and every Cook build sends the same words.
+struct RecipeTextActions: View {
+    let recipe: Recipe
+
+    var body: some View {
+        let text = RecipeText.text(for: recipe)
+        ShareLink(item: text) {
+            Label("Share", systemImage: "square.and.arrow.up")
+        }
+        Button {
+            TextPrinting.present(title: recipe.name, text: text)
+        } label: {
+            Label("Print", systemImage: "printer")
+        }
     }
 }
 

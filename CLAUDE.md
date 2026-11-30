@@ -264,6 +264,35 @@ design — no site among TikTok, Instagram, Reels or YouTube publishes a
 schema.org `Recipe` — so pasting the caption is the supported path, not a gap
 to close: LIFT never fetches a page.
 
+**Dough is a calculator that ends in an ordinary recipe.** Cook's fourth
+segment. The maths, the style table, the rounding and every word on the table
+and in Share are LiftKit's `DoughFormula` / `DoughStyles` (1.19.0), which all six
+Cook builds print; `Tests/Fixtures/dough-cases.json` and its `.sha256` are the
+kit's `data/` pair, copied together and never regenerated here. Which input
+changes which is `DoughCalculator` (`Sources/Shared/`, no view): a style resets
+pieces, weight, diameter and percentages and keeps yeast and fermentation; a new
+yeast or fermentation keeps edited water, salt, oil and sugar and puts the yeast
+back to the style's; a blank, junk or negative percentage is 0; a typed weight
+clears the diameter. State is in memory only. **Save as recipe is
+`DoughSave`**: the kit's title and lines, each line through
+`IngredientParser.parse` as the editor reads one, servings = pieces,
+`totalWeightGrams` = `T`, no nutrition; then the editor opens on it.
+
+**`recipeWeightUnit` is "g" or "oz", default "g"**, `DoughUnit`'s raw values.
+It is the recipe editor's "Weigh in" and the Dough piece weight's unit, kept
+apart from `servingUnit`, which is how food is logged. Both fields hold grams
+and **convert through grams on a switch, never relabel** (`RecipeWeightField`):
+the grams are held, not re-read from rounded text, so grams to ounces to grams
+is exact and an untouched weight saves unchanged.
+
+**Recipe search, Share and Print.** `RecipeSearch` is LIFT web's rule: title or
+any raw ingredient line, lowercased substring, nothing stored, cleared with the
+section. Each recipe card's menu (and long press) has Share and Print, both
+from the kit's `RecipeText`, as Dough's are from `DoughFormula.text`. Print is
+`TextPrinting`: `UIPrintInteractionController` with a
+`UISimpleTextPrintFormatter`, no PDF code and no file; `TextPrintingTests` lays
+a long recipe out on Letter and checks every line lands once. Neither is a send.
+
 **A shared route is opt-in and trimmed.** Send to Coach always carries runs,
 walks and hikes as times, distances and bests (`o`, `ob`), but the newest
 one's route (`lr`) goes only when `coachShareLastRoute` is on, and it is off by

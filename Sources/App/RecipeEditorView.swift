@@ -15,7 +15,10 @@ struct RecipeEditorView: View {
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("servingUnit") private var servingUnitRaw = ServingUnit.grams.rawValue
+    /// Grams or ounces for the recipe's weight -- never a volume, because a cup
+    /// of oil and a cup of flour are not the same mass. Shared with the Dough
+    /// section's piece weight, as Coach and LIFT web share theirs.
+    @AppStorage(DoughUnit.preferenceKey) private var weightUnitRaw = DoughUnit.grams.rawValue
 
     @State private var confirmingDelete = false
     @State private var name = ""
@@ -38,13 +41,13 @@ struct RecipeEditorView: View {
     @State private var sodium = ""
     @State private var showingMoreNutrients = false
 
-    /// Displayed and entered in the person's preferred `ServingUnit`, not
-    /// necessarily grams — converted to/from `Recipe.totalWeightGrams` at
-    /// load/save time, the same way `FoodSearchView`'s amount field converts.
-    @State private var totalWeightText = ""
+    /// The dish's weight, held in grams and shown in the preferred unit.
+    /// Switching the unit converts through grams and never relabels the number
+    /// (`RecipeWeightField`); without that, 1200 g became 1200 oz in Coach.
+    @State private var totalWeight = RecipeWeightField(grams: nil, unit: .grams)
 
     private var isEditing: Bool { recipe != nil }
-    private var servingUnit: ServingUnit { ServingUnit(rawValue: servingUnitRaw) ?? .grams }
+    private var weightUnit: DoughUnit { DoughUnit(preference: weightUnitRaw) }
 
     var body: some View {
         NavigationStack {
@@ -66,11 +69,22 @@ struct RecipeEditorView: View {
                         "Total weight",
                         hint: "Optional. Set this along with macros below to enable gram-based logging when planning this recipe."
                     ) {
-                        HStack {
-                            TextField("0", text: $totalWeightText)
-                                .keyboardType(.decimalPad)
-                            Text(servingUnit.abbreviation)
-                                .foregroundStyle(Theme.textSecondary)
+                        VStack(alignment: .leading, spacing: 10) {
+                            Picker("Weigh in", selection: $weightUnitRaw) {
+                                Text("Grams").tag(DoughUnit.grams.rawValue)
+                                Text("Ounces").tag(DoughUnit.ounces.rawValue)
+                            }
+                            .pickerStyle(.segmented)
+                            .onChange(of: weightUnitRaw) { totalWeight.switchUnit(to: weightUnit) }
+
+                            HStack {
+                                TextField("0", text: Binding(
+                                    get: { totalWeight.text },
+                                    set: { totalWeight.typed($0) }))
+                                    .keyboardType(.decimalPad)
+                                Text(weightUnit.rawValue)
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
                         }
                     }
 
@@ -243,6 +257,7 @@ struct RecipeEditorView: View {
     // MARK: - Load and save
 
     private func load() {
+        totalWeight = RecipeWeightField(grams: nil, unit: weightUnit)
         guard let recipe else { return }
         name = recipe.name
         servings = recipe.servings
@@ -252,9 +267,7 @@ struct RecipeEditorView: View {
             .joined(separator: "\n")
         stepText = recipe.steps.joined(separator: "\n")
 
-        if let totalWeightGrams = recipe.totalWeightGrams {
-            totalWeightText = CookFormat.trimmed(servingUnit.fromGrams(totalWeightGrams))
-        }
+        totalWeight = RecipeWeightField(grams: recipe.totalWeightGrams, unit: weightUnit)
 
         if let nutrition = recipe.nutritionPerServing {
             calories = CookFormat.trimmed(nutrition.calories)
@@ -287,16 +300,11 @@ struct RecipeEditorView: View {
             calories: calories, protein: protein, carbs: carbs, fat: fat, fiber: fiber,
             saturatedFat: saturatedFat, sugar: sugar, sodium: sodium)
 
-        // Empty/unparseable stays nil — a recipe without a total weight
-        // simply keeps using the legacy servings-based path. Otherwise
-        // convert from the person's preferred `ServingUnit` into the
-        // canonical grams `Recipe.totalWeightGrams` stores, exactly the way
-        // `FoodSearchView.log(_:)` converts its own amount field.
-        if let entered = Double(totalWeightText.trimmingCharacters(in: .whitespaces)) {
-            target.totalWeightGrams = servingUnit.toGrams(entered)
-        } else {
-            target.totalWeightGrams = nil
-        }
+        // Blank, zero or unparseable stays nil -- a recipe without a total
+        // weight keeps using the servings-based path, and zero is "not
+        // weighed", never a dish that weighs nothing. Otherwise the grams the
+        // field holds, which are the loaded grams exactly unless retyped.
+        target.totalWeightGrams = totalWeight.grams
 
         // Replace rather than diff. Ingredients have no identity the user can
         // see — they typed a block of text — so matching old rows to new lines

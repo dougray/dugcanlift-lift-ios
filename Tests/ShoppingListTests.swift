@@ -194,7 +194,9 @@ final class ShoppingListTests: XCTestCase {
 
     /// The store cuts the count sentinel at its NUL, so a count read back
     /// from it has the unit "". It is still a count: printed bare, with no
-    /// trailing space, on the screen, in the text and in an added line.
+    /// trailing space, on the screen, in the text and in an added line. Since
+    /// LiftKit 1.20.0 the kit reads "" as the count itself
+    /// (`IngredientParser.isCount`); this app has no repair of its own.
     func testACountReadBackFromTheStoreIsStillACount() throws {
         let container = LiftStore.makeContainer(inMemory: true)
         let writer = ModelContext(container)
@@ -204,7 +206,7 @@ final class ShoppingListTests: XCTestCase {
         let reader = ModelContext(container)
         let stored = try XCTUnwrap(reader.fetch(FetchDescriptor<RecipeIngredient>()).first)
         XCTAssertNotEqual(stored.unit, IngredientParser.countUnit,
-                          "if the store keeps the NUL now, `repaired` is no longer needed")
+                          "the store cuts the NUL: this test is what pins the kit reading \"\" as a count")
         let row = try XCTUnwrap(ShoppingListEdits.rows(in: reader).first)
         XCTAssertEqual(row.amounts, [IngredientParser.countUnit: 1 * 2])
         XCTAssertEqual(ShoppingRows.text([row]), "Shopping list\n[ ] lemons, 2")
@@ -221,10 +223,10 @@ final class ShoppingListTests: XCTestCase {
         let planned = makeContext()
         let plannedRecipe = recipe("Chicken", servings: 4, lines: lines, in: planned)
         let meal = plan(plannedRecipe, servings: 2, in: planned)
-        // Through `repaired`, as the screen reads the plan's lines: the
-        // recipe was saved, so its count comes back from the store as "".
+        // The recipe was saved, so its count comes back from the store as
+        // "", which the kit reads as the count.
         let fromPlan = ShoppingList.build(from: [meal], recipes: [plannedRecipe.id: plannedRecipe])
-            .map(ShoppingRows.repaired).map(ShoppingList.addedItemText)
+            .map(ShoppingList.addedItemText)
 
         let added = makeContext()
         let addedRecipe = recipe("Chicken", servings: 4, lines: lines, in: added)
@@ -232,7 +234,8 @@ final class ShoppingListTests: XCTestCase {
 
         XCTAssertEqual(items(in: added).map(\.text).sorted(), fromPlan.sorted())
         XCTAssertTrue(fromPlan.contains("chicken thigh, 300 g"), "\(fromPlan)")
-        XCTAssertTrue(fromPlan.contains("olive oil, 1 tbsp + olive oil"), "\(fromPlan)")
+        // A bare "olive oil" repeats the line's name, so it reads once.
+        XCTAssertTrue(fromPlan.contains("olive oil, 1 tbsp"), "\(fromPlan)")
         XCTAssertTrue(try added.fetch(FetchDescriptor<PlannedMeal>()).isEmpty, "no meal is booked")
 
         // The two lists, printed, say the same amounts for every line that has one.

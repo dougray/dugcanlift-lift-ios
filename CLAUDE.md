@@ -330,11 +330,32 @@ builds: change it in all or in none.
 
 **The store cuts the count sentinel.** `IngredientParser.countUnit` is
 "\u{0000}count", and SwiftData stores a string only up to its NUL: an
-ingredient read back from the store has the unit "", which printed "2 " (a
-trailing space) and would not meet a count from an unsaved ingredient.
-`ShoppingRows.repaired` reads "" as the count on every derived line and every
-Add ingredients line; `testACountReadBackFromTheStoreIsStillACount` pins it, and
-fails the day the store keeps the NUL. The fix belongs in the kit eventually.
+ingredient read back from the store has the unit "". Since LiftKit 1.20.0 the
+kit reads "" as the count itself (`IngredientParser.isCount`), in
+`ShoppingList.build`, the amount labels and an ingredient's own line, so this
+app's old `ShoppingRows.repaired` is gone. `testACountReadBackFromTheStoreIsStillACount`
+stays, and now pins the kit alone. **Unparsed text that repeats a line's name
+reads once** (kit 1.19.1): a bare "olive oil" under "1 tbsp olive oil" reads
+"olive oil, 1 tbsp", in the list's text and in Add ingredients both.
+
+**Each planned day shows its totals.** Under each day's heading in Cook → Plan,
+two lines in the secondary style, from LiftKit's `PlanDayTotals.lines` (LIFT
+superproject `docs/superpowers/specs/2026-11-30-plan-day-totals-design.md`):
+"1640 of 1748 kcal" and "Protein 120 of 160 g · Carbs 150 of 167 g · Fat 55 of
+49 g", or the totals alone with no goal, and " · from 3 of 4 meals" when some
+of the day's meals have no nutrition, which are never counted as zero. A day
+with no meal that has nutrition shows nothing. Each meal's figure is its own
+`scaledNutrition` -- the snapshot, by servings or per gram, exactly what Log it
+writes -- never the recipe as edited since. The goal is the `goalCalories` /
+`goalProtein` / `goalCarbs` / `goalFat` app storage, and only when `goalIsSet`:
+a placeholder is never shown as a goal. What goes in is `PlanDayLines`
+(`Sources/App/`, no view); the words, the rounding (once, last, half away from
+zero, ungrouped) and the all-zero "macros not set" rule are the kit's, shared
+by all six Cook builds, so change them there. No color, no bar, no warning:
+the text says the numbers and the person judges. The lines wrap and never
+truncate. Nothing is stored and the link to a coach is unchanged.
+`Tests/Fixtures/plan-day-totals-cases.json` and its `.sha256` are the kit's
+pair, pinned by `PlanDayTotalsTests`.
 
 **In a backup** they are `data.shoppingItems` (`{id, text, note?, addedAt}`, id
 in lower case, `addedAt` epoch ms) and `data.shoppingNotes` (`{key, text}`),

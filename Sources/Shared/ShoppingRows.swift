@@ -120,10 +120,7 @@ enum ShoppingRows {
     /// is the list's own (`rows`), so grouping moves no line past another of
     /// its aisle and changes no tick, amount or note.
     static func grouped(_ rows: [ShoppingRow]) -> [(aisle: ShoppingAisle, rows: [ShoppingRow])] {
-        ShoppingAisle.allCases.compactMap { aisle in
-            let inAisle = rows.filter { $0.aisle == aisle }
-            return inAisle.isEmpty ? nil : (aisle, inAisle)
-        }
+        ShoppingAisle.grouped(rows, by: \.aisle).map { (aisle: $0.aisle, rows: $0.items) }
     }
 
     /// What Share and Print send: the kit's `ShoppingListText`, with the lines

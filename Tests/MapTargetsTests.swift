@@ -71,6 +71,16 @@ final class MapTargetsTests: XCTestCase {
         }
     }
 
+    /// Vision's reader is the app's alone: a widget, the share extension or
+    /// the watch has no photo to read.
+    func testOnlyTheAppLinksLiftPhotoText() throws {
+        let found = try targets()
+        XCTAssertTrue(products(try XCTUnwrap(found["Lift"])).contains("LiftPhotoText"))
+        for (name, block) in found where name != "Lift" {
+            XCTAssertFalse(products(block).contains("LiftPhotoText"), "\(name) must not link LiftPhotoText")
+        }
+    }
+
     func testTheKitIsPinnedToTheMapRelease() throws {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()

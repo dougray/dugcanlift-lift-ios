@@ -15,9 +15,10 @@ import LiftCore
 /// amount. A deleted recipe's tags go with it (`remove`).
 struct RecipeTagStore {
     static let storageKey = "recipeTags"
-    /// The editor's field stops accepting text here. The rule itself never
-    /// cuts, so a longer tag arriving in a backup is kept whole.
-    static let maxTypedLength = 40
+    /// The editor's field stops accepting text here (the kit's number). The
+    /// rule itself never cuts, so a longer tag arriving in a backup is kept
+    /// whole.
+    static let maxTypedLength = RecipeTags.editorMaxLength
 
     let defaults: UserDefaults
 

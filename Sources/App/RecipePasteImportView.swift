@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import PhotosUI
+import LiftPhotoText
 import LiftCore
 
 /// Import a recipe by pasting the text of one — a video caption, an email, a
@@ -169,8 +170,8 @@ struct RecipePasteImportView: View {
             var images: [(CGImage, CGImagePropertyOrientation)] = []
             for item in items.prefix(PhotoRecipeText.maxPictures) {
                 if let data = try? await item.loadTransferable(type: Data.self),
-                   let image = PhotoImport.image(from: data) {
-                    images.append(image)
+                   let image = VisionRecipeReader.image(from: data) {
+                    images.append((image.image, image.orientation))
                 }
             }
             let text = (try? await VisionRecipeReader.text(from: images)) ?? ""

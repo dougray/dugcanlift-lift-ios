@@ -56,7 +56,7 @@ packages:
     # TEMPORARY: the kit's `shopping-aisles` branch by commit while LiftKit
     # 1.21.0 is built (LIFT #5). Back to `exactVersion: 1.21.0` before this
     # leaves draft.
-    revision: b9b4eb03f27970625505075795186070ffbb6413
+    revision: ff76406bdc88cb8792ad82163c7043785dba4ba9
   # The watch app's own domain package, in this repo (Watch/LiftWatchKit).
   # Its package is named LiftWatchKit, not LiftKit, so Xcode does not take it
   # for a local override of dugcanlift-kit above, whose package is also named
@@ -88,6 +88,10 @@ targets:
         product: LiftMap
       - package: LiftKit
         product: LiftMapCore
+      # Photo import's reader: Vision, on the device. The app only -- never
+      # the widgets, the share extension or the watch (MapTargetsTests).
+      - package: LiftKit
+        product: LiftPhotoText
       # The WatchConnectivity wire types, the same definitions the watch app
       # compiles. Only this product: none of the watch's domain comes along.
       - package: LiftWatchKit

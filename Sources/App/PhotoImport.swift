@@ -1,5 +1,4 @@
 import Foundation
-import ImageIO
 
 /// "Import from a photo", as a value with no view in it: what the caption
 /// editor's box and the line under it say while pictures are read.
@@ -64,15 +63,3 @@ struct PhotoImport: Equatable {
     var isReading: Bool { phase == .reading }
 }
 
-extension PhotoImport {
-    /// A picked picture's bytes as an image and its EXIF orientation, so a
-    /// sideways camera photo reads upright. The bytes are dropped by the
-    /// caller as soon as the read returns.
-    static func image(from data: Data) -> (CGImage, CGImagePropertyOrientation)? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
-        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
-        let raw = (properties?[kCGImagePropertyOrientation] as? UInt32) ?? 1
-        return (image, CGImagePropertyOrientation(rawValue: raw) ?? .up)
-    }
-}

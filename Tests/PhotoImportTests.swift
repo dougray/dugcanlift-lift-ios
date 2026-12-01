@@ -1,4 +1,5 @@
 import XCTest
+import LiftCore
 @testable import Lift
 
 /// "Import from a photo" (LIFT superproject,

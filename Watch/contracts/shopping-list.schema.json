@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LIFT Shopping List Snapshot",
+  "description": "The phone's shopping list as LIFT for Apple Watch shows it, carried as `shoppingList` on a SHOPPING_LIST_PUSHED envelope (workout-sync.schema.json, whose $defs hold the same shape). The phone builds it; the watch shows it and ticks. At most 200 lines in all and every string at most 80 UTF-8 bytes, cut on a character boundary.",
+  "type": "object",
+  "required": [
+    "generatedAt",
+    "sections"
+  ],
+  "properties": {
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/shoppingSection"
+      }
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "shoppingSection": {
+      "type": "object",
+      "required": [
+        "aisle",
+        "heading",
+        "lines"
+      ],
+      "properties": {
+        "aisle": {
+          "enum": [
+            "produce",
+            "meat",
+            "dairy",
+            "bakery",
+            "frozen",
+            "canned",
+            "pantry",
+            "spices",
+            "drinks",
+            "other"
+          ]
+        },
+        "heading": {
+          "type": "string",
+          "description": "The aisle's heading as the phone shows it, so the watch carries no table."
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/shoppingLine"
+          }
+        }
+      }
+    },
+    "shoppingLine": {
+      "type": "object",
+      "required": [
+        "key",
+        "name",
+        "amounts",
+        "ticked"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "The line's tick key as the phone stores it: a plan line's key, or `added:<lowercase id>` for a line the person added."
+        },
+        "name": {
+          "type": "string"
+        },
+        "amounts": {
+          "type": "string",
+          "description": "The text the phone's row shows under the name (amounts, then any unparsed text); empty when it shows nothing."
+        },
+        "note": {
+          "type": "string",
+          "description": "The line's note. Omitted, never empty or null, when it has none. The watch shows it and cannot edit it."
+        },
+        "ticked": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

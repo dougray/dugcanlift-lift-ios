@@ -19,6 +19,11 @@ struct ShoppingRow: Identifiable, Equatable {
     let checked: Bool
     /// The key its tick is stored under in `ShoppingListCheck`.
     let tickKey: String
+    /// Where it is shelved. Derived each time the list is built, never
+    /// stored: a derived line's is the kit's `ShoppingListLine.aisle`, an
+    /// added line's the kit's matcher on the item its text parses to
+    /// (`ShoppingAisle.aisle(forAddedText:)`), Other when it parses to none.
+    var aisle: ShoppingAisle = .other
 
     var id: String { tickKey }
 
@@ -81,14 +86,16 @@ enum ShoppingRows {
             Sortable(row: ShoppingRow(source: .derived(key: line.key), name: line.displayName,
                                       amounts: line.amounts, unparsed: line.unparsed,
                                       note: noteText(notes[line.key] ?? ""),
-                                      checked: ticks.contains(line.key), tickKey: line.key),
+                                      checked: ticks.contains(line.key), tickKey: line.key,
+                                      aisle: line.aisle),
                      name: sortName(line.displayName), rank: 0, addedAt: .distantPast, tiebreak: line.key)
         }
         let fromPerson = added.map { item in
             let key = tickKey(forAdded: item.id)
             return Sortable(row: ShoppingRow(source: .added(item.id), name: item.text, amounts: [:],
                                              unparsed: [], note: noteText(item.note ?? ""),
-                                             checked: ticks.contains(key), tickKey: key),
+                                             checked: ticks.contains(key), tickKey: key,
+                                             aisle: ShoppingAisle.aisle(forAddedText: item.text)),
                             name: sortName(item.text), rank: 1, addedAt: item.addedAt, tiebreak: key)
         }
 
@@ -108,13 +115,33 @@ enum ShoppingRows {
         added.filter { ticks.contains(tickKey(forAdded: $0.id)) }.map(\.id)
     }
 
-    /// What Share and Print send: the kit's `ShoppingListText`, ungrouped (no
-    /// aisles yet), with the lines in the order the screen shows them.
-    static func text(_ rows: [ShoppingRow]) -> String {
-        ShoppingListText.text([ShoppingListText.Section(aisle: nil, lines: rows.map { row in
+    /// The rows under their aisles, in the kit's aisle order, empty aisles
+    /// left out. Within an aisle the rows keep the order they came in, which
+    /// is the list's own (`rows`), so grouping moves no line past another of
+    /// its aisle and changes no tick, amount or note.
+    static func grouped(_ rows: [ShoppingRow]) -> [(aisle: ShoppingAisle, rows: [ShoppingRow])] {
+        ShoppingAisle.allCases.compactMap { aisle in
+            let inAisle = rows.filter { $0.aisle == aisle }
+            return inAisle.isEmpty ? nil : (aisle, inAisle)
+        }
+    }
+
+    /// What Share and Print send: the kit's `ShoppingListText`, with the lines
+    /// in the order the screen shows them. With "Group by aisle" on, one
+    /// section per non-empty aisle under its heading (`grouped: true`); off,
+    /// one flat section (`grouped: false`).
+    static func text(_ rows: [ShoppingRow], grouped: Bool = false) -> String {
+        func line(_ row: ShoppingRow) -> ShoppingListText.Line {
             ShoppingListText.Line(name: row.name, amounts: row.amounts, unparsed: row.unparsed,
                                   checked: row.checked, note: row.note)
-        })], grouped: false)
+        }
+        guard grouped else {
+            return ShoppingListText.text([ShoppingListText.Section(aisle: nil, lines: rows.map(line))],
+                                         grouped: false)
+        }
+        return ShoppingListText.text(Self.grouped(rows).map {
+            ShoppingListText.Section(aisle: $0.aisle.title, lines: $0.rows.map(line))
+        }, grouped: true)
     }
 
     /// What "Add ingredients to the list" adds for a recipe at a number of
@@ -151,6 +178,10 @@ enum ShoppingWords {
     static let clearTicksFootnote = "Ticked items you added are removed."
     static let scan = "Scan"
     static let scanMiss = "Not in the offline food list. Type it instead."
+    static let groupByAisle = "Group by aisle"
+    /// Where "Group by aisle" is kept: per device, on by default, never in a
+    /// backup.
+    static let groupByAisleKey = "shoppingGroupByAisle"
 
     static func added(_ count: Int) -> String {
         count == 1 ? "Added 1 item to the list" : "Added \(count) items to the list"

@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import PhotosUI
 import LiftCore
 
 /// Import a recipe by pasting the text of one — a video caption, an email, a
@@ -45,6 +46,16 @@ struct RecipePasteImportView: View {
     @State private var yieldWasStated = false
     @State private var note = ""
 
+    /// "Import from a photo": the picker opens on arrival when the Cook row
+    /// asked for it, and from the button beside Paste otherwise.
+    @State private var choosingPhotos: Bool
+    @State private var photoItems: [PhotosPickerItem] = []
+    @State private var photo = PhotoImport()
+
+    init(startWithPhotos: Bool = false) {
+        _choosingPhotos = State(initialValue: startWithPhotos)
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -71,6 +82,10 @@ struct RecipePasteImportView: View {
                     }
                 }
             }
+            .photosPicker(isPresented: $choosingPhotos, selection: $photoItems,
+                          maxSelectionCount: PhotoRecipeText.maxPictures,
+                          selectionBehavior: .ordered, matching: .images)
+            .onChange(of: photoItems) { _, items in readPhotos(items) }
         }
     }
 
@@ -107,6 +122,26 @@ struct RecipePasteImportView: View {
                         .disabled(!canRead)
                 }
 
+                // The system's picker needs no permission; there is no camera
+                // button. Disabled while a read runs: no second pick.
+                Button {
+                    choosingPhotos = true
+                } label: {
+                    Label(PhotoImport.row, systemImage: "text.viewfinder")
+                        .font(Theme.body.weight(.semibold))
+                }
+                .foregroundStyle(photo.canPick ? Theme.accentText : Theme.textSecondary)
+                .disabled(!photo.canPick)
+
+                if photo.isReading {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        detail(PhotoImport.reading)
+                    }
+                } else if let photoNote = photo.note {
+                    detail(photoNote)
+                }
+
                 if !note.isEmpty { detail(note) }
 
                 // Says plainly where this is the wrong tool, so a recipe site
@@ -120,7 +155,32 @@ struct RecipePasteImportView: View {
     }
 
     private var canRead: Bool {
-        !pasted.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !photo.isReading && !pasted.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// Reads the picked pictures in picker order, on the device, and puts
+    /// their text in the box. The bytes are let go as soon as the read
+    /// returns; nothing is stored.
+    private func readPhotos(_ items: [PhotosPickerItem]) {
+        guard !items.isEmpty else { return }
+        photo.picked(count: items.count)
+        guard photo.isReading else { return }
+        Task { @MainActor in
+            var images: [(CGImage, CGImagePropertyOrientation)] = []
+            for item in items.prefix(PhotoRecipeText.maxPictures) {
+                if let data = try? await item.loadTransferable(type: Data.self),
+                   let image = PhotoImport.image(from: data) {
+                    images.append(image)
+                }
+            }
+            let text = (try? await VisionRecipeReader.text(from: images)) ?? ""
+            photo.finished(text: text)
+            if let box = photo.boxText {
+                pasted = box
+                note = ""
+            }
+            photoItems = []
+        }
     }
 
     // MARK: - Editor

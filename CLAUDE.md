@@ -322,8 +322,8 @@ would; no meal is booked, and adding twice adds twice. **Scan** sits beside Add
 where food search would offer one, and asks `BarcodeLookup`, the same lookup
 food search uses: a hit is "{name}, {brand}", a miss says "Not in the offline
 food list. Type it instead." and adds nothing. **Share and Print** send
-`ShoppingRows.text`, the kit's `ShoppingListText` ungrouped (no aisles until
-ReciMe's land), the screen's rows in the screen's order;
+`ShoppingRows.text`, the kit's `ShoppingListText`, grouped by aisle when "Group
+by aisle" is on (see "Aisles" below), the screen's rows in the screen's order;
 `Tests/Fixtures/shopping-text-cases.json` and its `.sha256` are the kit's pair.
 Every word the list says is in `ShoppingWords` and is shared by the six Cook
 builds: change it in all or in none.
@@ -765,6 +765,60 @@ coach.
 **Reload widget timelines after writes.** SwiftData does not notify the
 extension. Call `WidgetCenter.shared.reloadAllTimelines()` after any mutation
 that changes widget content.
+
+## Cook: aisles, Cook mode, tags, photos
+
+LIFT #5 (LIFT superproject, `docs/superpowers/plans/2026-11-30-recime-features.md`
+and the 2026-11-12 plans 1-4 beside it). Every rule here is shared by all six
+Cook builds and lives in LiftKit (1.21.0); this app holds screens and storage.
+The words are the approved list in that plan's "Shared details": copy them,
+never retype them.
+
+**Aisles.** Each shopping row carries an aisle (`ShoppingRow.aisle`), derived
+every time the list is built and never stored: a plan line's is the kit's
+`ShoppingListLine.aisle`, an added line's is `ShoppingAisle.aisle(forAddedText:)`
+on its text. A can, jar or tin unit is Canned & jarred whatever the name; no
+match, or no parsed item, is Other ("Other is fine, a wrong aisle is not").
+`ShoppingRows.grouped` puts rows under the ten headings in the kit's order,
+empty aisles left out, each aisle keeping the list's own order, so grouping
+changes no tick, amount or note. "Group by aisle" is
+`@AppStorage("shoppingGroupByAisle")`, on by default, per device, never in a
+backup; Share and Print pass `grouped:` to follow it. The matcher is tested in
+the kit against `aisles-cases.json`; `ShoppingAisleTests` pins the list's half.
+
+**Cook mode** (`CookModeView`, from a recipe card's menu or the editor's Cook
+button): one step a page, Back and Next (Next stops at the last step), an
+Ingredients sheet with a servings stepper by 1 from the recipe's own (0 reads
+as 1), and "This recipe has no steps yet." with Edit. Paging and scaling are
+the kit's `CookMode`; numbers inside a step never scale. **`ScreenHold` is the
+only writer of `isIdleTimerDisabled`**: a live session and Cook mode each say
+whether they want the screen, and it stays on while either does, so closing
+Cook mode between sets cannot let a session's phone sleep.
+`CookModeTests.testOnlyScreenHoldWritesTheIdleTimer` scans `Sources/` for a
+second writer.
+
+**Tags** are a side-car, never a field on the kit's `Recipe` (a schema change
+for two shipped apps): `RecipeTagStore`, JSON `{uuidString: [tag]}` in
+`UserDefaults` under `recipeTags`, no key when empty. The rules (trim, drop
+blank, one tag per spelling ignoring case, first-typed case kept, chip order)
+are the kit's `RecipeTags`. The editor holds tags in `@State` and writes them
+on Save; its field stops at 40 characters and the rule never cuts. The chip
+row (All, then most-used first) and the search box both narrow the list: a
+recipe shows when it matches the text **and** the chip; a chip whose last
+recipe went falls back to All. Deleting a recipe is `RecipeDeletion`, which
+sweeps its tags. In a backup each recipe carries `tags`, omitted when empty,
+read leniently, and a restore unions (the phone's first, then the file's not
+already there) and never removes. Tags never reach a plan, a total, a
+shopping line or Send to Coach.
+
+**Import from a photo** opens the caption editor (`RecipePasteImportView`)
+with the system's photo picker: up to four pictures in the order picked, read
+on the device by Vision (LiftKit's `LiftPhotoText`, which only the `Lift`
+target links), joined by the kit's `PhotoRecipeText.join` and put in the box
+as a paste would be. `PhotoImport` holds what the box and the line under it
+say. The pictures are held only while read: never stored, backed up or sent.
+No camera button and no permission string; nothing is saved from a photo,
+and `IngredientParser` still reads every number from the text approved.
 
 ## Programming: equipment, rotations, the next weight
 
@@ -1217,6 +1271,22 @@ that repo is Wear OS only now. `Watch/README.md` has the detail.
   web or a CSV. The words are `HeartRateWords` in `LiftSync`, which both apps
   compile: "max 142 bpm" and "Heart rate: average 118 · max 156 bpm", the
   Android builds' too -- change them everywhere or nowhere.
+- **The shopping list is on the watch** (LIFT #5, plan 4): Shopping on the
+  watch's start screen shows the phone's list -- derived and added lines,
+  ticks, notes -- grouped by aisle whatever the phone's switch says.
+  `SHOPPING_LIST_PUSHED` carries a `ShoppingListSnapshot` (`LiftSync`,
+  `Watch/contracts/shopping-list.schema.json`, and the same shape in
+  `workout-sync.schema.json`'s `$defs`): sections `{aisle, heading, lines}`,
+  a line `{key, name, amounts, note?, ticked}`, at most 200 lines and 80 UTF-8
+  bytes a string. `key` is the tick key, `added:<lowercase id>` for an added
+  line. The phone builds it in `ShoppingWatchSync` and pushes on activation,
+  on coming to the front, on the watch's `PLAN_REQUEST`, after a tick, and on
+  any save or day change that changes it (`watchShoppingHash`). A
+  `SHOPPING_TICK` is applied through `ShoppingListEdits.toggle` only when it is
+  newer than the phone's own last change to that key (`ShoppingTickTimes`,
+  `shoppingTickAt`), and the list goes back either way. The watch keeps the
+  newest list in a file (`ShoppingListStore`), never adds or removes a line,
+  and carries no aisle table.
 - **A food is stored once and acknowledged.** A watch-logged food arrives as
   `FOOD_LOGGED`; `WatchSyncReceiver` stores each one-shot id once
   (`WatchFoodLogReceipts`) and answers with a `WORKOUT_SYNC_ACK` under that id,

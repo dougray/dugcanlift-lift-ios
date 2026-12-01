@@ -38,7 +38,9 @@ enum CookSampleData {
     }
 
     private static func wipe(_ context: ModelContext) {
+        let tags = RecipeTagStore(defaults: .standard)
         for recipe in (try? context.fetch(FetchDescriptor<Recipe>())) ?? [] {
+            tags.remove(recipe.id)
             context.delete(recipe)
         }
         for meal in (try? context.fetch(FetchDescriptor<PlannedMeal>())) ?? [] {

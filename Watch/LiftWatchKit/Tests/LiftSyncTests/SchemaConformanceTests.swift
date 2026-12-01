@@ -86,7 +86,15 @@ final class SchemaConformanceTests: XCTestCase {
                                         maxBpm: 142)]
                 )]
             ),
-            heartRate: SessionHeartRate(averageBpm: 128.5, maxBpm: 171)
+            heartRate: SessionHeartRate(averageBpm: 128.5, maxBpm: 171),
+            shoppingList: ShoppingListSnapshot(
+                generatedAt: Date(timeIntervalSince1970: 1_758_358_800),
+                sections: [.init(aisle: "meat", heading: "Meat & seafood", lines: [
+                    .init(key: "added:6a2a8b6e-3d2f-4e77-9b4e-2c6a5e8c1d01", name: "Chicken thigh, 600 g",
+                          amounts: "", note: "skin on", ticked: true)
+                ])]),
+            shoppingTick: ShoppingTick(key: "chicken thigh", ticked: true,
+                                       at: Date(timeIntervalSince1970: 1_758_358_900))
         )
 
         let encoded = try envelope.messageBody()
@@ -132,6 +140,42 @@ final class SchemaConformanceTests: XCTestCase {
         let violations = schema.violations(of: document, requireEveryProperty: true)
         XCTAssertTrue(violations.contains { $0.contains("workoutID") }, "\(violations)")
         XCTAssertTrue(violations.contains { $0.contains("workoutId") }, "\(violations)")
+    }
+
+    // MARK: - ShoppingListSnapshot
+
+    func testAFullyPopulatedShoppingListEncodesToExactlyWhatTheSchemaDescribes() throws {
+        let schema = try Schema(file: "shopping-list.schema.json")
+        let snapshot = ShoppingListSnapshot(
+            generatedAt: Date(timeIntervalSince1970: 1_758_358_800),
+            sections: [.init(aisle: "produce", heading: "Produce", lines: [
+                .init(key: "lemons", name: "lemons", amounts: "2", note: "unwaxed", ticked: false)
+            ])])
+        let body = try XCTUnwrap(try JSONSerialization.jsonObject(with: snapshot.data()) as? [String: Any])
+        XCTAssertEqual(schema.violations(of: body, requireEveryProperty: true), [])
+    }
+
+    func testAShoppingListGeneratedFromTheSchemaDecodesWithNothingLost() throws {
+        let schema = try Schema(file: "shopping-list.schema.json")
+        let document = try XCTUnwrap(schema.sample() as? [String: Any])
+        XCTAssertEqual(schema.violations(of: document, requireEveryProperty: true), [])
+        let decoded = try ShoppingListSnapshot(data: JSONSerialization.data(withJSONObject: document))
+        let reencoded = try JSONSerialization.jsonObject(with: decoded.data())
+        XCTAssertEqual(reencoded as? NSDictionary, document as NSDictionary)
+    }
+
+    /// The snapshot is described twice -- on its own, and in the envelope's
+    /// `$defs` -- so the two must say the same thing.
+    func testBothContractsDescribeOneShoppingList() throws {
+        let alone = try Schema(file: "shopping-list.schema.json").root
+        let envelope = try Schema(file: "workout-sync.schema.json").root
+        let defs = try XCTUnwrap(envelope["$defs"] as? [String: Any])
+        let aloneDefs = try XCTUnwrap(alone["$defs"] as? [String: Any])
+        XCTAssertEqual(alone["properties"] as? NSDictionary,
+                       (defs["shoppingList"] as? [String: Any])?["properties"] as? NSDictionary)
+        for name in ["shoppingSection", "shoppingLine"] {
+            XCTAssertEqual(aloneDefs[name] as? NSDictionary, defs[name] as? NSDictionary, name)
+        }
     }
 
     // MARK: - RecentFoodsSnapshot

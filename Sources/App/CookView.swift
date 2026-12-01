@@ -367,6 +367,19 @@ struct MealPlanView: View {
     @State private var picking: (day: Date, meal: MealType)?
     @Environment(\.pageWidth) private var pageWidth
 
+    // The goal Home and the food log read. Until `goalIsSet` these hold
+    // placeholders, which `PlanDayLines.goal` never passes on.
+    @AppStorage("goalCalories") private var goalCalories = 1748.0
+    @AppStorage("goalProtein") private var goalProtein = 160.0
+    @AppStorage("goalCarbs") private var goalCarbs = 167.0
+    @AppStorage("goalFat") private var goalFat = 49.0
+    @AppStorage("goalIsSet") private var goalIsSet = false
+
+    private var goal: PlanDayTotals.Figures? {
+        PlanDayLines.goal(isSet: goalIsSet, calories: goalCalories, protein: goalProtein,
+                          carbs: goalCarbs, fat: goalFat)
+    }
+
     private var contentWidth: CGFloat { AdaptiveLayout.contentWidth(forPage: pageWidth) }
 
     /// The week as seven columns, Monday-to-Sunday style, once each day can
@@ -433,9 +446,12 @@ struct MealPlanView: View {
         let forDay = planned.filter { $0.dayKey == key }
 
         return VStack(alignment: .leading, spacing: 10) {
-            Text(CookFormat.dayLabel(day))
-                .font(Theme.cardTitle)
-                .foregroundStyle(Theme.accentText)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(CookFormat.dayLabel(day))
+                    .font(Theme.cardTitle)
+                    .foregroundStyle(Theme.accentText)
+                dayTotals(key)
+            }
 
             ForEach(MealType.allCases) { meal in
                 let meals = forDay.filter { $0.mealType == meal }
@@ -481,10 +497,13 @@ struct MealPlanView: View {
         let forDay = planned.filter { $0.dayKey == key }
 
         return VStack(alignment: .leading, spacing: 12) {
-            Text(CookFormat.dayLabel(day))
-                .font(Theme.cardTitle)
-                .foregroundStyle(Theme.accentText)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(CookFormat.dayLabel(day))
+                    .font(Theme.cardTitle)
+                    .foregroundStyle(Theme.accentText)
+                    .fixedSize(horizontal: false, vertical: true)
+                dayTotals(key)
+            }
 
             ForEach(MealType.allCases) { meal in
                 let meals = forDay.filter { $0.mealType == meal }
@@ -514,6 +533,26 @@ struct MealPlanView: View {
             }
         }
         .padding(12)
+    }
+
+    /// The day's calories and macros (`PlanDayLines`), or nothing when no
+    /// meal that day has nutrition. Secondary text, and wrapped rather than
+    /// truncated: a cut-off number would read as a different number.
+    @ViewBuilder
+    private func dayTotals(_ key: String) -> some View {
+        let lines = PlanDayLines.lines(planned, dayKey: key, goal: goal)
+        if !lines.isEmpty {
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(lines, id: \.self) { line in
+                    Text(line)
+                        .font(Theme.detail)
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(nil)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .accessibilityElement(children: .combine)
+        }
     }
 
     /// Remove is a trailing "x" glyph, matching how FoodView already deletes a

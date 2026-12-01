@@ -77,7 +77,7 @@ enum ShoppingRows {
             let tiebreak: String
         }
 
-        let fromPlan = derived.map(repaired).map { line in
+        let fromPlan = derived.map { line in
             Sortable(row: ShoppingRow(source: .derived(key: line.key), name: line.displayName,
                                       amounts: line.amounts, unparsed: line.unparsed,
                                       note: noteText(notes[line.key] ?? ""),
@@ -122,23 +122,7 @@ enum ShoppingRows {
     /// kit, so it says exactly what the plan's list would for a meal at those
     /// servings.
     static func ingredientTexts(for recipe: Recipe, servings: Double) -> [String] {
-        ShoppingList.build(recipe: recipe, servings: servings).map(repaired).map(ShoppingList.addedItemText)
-    }
-
-    /// A line with its count put back. The kit keys a count ("2 lemons") by
-    /// `IngredientParser.countUnit`, "\u{0000}count", and SwiftData's store
-    /// cuts a string at its NUL: an ingredient read back from the store has
-    /// the unit "", which `ShoppingAmountFormat` printed as "2 " and which
-    /// would not meet a count from an ingredient not yet saved. An empty unit
-    /// is never written any other way, so it is read as the count it was.
-    static func repaired(_ line: ShoppingListLine) -> ShoppingListLine {
-        guard line.amounts.keys.contains("") else { return line }
-        var amounts: [String: Double] = [:]
-        for (unit, value) in line.amounts {
-            amounts[unit.isEmpty ? IngredientParser.countUnit : unit, default: 0] += value
-        }
-        return ShoppingListLine(key: line.key, displayName: line.displayName, amounts: amounts,
-                                unparsed: line.unparsed)
+        ShoppingList.build(recipe: recipe, servings: servings).map(ShoppingList.addedItemText)
     }
 
     /// A typed item or note as stored: trimmed, and nil when that leaves

@@ -38,7 +38,7 @@ struct CookModeView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
+                    Button(CookModeWords.done) { dismiss() }
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button(CookModeWords.ingredients) { showingIngredients = true }
@@ -135,18 +135,35 @@ struct CookModeView: View {
 
     // MARK: Ingredients
 
+    private func servingsButton(_ symbol: String, label: String, delta: Double, enabled: Bool) -> some View {
+        Button {
+            mode.stepServings(by: delta)
+        } label: {
+            Image(systemName: symbol)
+                .scaledFont(size: 17, weight: .semibold)
+                .foregroundStyle(enabled ? Theme.accentText : Theme.textSecondary)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .accessibilityLabel(label)
+    }
+
     private var ingredientsSheet: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Stepper {
+                    // Two buttons rather than a `Stepper`, so each carries its
+                    // own spoken label.
+                    HStack {
                         Text(CookFormat.servingsLabel(mode.servings))
                             .font(Theme.body)
                             .foregroundStyle(Theme.textPrimary)
-                    } onIncrement: {
-                        mode.stepServings(by: 1)
-                    } onDecrement: {
-                        mode.stepServings(by: -1)
+                        Spacer()
+                        servingsButton("minus", label: CookModeWords.servingFewer, delta: -1,
+                                       enabled: mode.servings > 1)
+                        servingsButton("plus", label: CookModeWords.servingMore, delta: 1, enabled: true)
                     }
                     .padding(Theme.cardPadding)
                     .liftCardBackground()
@@ -184,6 +201,11 @@ struct CookModeView: View {
 /// `CookMode.noSteps`, both the kit's.
 enum CookModeWords {
     static let cook = "Cook"
+    /// Closes Cook mode; the same word in every build (Doug, 2026-12-02).
+    static let done = "Done"
+    /// The servings stepper's spoken labels.
+    static let servingFewer = "One serving fewer"
+    static let servingMore = "One serving more"
     static let back = "Back"
     static let next = "Next"
     static let ingredients = "Ingredients"

@@ -787,9 +787,10 @@ backup; Share and Print pass `grouped:` to follow it. The matcher is tested in
 the kit against `aisles-cases.json`; `ShoppingAisleTests` pins the list's half.
 
 **Cook mode** (`CookModeView`, from a recipe card's menu or the editor's Cook
-button): one step a page, Back and Next (Next stops at the last step), an
-Ingredients sheet with a servings stepper by 1 from the recipe's own (0 reads
-as 1), and "This recipe has no steps yet." with Edit. Paging and scaling are
+button): one step a page, Back and Next (Next stops at the last step), Done to
+close (the word every build uses), an Ingredients sheet with a servings stepper
+by 1 from the recipe's own (0 reads as 1; its buttons say "One serving fewer"
+and "One serving more"), and "This recipe has no steps yet." with Edit. Paging and scaling are
 the kit's `CookMode`; numbers inside a step never scale. **`ScreenHold` is the
 only writer of `isIdleTimerDisabled`**: a live session and Cook mode each say
 whether they want the screen, and it stays on while either does, so closing

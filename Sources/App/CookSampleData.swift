@@ -15,7 +15,7 @@ import LiftCore
 enum CookSampleData {
 
     static func load(into context: ModelContext) {
-        wipe(context)
+        let gone = wipe(context)
 
         let recipes = catalogue.map { spec -> Recipe in
             let recipe = Recipe(
@@ -35,12 +35,18 @@ enum CookSampleData {
 
         plan(recipes, in: context)
         try? context.save()
+        // The wiped recipes' tags go only after the save: a tag change
+        // redraws the recipe list, which must not meet a deleted recipe the
+        // store has not let go of yet.
+        let tags = RecipeTagStore(defaults: .standard)
+        gone.forEach(tags.remove)
     }
 
-    private static func wipe(_ context: ModelContext) {
-        let tags = RecipeTagStore(defaults: .standard)
+    /// Returns the ids of the recipes it deleted.
+    private static func wipe(_ context: ModelContext) -> [UUID] {
+        var gone: [UUID] = []
         for recipe in (try? context.fetch(FetchDescriptor<Recipe>())) ?? [] {
-            tags.remove(recipe.id)
+            gone.append(recipe.id)
             context.delete(recipe)
         }
         for meal in (try? context.fetch(FetchDescriptor<PlannedMeal>())) ?? [] {
@@ -49,6 +55,7 @@ enum CookSampleData {
         for check in (try? context.fetch(FetchDescriptor<ShoppingListCheck>())) ?? [] {
             context.delete(check)
         }
+        return gone
     }
 
     /// A plausible few days: not every slot filled, because a real plan never

@@ -88,7 +88,9 @@ struct CookModeView: View {
                 Button {
                     withAnimation { mode.back() }
                 } label: {
-                    Text(CookModeWords.back).frame(maxWidth: .infinity, minHeight: 50)
+                    Text(CookModeWords.back)
+                        .foregroundStyle(mode.canGoBack ? Theme.accentText : Theme.textSecondary)
+                        .frame(maxWidth: .infinity, minHeight: 50)
                 }
                 .buttonStyle(.bordered)
                 .disabled(!mode.canGoBack)
@@ -96,7 +98,9 @@ struct CookModeView: View {
                 Button {
                     withAnimation { mode.next() }
                 } label: {
-                    Text(CookModeWords.next).frame(maxWidth: .infinity, minHeight: 50)
+                    Text(CookModeWords.next)
+                        .foregroundStyle(mode.canGoNext ? Theme.onAccent : Theme.textSecondary)
+                        .frame(maxWidth: .infinity, minHeight: 50)
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(!mode.canGoNext)
@@ -115,9 +119,11 @@ struct CookModeView: View {
                 .font(Theme.body)
                 .foregroundStyle(Theme.textSecondary)
                 .multilineTextAlignment(.center)
-            Button(CookModeWords.edit) {
+            Button {
                 dismiss()
                 onEdit()
+            } label: {
+                Text(CookModeWords.edit).foregroundStyle(Theme.onAccent)
             }
             .font(Theme.control)
             .buttonStyle(.borderedProminent)

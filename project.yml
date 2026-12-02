@@ -53,10 +53,7 @@ packages:
   # this line, never something that happens on a `swift package update`.
   LiftKit:
     url: https://github.com/dougray/dugcanlift-kit
-    # TEMPORARY: the kit's `shopping-aisles` branch by commit while LiftKit
-    # 1.21.0 is built (LIFT #5). Back to `exactVersion: 1.21.0` before this
-    # leaves draft.
-    revision: ff76406bdc88cb8792ad82163c7043785dba4ba9
+    exactVersion: 1.21.0
   # The watch app's own domain package, in this repo (Watch/LiftWatchKit).
   # Its package is named LiftWatchKit, not LiftKit, so Xcode does not take it
   # for a local override of dugcanlift-kit above, whose package is also named

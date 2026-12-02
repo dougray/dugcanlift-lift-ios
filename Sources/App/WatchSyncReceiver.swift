@@ -147,10 +147,10 @@ final class WatchSyncReceiver: NSObject, WCSessionDelegate {
     private func observeShoppingList() {
         let center = NotificationCenter.default
         center.addObserver(forName: ModelContext.didSave, object: context, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.pushShoppingList() }
+            MainActor.assumeIsolated { _ = self?.pushShoppingList() }
         }
         center.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.pushShoppingList() }
+            MainActor.assumeIsolated { _ = self?.pushShoppingList() }
         }
     }
 

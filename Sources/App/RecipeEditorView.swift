@@ -21,10 +21,16 @@ struct RecipeEditorView: View {
     @AppStorage(DoughUnit.preferenceKey) private var weightUnitRaw = DoughUnit.grams.rawValue
 
     @State private var confirmingDelete = false
+    /// Cook mode, on a recipe that is already saved.
+    @State private var cooking = false
     @State private var name = ""
     @State private var servings: Double = 1
     @State private var ingredientText = ""
     @State private var stepText = ""
+    /// Held here and written on Save only, so Cancel changes nothing.
+    @State private var tags: [String] = []
+    /// Every recipe's tags, for the suggestions; watched so they stay current.
+    @AppStorage(RecipeTagStore.storageKey) private var tagsData = Data()
 
     @State private var calories = ""
     @State private var protein = ""
@@ -100,6 +106,11 @@ struct RecipeEditorView: View {
                             .scrollContentBackground(.hidden)
                     }
 
+                    field(TagWords.tags) {
+                        TagsField(tags: $tags,
+                                  known: RecipeTags.chips(Array(RecipeTagStore.decode(tagsData).values)))
+                    }
+
                     macrosSection
 
                     if isEditing {
@@ -136,8 +147,17 @@ struct RecipeEditorView: View {
                     Button("Save") { save() }
                         .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
+                if isEditing {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(CookModeWords.cook) { cooking = true }
+                    }
+                }
             }
             .onAppear(perform: load)
+            .fullScreenCover(isPresented: $cooking) {
+                // Its Edit only closes it: this editor is already open.
+                if let recipe { CookModeView(recipe: recipe) {}.liftAppearance() }
+            }
         }
     }
 
@@ -266,6 +286,7 @@ struct RecipeEditorView: View {
             .map(\.rawText)
             .joined(separator: "\n")
         stepText = recipe.steps.joined(separator: "\n")
+        tags = tagStore.tags(for: recipe.id)
 
         totalWeight = RecipeWeightField(grams: recipe.totalWeightGrams, unit: weightUnit)
 
@@ -318,15 +339,18 @@ struct RecipeEditorView: View {
         }
 
         try? context.save()
+        tagStore.set(tags, for: target.id)
         dismiss()
     }
 
+    /// The recipe's tags go with it, so no orphan entry outlives it.
     private func delete() {
         guard let recipe else { return }
-        context.delete(recipe)
-        try? context.save()
+        RecipeDeletion.delete(recipe, in: context, tags: tagStore)
         dismiss()
     }
+
+    private var tagStore: RecipeTagStore { RecipeTagStore(defaults: .standard) }
 
     private func lines(from text: String) -> [String] {
         text.split(whereSeparator: \.isNewline)

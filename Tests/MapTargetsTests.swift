@@ -71,11 +71,26 @@ final class MapTargetsTests: XCTestCase {
         }
     }
 
+    /// Vision's reader is the app's alone: a widget, the share extension or
+    /// the watch has no photo to read.
+    func testOnlyTheAppLinksLiftPhotoText() throws {
+        let found = try targets()
+        XCTAssertTrue(products(try XCTUnwrap(found["Lift"])).contains("LiftPhotoText"))
+        for (name, block) in found where name != "Lift" {
+            XCTAssertFalse(products(block).contains("LiftPhotoText"), "\(name) must not link LiftPhotoText")
+        }
+    }
+
     func testTheKitIsPinnedToTheMapRelease() throws {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
         let yml = try String(contentsOf: root.appendingPathComponent("project.yml"), encoding: .utf8)
-        XCTAssertTrue(yml.contains("exactVersion: 1.20.0"))
+        // Exactly one kit, never a range or a branch: a tag, or (while a kit
+        // release is being built, as for 1.21.0) a commit.
+        let pinned = yml.contains("exactVersion: 1.21.0")
+            || yml.range(of: #"revision: [0-9a-f]{40}\n"#, options: .regularExpression) != nil
+        XCTAssertTrue(pinned, "LiftKit must be pinned to 1.21.0 or to one commit")
+        XCTAssertFalse(yml.contains("branch: "), "never a branch")
     }
 
     /// The share extension and the widget compile no file that imports the map.

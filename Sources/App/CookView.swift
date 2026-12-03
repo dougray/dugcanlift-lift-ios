@@ -70,24 +70,45 @@ struct RecipeListView: View {
     @State private var editing: Recipe?
     /// The recipe whose ingredients are going on the shopping list.
     @State private var addingToList: Recipe?
+    /// The recipe open in Cook mode, and one to edit once it closes (its
+    /// "Edit" when it has no steps): one presentation at a time.
+    @State private var cooking: Recipe?
+    @State private var editAfterCooking: Recipe?
     @State private var creatingNew = false
     @State private var showingFromSafari = false
     @State private var showingFromBrowser = false
     @State private var browsingCatalogue = false
     @State private var pasting = false
+    @State private var pastingFromPhotos = false
     /// Nothing stored: the field clears when the section changes.
     @State private var query = ""
+    /// The tag chip, nil for All. Not remembered, and left alone by a search.
+    @State private var tag: String?
+    /// The tags side-car, watched so a chip appears the moment a tag is saved.
+    @AppStorage(RecipeTagStore.storageKey) private var tagsData = Data()
     @Environment(\.pageWidth) private var pageWidth
 
     private var contentWidth: CGFloat { AdaptiveLayout.contentWidth(forPage: pageWidth) }
 
-    private var shown: [Recipe] { recipes.filter { RecipeSearch.matches($0, query: query) } }
+    private var tagsByRecipe: [UUID: [String]] { RecipeTagStore.decode(tagsData) }
 
-    /// Five actions: one, two, three over two, or five across -- never four
-    /// over one.
+    /// All, then every tag in use, most-used first.
+    private var chips: [String] { RecipeTags.chips(recipes.map { tagsByRecipe[$0.id] ?? [] }) }
+
+    /// The search text AND the chip. Search does not read tags.
+    private var shown: [Recipe] {
+        let byRecipe = tagsByRecipe
+        let chip = RecipeTags.selection(after: tag, chips: chips)
+        return recipes.filter {
+            RecipeSearch.matches($0, query: query) && RecipeTags.matches(byRecipe[$0.id] ?? [], chip: chip)
+        }
+    }
+
+    /// Six actions: one, two, three or six across -- never four over two or
+    /// five over one.
     private var actionColumns: Int {
-        let fit = AdaptiveLayout.columns(for: contentWidth, minWidth: 220, maxColumns: 5)
-        return fit == 4 ? 3 : fit
+        let fit = AdaptiveLayout.columns(for: contentWidth, minWidth: 220, maxColumns: 6)
+        return fit == 4 || fit == 5 ? 3 : fit
     }
 
     var body: some View {
@@ -164,6 +185,20 @@ struct RecipeListView: View {
                             .liftCardBackground()
                     }
                     .buttonStyle(.plain)
+
+                    // A screenshot of a caption or a photo of a cookbook page,
+                    // read on the phone into the same box Paste fills.
+                    Button {
+                        pastingFromPhotos = true
+                    } label: {
+                        Label(PhotoImport.row, systemImage: "text.viewfinder")
+                            .font(Theme.body.weight(.semibold))
+                            .foregroundStyle(Theme.accentText)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(Theme.cardPadding)
+                            .liftCardBackground()
+                    }
+                    .buttonStyle(.plain)
                 }
 
                 if recipes.isEmpty {
@@ -174,6 +209,8 @@ struct RecipeListView: View {
                 } else {
                     searchField
                         .frame(maxWidth: AdaptiveLayout.readableWidth, alignment: .leading)
+
+                    if !chips.isEmpty { chipRow }
 
                     let matching = shown
                     if matching.isEmpty {
@@ -216,12 +253,54 @@ struct RecipeListView: View {
         .sheet(isPresented: $pasting) {
             RecipePasteImportView().liftAppearance()
         }
+        .sheet(isPresented: $pastingFromPhotos) {
+            RecipePasteImportView(startWithPhotos: true).liftAppearance()
+        }
         .sheet(item: $editing) { recipe in
             RecipeEditorView(recipe: recipe).liftAppearance()
         }
         .sheet(item: $addingToList) { recipe in
             AddIngredientsView(recipe: recipe).liftAppearance()
         }
+        .fullScreenCover(item: $cooking, onDismiss: {
+            if let recipe = editAfterCooking {
+                editAfterCooking = nil
+                editing = recipe
+            }
+        }) { recipe in
+            CookModeView(recipe: recipe) { editAfterCooking = recipe }.liftAppearance()
+        }
+    }
+
+    /// All, then a chip per tag in use. One at a time; a chip whose last
+    /// recipe went falls back to All (`RecipeTags.selection(after:)`).
+    private var chipRow: some View {
+        let selected = RecipeTags.selection(after: tag, chips: chips)
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                chip(TagWords.all, selected: selected == nil) { tag = nil }
+                ForEach(chips, id: \.self) { name in
+                    chip(name, selected: selected?.lowercased() == name.lowercased()) { tag = name }
+                }
+            }
+            .padding(.vertical, 2)
+        }
+        .onChange(of: chips) { _, now in tag = RecipeTags.selection(after: tag, chips: now) }
+    }
+
+    private func chip(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(Theme.detail.weight(.semibold))
+                .foregroundStyle(selected ? Theme.onAccent : Theme.accentText)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 36)
+                .background(selected ? Theme.accent : Color.clear, in: Capsule())
+                .overlay(Capsule().stroke(selected ? Color.clear : Theme.hairline))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     /// The search field over the list. A `TextField` rather than
@@ -280,6 +359,11 @@ struct RecipeListView: View {
 
     @ViewBuilder
     private func cardActions(_ recipe: Recipe) -> some View {
+        Button {
+            cooking = recipe
+        } label: {
+            Label(CookModeWords.cook, systemImage: "frying.pan")
+        }
         Button {
             addingToList = recipe
         } label: {

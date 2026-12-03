@@ -81,15 +81,20 @@ final class WorkoutSessionModel: ObservableObject {
 
     private let transport: PhoneSyncTransport
     private let foodSnapshotStore: RecentFoodsSnapshotStore
+    /// The phone's shopping list, newest push kept on disk. Shown by
+    /// `ShoppingListView`; ticks go back through this model's transport.
+    let shoppingList: ShoppingListStore
     /// Heart rate and wrist-down runtime for a lifting session. Optional so
     /// a test (or a preview) can build a model with no HealthKit at all.
     private let heartRate: LiftingSessionRecorder?
 
     init(transport: PhoneSyncTransport = PhoneSyncTransport(),
          foodSnapshotStore: RecentFoodsSnapshotStore = RecentFoodsSnapshotStore(),
+         shoppingList: ShoppingListStore = ShoppingListStore(fileURL: ShoppingListStore.defaultURL),
          heartRate: LiftingSessionRecorder? = nil) {
         self.transport = transport
         self.foodSnapshotStore = foodSnapshotStore
+        self.shoppingList = shoppingList
         self.heartRate = heartRate
         recentFoodsSnapshot = foodSnapshotStore.cached
         transport.onEnvelope = { [weak self] envelope in
@@ -579,6 +584,15 @@ final class WorkoutSessionModel: ObservableObject {
         }
     }
 
+    /// Ticks or unticks a shopping line here at once and tells the phone,
+    /// by the fast path when it is awake and the queue otherwise. The phone's
+    /// next push is the truth: a tick it refused comes back unticked.
+    func toggleShoppingLine(_ key: String) {
+        guard let tick = shoppingList.toggle(key, now: .now) else { return }
+        transport.sendNow(SyncEnvelope(event: .shoppingTick, workoutID: UUID(), revision: 1,
+                                       updatedAt: tick.at, origin: .watchOS, shoppingTick: tick))
+    }
+
     private func receiveApplicationContext(_ context: [String: Any]) {
         // Units first, and whether or not the snapshot decodes: they are
         // separate keys in the same dictionary.
@@ -639,6 +653,11 @@ final class WorkoutSessionModel: ObservableObject {
             receivePlan(envelope)
         case .planRequest:
             // Watch -> phone only. Nothing here asks this watch for a plan.
+            break
+        case .shoppingListPushed:
+            if let list = envelope.shoppingList { shoppingList.receive(list) }
+        case .shoppingTick:
+            // Watch -> phone only.
             break
         case .workoutEdited, .sessionFinished, .outdoorActivityFinished:
             // The envelope is a notification, not the workout. A full snapshot

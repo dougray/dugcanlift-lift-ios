@@ -32,6 +32,14 @@ public struct SyncEnvelope: Codable, Equatable, Sendable {
         /// `workoutID` is a fresh one-shot request id, as `.foodLogged` uses
         /// it, and `revision` is 1.
         case planRequest              = "PLAN_REQUEST"
+        /// Phone -> watch: the shopping list as the phone shows it, in
+        /// `shoppingList`. `workoutID` is a fresh one-shot id and `revision`
+        /// 1, as `.planRequest` uses them; the snapshot's own `generatedAt`
+        /// says which of two is newer.
+        case shoppingListPushed       = "SHOPPING_LIST_PUSHED"
+        /// Watch -> phone: a line was ticked or unticked, in `shoppingTick`.
+        /// One-shot id, revision 1.
+        case shoppingTick             = "SHOPPING_TICK"
     }
 
     public enum Origin: String, Codable, CaseIterable, Sendable {
@@ -59,6 +67,10 @@ public struct SyncEnvelope: Codable, Equatable, Sendable {
     /// Present only when `event == .sessionFinished`, and only when heart
     /// rate was actually recorded. Absent is "not recorded", never zero.
     public var heartRate: SessionHeartRate?
+    /// Present only when `event == .shoppingListPushed`.
+    public var shoppingList: ShoppingListSnapshot?
+    /// Present only when `event == .shoppingTick`.
+    public var shoppingTick: ShoppingTick?
 
     private enum CodingKeys: String, CodingKey {
         case event
@@ -70,12 +82,16 @@ public struct SyncEnvelope: Codable, Equatable, Sendable {
         case plan
         case session
         case heartRate
+        case shoppingList
+        case shoppingTick
     }
 
     public init(event: Event, workoutID: UUID, revision: Int, updatedAt: Date,
                 origin: Origin, foodLog: FoodLogPayload? = nil,
                 plan: WorkoutPlan? = nil, session: FinishedSession? = nil,
-                heartRate: SessionHeartRate? = nil) {
+                heartRate: SessionHeartRate? = nil,
+                shoppingList: ShoppingListSnapshot? = nil,
+                shoppingTick: ShoppingTick? = nil) {
         self.event = event
         self.workoutID = workoutID
         self.revision = revision
@@ -85,6 +101,8 @@ public struct SyncEnvelope: Codable, Equatable, Sendable {
         self.plan = plan
         self.session = session
         self.heartRate = heartRate
+        self.shoppingList = shoppingList
+        self.shoppingTick = shoppingTick
     }
 
     public init(from decoder: Decoder) throws {
@@ -100,6 +118,8 @@ public struct SyncEnvelope: Codable, Equatable, Sendable {
         plan = try container.decodeIfPresent(WorkoutPlan.self, forKey: .plan)
         session = try container.decodeIfPresent(FinishedSession.self, forKey: .session)
         heartRate = try container.decodeIfPresent(SessionHeartRate.self, forKey: .heartRate)
+        shoppingList = try container.decodeIfPresent(ShoppingListSnapshot.self, forKey: .shoppingList)
+        shoppingTick = try container.decodeIfPresent(ShoppingTick.self, forKey: .shoppingTick)
 
         // The schema says `revision` has a minimum of 1. Decoding is the only
         // place a foreign device's value enters, so reject it here rather than

@@ -426,7 +426,8 @@ final class SetEntry {
     /// the text, so the row does not say the same thing twice. Everywhere
     /// else — a day summary, a widget, a coach's session list — the side is
     /// part of what the set is.
-    func display(unit: WeightUnit, includingSide: Bool = true) -> String {
+    func display(unit: WeightUnit, includingSide: Bool = true,
+                 effort: EffortScale = EffortSetting.current()) -> String {
         var parts: [String] = []
 
         // Weight and reps only pair up when there is a weight. A set with
@@ -448,10 +449,8 @@ final class SetEntry {
         } else if reps > 0 {
             parts.append("\(reps) reps")
         }
-        if let rpe {
-            let rpeText = rpe == rpe.rounded() ? String(Int(rpe)) : String(format: "%.1f", rpe)
-            parts.append("@\(rpeText)")
-        }
+        // "@8", or "RIR 2" with Show effort as RIR on. RPE is what is stored.
+        if let rpe { parts.append(Effort.inline(rpe: rpe, scale: effort)) }
         if let durationSec { parts.append(SetMetrics.clock(durationSec)) }
         if let distanceMeters { parts.append(SetMetrics.distance(distanceMeters)) }
 
@@ -485,6 +484,36 @@ final class BodyMeasurement {
         self.weightKg = weightKg
         self.bodyFatPercent = bodyFatPercent
     }
+}
+
+/// One tape measurement: a site (`TapeSite`, LiftCore) on a day, in
+/// centimeters (LIFT superproject spec
+/// `2026-12-02-train-from-alpha-progression-design.md`, item 25).
+///
+/// One row per day and site: measuring again on the same day replaces that
+/// site's reading. Centimeters, by this app's metric-canonical rule, as
+/// weights are kilograms; the wire (`tm`) and the backup (`tape`) are inches,
+/// converted on the way out and in. `site` is the backup name
+/// (`TapeSite.rawValue`), and a row whose site this build does not know is
+/// kept and simply not shown. App-side, not in LiftCore, so Coach's schema
+/// is untouched; added in V13, a lightweight stage.
+@Model
+final class TapeMeasurement {
+    var id: UUID = UUID()
+    var recordedAt: Date = Date.now
+    var dayKey: String = ""
+    var site: String = ""
+    var centimeters: Double = 0
+
+    init(site: TapeSite, centimeters: Double, recordedAt: Date = .now) {
+        self.id = UUID()
+        self.recordedAt = recordedAt
+        self.dayKey = DayKey.make(from: recordedAt)
+        self.site = site.rawValue
+        self.centimeters = centimeters
+    }
+
+    var tapeSite: TapeSite? { TapeSite(rawValue: site) }
 }
 
 // MARK: - Queries

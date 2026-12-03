@@ -41,6 +41,11 @@ struct TrainView: View {
                     AdaptiveColumns(columns: AdaptiveLayout.columns(
                         for: AdaptiveLayout.contentWidth(forPage: pageWidth), minWidth: 394)) {
                         VStack(alignment: .leading, spacing: Theme.cardSpacing) {
+                            // "Gym: Home", only with two or more gyms.
+                            GymMenu()
+
+                            LighterWeekCard(date: selectedDate, unit: unit)
+
                             Text("Focus")
                                 .font(Theme.sectionLabel)
                                 .foregroundStyle(Theme.textPrimary)
@@ -64,6 +69,8 @@ struct TrainView: View {
                             }
 
                             DayEditor(date: selectedDate, unit: unit, showingPicker: $showingPicker)
+
+                            NewBestsCard(date: selectedDate, unit: unit)
                         }
 
                         VStack(alignment: .leading, spacing: Theme.cardSpacing) {
@@ -537,6 +544,8 @@ private struct ExerciseBlock: View {
 
             ProgressionHint(exercise: exercise, unit: unit, bar: bar, perSide: showsSide)
 
+            WarmupLine(exercise: exercise, unit: unit, perSide: showsSide)
+
             Button {
                 perSideRaw = PerSideLogging.setting(
                     !perSide,
@@ -655,6 +664,43 @@ private struct ExerciseBlock: View {
     }
 }
 
+/// "Warmups for 225 lb: 45 x 10 · 90 x 5 · 135 x 3 · 180 x 2" and Add, under
+/// the next-weight line (`WarmupSuggestion`). Gone once the exercise has a
+/// warm-up, so Add is one tap and the line goes with it.
+private struct WarmupLine: View {
+    @Environment(\.modelContext) private var context
+    @AppStorage(WarmupSuggestion.enabledKey) private var enabled = true
+    @AppStorage(Gyms.storageKey) private var gymsData = Data()
+    @AppStorage(RoutineSetTypes.storageKey) private var setTypesData = Data()
+    @Bindable var exercise: ExerciseEntry
+    let unit: WeightUnit
+    let perSide: Bool
+
+    var body: some View {
+        if enabled, let suggestion = WarmupSuggestion.suggestion(
+            for: exercise, gym: Gyms.decode(gymsData).currentGym, unit: unit,
+            setTypes: RoutineSetTypes.decode(setTypesData), perSide: perSide) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(suggestion.line)
+                    .font(Theme.detail)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Button("Add") {
+                    WarmupSuggestion.add(suggestion.steps, to: exercise, unit: unit)
+                    try? context.save()
+                    WidgetCenter.shared.reloadAllTimelines()
+                }
+                .scaledFont(size: 13, weight: .semibold)
+                .foregroundStyle(Theme.accentText)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+                .accessibilityLabel("Add warmups")
+            }
+        }
+    }
+}
+
 /// Every stored field of a deleted `SetEntry`, so Undo can put it back.
 private struct SetEntrySnapshot {
     let id: UUID
@@ -719,6 +765,8 @@ private struct SetRow: View {
 
     @Environment(\.modelContext) private var context
     @State private var isEditing = false
+    @AppStorage(EffortSetting.key) private var effortRaw = EffortScale.rpe.rawValue
+    private var effortScale: EffortScale { EffortSetting.scale(effortRaw) }
 
     // Field widths grow with the text inside them, so a larger reading size
     // doesn't clip "135.5" to "13…".
@@ -747,7 +795,7 @@ private struct SetRow: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 0) {
                         // The control beside it already says L or R.
-                        Text(set.display(unit: unit, includingSide: !showsSide))
+                        Text(set.display(unit: unit, includingSide: !showsSide, effort: effortScale))
                             .scaledFont(size: 16, weight: set.isWarmup ? .regular : .semibold)
                             .foregroundStyle(set.isWarmup ? Theme.textSecondary : Theme.textPrimary)
                         // "max 142 bpm", muted, under the numbers rather than
@@ -764,7 +812,7 @@ private struct SetRow: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Set \(index), \(set.display(unit: unit))\(set.isWarmup ? ", warmup" : "")\(kind.map { ", \($0.label)" } ?? "")\(maxBpm.map { ", \(HeartRateWords.set(maxBpm: $0))" } ?? "")")
+                .accessibilityLabel("Set \(index), \(set.display(unit: unit, effort: effortScale))\(set.isWarmup ? ", warmup" : "")\(kind.map { ", \($0.label)" } ?? "")\(maxBpm.map { ", \(HeartRateWords.set(maxBpm: $0))" } ?? "")")
                 .accessibilityHint(isEditing ? "Closes the editor" : "Edits this set")
 
                 if set.isWarmup {
@@ -930,11 +978,25 @@ private struct SetRow: View {
             ), width: narrowField, decimal: false)
         }
         if focus.showsRPE {
-            separator("@")
-            field("RPE", value: Binding(
-                get: { set.rpe ?? 0 },
-                set: { set.rpe = $0 == 0 ? nil : $0; save() }
-            ), width: narrowField, decimal: true)
+            // "RPE", or "RIR" with Show effort as RIR on: a typed RIR stores
+            // 10 - RIR, and RPE is what is saved either way (`EffortSetting`).
+            if effortScale == .rpe { separator("@") }
+            labeled(Effort.label(effortScale)) {
+                TextField(Effort.label(effortScale), value: Binding(
+                    get: { EffortSetting.fieldValue(rpe: set.rpe, scale: effortScale) },
+                    set: { set.rpe = EffortSetting.rpe(fromField: $0, scale: effortScale); save() }
+                ), format: .number)
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.center)
+                .scaledFont(size: 15)
+                .foregroundStyle(Theme.textPrimary)
+                .frame(width: narrowField)
+                .padding(.vertical, 7)
+                .background {
+                    RoundedRectangle(cornerRadius: 7).stroke(Self.fieldStroke, lineWidth: 1)
+                }
+                .accessibilityLabel(effortScale == .rir ? "RIR, reps in reserve" : "RPE")
+            }
         }
     }
 

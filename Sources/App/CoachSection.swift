@@ -28,6 +28,7 @@ struct CoachSection: View {
     @Query(sort: \WorkoutDay.date, order: .reverse) private var days: [WorkoutDay]
     @Query private var food: [FoodEntry]
     @Query private var measurements: [BodyMeasurement]
+    @Query private var tape: [TapeMeasurement]
     @Query private var outdoor: [OutdoorActivity]
 
     @State private var health = HealthKitManager.shared
@@ -47,6 +48,7 @@ struct CoachSection: View {
             days: days,
             food: food,
             measurements: measurements,
+            tape: tape,
             steps: steps,
             outdoor: outdoor,
             goal: goalIsSet ? .init(
@@ -132,7 +134,7 @@ struct CoachSection: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
-        .task(id: "\(weeks)-\(itemisedFood)-\(shareLastRoute)-\(days.count)-\(food.count)-\(outdoor.filter { $0.endedAt != nil }.count)") {
+        .task(id: "\(weeks)-\(itemisedFood)-\(shareLastRoute)-\(days.count)-\(food.count)-\(tape.count)-\(outdoor.filter { $0.endedAt != nil }.count)") {
             steps = (try? await health.dailyStepCounts(days: weeks * 7)) ?? [:]
             measureLink()
         }

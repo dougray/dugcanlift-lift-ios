@@ -87,7 +87,8 @@ enum WatchPlanBuilder {
                 history: history,
                 excludingDayKey: dayKey,
                 sides: PlanSides.load(from: defaults),
-                setTypes: RoutineSetTypes.load(from: defaults)
+                setTypes: RoutineSetTypes.load(from: defaults),
+                effort: EffortSetting.current(defaults)
             )
         )
     }
@@ -113,7 +114,8 @@ enum WatchPlanBuilder {
         history: [WorkoutDay],
         excludingDayKey: String? = nil,
         sides: PlanSides = PlanSides(),
-        setTypes: RoutineSetTypes = RoutineSetTypes()
+        setTypes: RoutineSetTypes = RoutineSetTypes(),
+        effort: EffortScale = .rpe
     ) -> WorkoutPlan {
         let routineExercises = routine.orderedExercises
         let groups = ExerciseGrouping.runs(setTypes.storedGroups(routineExercises))
@@ -151,7 +153,11 @@ enum WatchPlanBuilder {
             name: routine.name,
             source: source,
             scheduledFor: scheduledFor.map { DayKey.make(from: $0) },
-            exercises: exercises
+            exercises: exercises,
+            // "Show effort as RIR" (spec item 27): "rir" while on, omitted
+            // otherwise, so a plan is byte for byte what it was for everyone
+            // who leaves it off. Every rpe below stays RPE.
+            effort: effort == .rir ? EffortScale.rir.rawValue : nil
         )
     }
 

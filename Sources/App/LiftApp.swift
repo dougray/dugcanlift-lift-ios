@@ -55,6 +55,10 @@ struct LiftApp: App {
         // Built now so it is the notification delegate before anything is
         // delivered, and picks up a Live Activity left from a previous run.
         _ = RestTimer.shared
+        // The first read of gyms builds "My gym" from the equipment and plates
+        // this phone already had, and keeps it, so a view never has to write
+        // defaults while it draws (`Gyms`).
+        Gyms.load()
         // The share extension has its own defaults and cannot read this id,
         // which it needs before `PlanLinkCodec` will hand it a payload at all.
         // Written once; a no-op on every launch after the first.

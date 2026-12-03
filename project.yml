@@ -54,7 +54,8 @@ packages:
   LiftKit:
     url: https://github.com/dougray/dugcanlift-kit
     # 1.22.0 is the release that carries Cook's week tools (Fill my week,
-    # Duplicate, Add all).
+    # Duplicate, Add all) and the Train tools (warm-ups, lighter weeks,
+    # records, tape, RIR, starter splits).
     exactVersion: 1.22.0
   # The watch app's own domain package, in this repo (Watch/LiftWatchKit).
   # Its package is named LiftWatchKit, not LiftKit, so Xcode does not take it

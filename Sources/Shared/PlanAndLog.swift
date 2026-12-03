@@ -947,7 +947,8 @@ enum PlanAndLog {
     /// Weights are kilograms, the only unit this app stores, converted for
     /// display here and nowhere else. **Blank stays blank**: a prescribed
     /// `[null, 5]` is "5 reps", never "0 x 5".
-    static func setText(_ set: SetValues, unit: WeightUnit) -> String {
+    static func setText(_ set: SetValues, unit: WeightUnit,
+                        effort: EffortScale = EffortSetting.current()) -> String {
         var parts: [String] = []
         let weight = set.weightKg.map(unit.fromKilograms)
         let weightText = weight.map {
@@ -960,10 +961,8 @@ enum PlanAndLog {
         } else if let reps = set.reps {
             parts.append("\(reps) reps")
         }
-        if let rpe = set.rpe {
-            parts.append("@" + (rpe == rpe.rounded() ? String(Int(rpe))
-                                                     : String(format: "%.1f", rpe)))
-        }
+        // "@8", or "RIR 2" with Show effort as RIR on (`Effort`).
+        if let rpe = set.rpe { parts.append(Effort.inline(rpe: rpe, scale: effort)) }
         if let durationSec = set.durationSec { parts.append(SetMetrics.clock(durationSec)) }
         if let distanceMeters = set.distanceMeters {
             parts.append(SetMetrics.distance(distanceMeters))
@@ -973,7 +972,8 @@ enum PlanAndLog {
 
     /// The same set, said. The ` x ` is the only difference that matters: it
     /// is the letter, and "225 by 5" is what a lifter says out loud anyway.
-    static func spokenSetText(_ set: SetValues, unit: WeightUnit) -> String {
+    static func spokenSetText(_ set: SetValues, unit: WeightUnit,
+                        effort: EffortScale = EffortSetting.current()) -> String {
         var parts: [String] = []
         let weight = set.weightKg.map(unit.fromKilograms)
         let weightText = weight.map {
@@ -986,10 +986,8 @@ enum PlanAndLog {
         } else if let reps = set.reps {
             parts.append("\(reps) reps")
         }
-        if let rpe = set.rpe {
-            parts.append("@" + (rpe == rpe.rounded() ? String(Int(rpe))
-                                                     : String(format: "%.1f", rpe)))
-        }
+        // "@8", or "RIR 2" with Show effort as RIR on (`Effort`).
+        if let rpe = set.rpe { parts.append(Effort.inline(rpe: rpe, scale: effort)) }
         if let durationSec = set.durationSec { parts.append(SetMetrics.clock(durationSec)) }
         if let distanceMeters = set.distanceMeters {
             parts.append(SetMetrics.distance(distanceMeters))

@@ -32,14 +32,15 @@ struct LogSetView: View {
             if let prescription {
                 Section("Prescribed") {
                     Text(prescription.summary(unit: session.unit, side: side,
-                                              kind: session.suggestedKind(for: exerciseID)))
+                                              kind: session.suggestedKind(for: exerciseID),
+                                              rir: session.showsRIR))
                         .foregroundStyle(DclTheme.muted)
                 }
             }
 
             if let previous = exercise?.sets.last {
                 Section("Previous") {
-                    Text(previous.display(unit: session.unit))
+                    Text(previous.display(unit: session.unit, rir: session.showsRIR))
                         .foregroundStyle(DclTheme.muted)
                 }
             }
@@ -59,10 +60,12 @@ struct LogSetView: View {
                     LabeledValue("Reps", "\(reps)")
                 }
 
+                // RPE 6...10 is stored either way. With "Show effort as RIR"
+                // on the phone it reads RIR 4...0, so turning the Crown up
+                // still means a harder set.
                 Stepper(value: $rpe, in: 6...10, step: 0.5) {
-                    LabeledValue("RPE", rpe == rpe.rounded()
-                                 ? String(Int(rpe))
-                                 : String(format: "%.1f", rpe))
+                    LabeledValue(PlanFormat.effortLabel(rir: session.showsRIR),
+                                 PlanFormat.effortText(rpe, rir: session.showsRIR))
                 }
 
                 if showsSide { sideControl }
@@ -80,7 +83,7 @@ struct LogSetView: View {
             if let sets = exercise?.sets, !sets.isEmpty {
                 Section("Sets") {
                     ForEach(Array(sets.enumerated()), id: \.element.id) { index, set in
-                        SetLine(number: index + 1, set: set, unit: session.unit)
+                        SetLine(number: index + 1, set: set, unit: session.unit, rir: session.showsRIR)
                     }
                 }
             }
@@ -192,10 +195,11 @@ struct SetLine: View {
     let number: Int
     let set: DraftSet
     let unit: WeightUnit
+    var rir = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("\(number). \(set.display(unit: unit))")
+            Text("\(number). \(set.display(unit: unit, rir: rir))")
             if let maxBpm = set.maxBpm {
                 Text(HeartRateWords.set(maxBpm: maxBpm))
                     .font(.caption2)

@@ -311,17 +311,14 @@ public struct DraftSet: Identifiable, Codable, Equatable, Sendable {
     /// "325 x 5 @7.5", and "30 x 8 @8 · L" for a set done on one side —
     /// weight, reps, RPE, then the side, matching the phone app's own set
     /// rows. A two-sided set is unchanged.
-    public func display(unit: WeightUnit) -> String {
+    public func display(unit: WeightUnit, rir: Bool = false) -> String {
         let weight = unit.fromKilograms(weightKg)
         let rounded = (weight * 10).rounded() / 10
         let weightText = rounded == rounded.rounded()
             ? String(Int(rounded))
             : String(format: "%.1f", rounded)
         var text = "\(weightText) x \(reps)"
-        if let rpe {
-            let rpeText = rpe == rpe.rounded() ? String(Int(rpe)) : String(format: "%.1f", rpe)
-            text += " @\(rpeText)"
-        }
+        if let rpe { text += " " + PlanFormat.effortInline(rpe, rir: rir) }
         if let side { text += " · \(side.shortLabel)" }
         return text
     }

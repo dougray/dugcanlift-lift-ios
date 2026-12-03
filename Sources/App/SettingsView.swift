@@ -16,6 +16,9 @@ struct SettingsView: View {
     @AppStorage(LiveSessionScreen.enabledKey) private var keepsScreenOn =
         LiveSessionScreen.defaultEnabled
     @AppStorage(ProgressionRule.enabledKey) private var suggestsNextWeight = true
+    @AppStorage(LighterWeek.enabledKey) private var suggestsLighterWeek = true
+    @AppStorage(WarmupSuggestion.enabledKey) private var suggestsWarmups = true
+    @AppStorage(EffortSetting.key) private var effortRaw = EffortScale.rpe.rawValue
 
     @Query(filter: #Predicate<WorkoutDay> { $0.healthKitUUID == nil })
     private var unsynced: [WorkoutDay]
@@ -99,16 +102,27 @@ struct SettingsView: View {
                     }
                     Toggle("Keep the screen on", isOn: $keepsScreenOn)
                     Toggle("Suggest the next weight", isOn: $suggestsNextWeight)
-                    NavigationLink("Plates and bars") {
-                        PlateSettingsView()
-                    }
-                    NavigationLink("My equipment") {
-                        MyEquipmentView()
+                    Toggle("Suggest a lighter week", isOn: $suggestsLighterWeek)
+                    Toggle("Suggest warmups", isOn: $suggestsWarmups)
+                    NavigationLink("Gyms") {
+                        GymsView()
                     }
                 } header: {
                     Text("Training")
                 } footer: {
-                    Text("In a live session, tick a set done to start your rest. If you allow notifications, LIFT tells you when it's over, even with your phone locked. Your Apple Watch rests for the same time. While a live session is running, the screen doesn't lock. Plates and bars work out what to load for a set on a bar. My equipment narrows exercise search to what you have. For an exercise from one of your own routines, LIFT suggests the next weight from your last session: up a step when every set reached its reps, the same again when one didn't, and a little lighter after two short sessions in a row.")
+                    Text("In a live session, tick a set done to start your rest. If you allow notifications, LIFT tells you when it's over, even with your phone locked. Your Apple Watch rests for the same time. While a live session is running, the screen doesn't lock. A gym's plates and bars work out what to load for a set on a bar, and its equipment narrows exercise search to what you have. For an exercise from one of your own routines, LIFT suggests the next weight from your last session: up a step when every set reached its reps, the same again when one didn't, and a little lighter after two short sessions in a row. LIFT works out warmups from your working weight and the plates you have, and adds them when you tap Add.")
+                }
+
+                Section {
+                    Toggle("Show effort as RIR", isOn: Binding(
+                        get: { EffortSetting.scale(effortRaw) == .rir },
+                        set: { on in
+                            effortRaw = on ? EffortScale.rir.rawValue : EffortScale.rpe.rawValue
+                            // The watch's stepper follows the phone.
+                            WatchSyncReceiver.shared?.pushTodaysPlan()
+                        }))
+                } footer: {
+                    Text("RIR is reps in reserve: how many more you could have done. LIFT shows it as 10 − RPE and still saves RPE, so your log and your coach read the same.")
                 }
 
                 CoachSection()

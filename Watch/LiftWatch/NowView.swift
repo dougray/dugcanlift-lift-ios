@@ -76,12 +76,12 @@ struct NowView: View {
                 .lineLimit(1)
 
             if let rpe = guided.currentPrescription?.rpe {
-                Text("RPE \(PlanFormat.rpe(rpe))")
+                Text(PlanFormat.effortLabeled(rpe, rir: session.showsRIR))
                     .font(.caption2)
                     .foregroundStyle(DclTheme.muted)
             }
 
-            if let last = exercise.lastPerformed?.summary(unit: session.unit) {
+            if let last = exercise.lastPerformed?.summary(unit: session.unit, rir: session.showsRIR) {
                 Text("last: \(last)")
                     .font(.caption2)
                     .foregroundStyle(DclTheme.muted)

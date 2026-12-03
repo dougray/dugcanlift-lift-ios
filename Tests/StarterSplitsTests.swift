@@ -1,4 +1,5 @@
 import XCTest
+import CryptoKit
 import SwiftData
 import LiftCore
 import LiftReference
@@ -55,13 +56,76 @@ final class StarterSplitsTests: XCTestCase {
 
     // MARK: - What shipped
 
-    func testTheTenSplitsAreThereInFiveFolders() {
-        XCTAssertEqual(splits.count, 10)
-        XCTAssertEqual(splits.map(\.name),
-                       ["Push", "Pull", "Legs", "Upper", "Lower", "Full Body",
-                        "Mobility", "Active Rest", "Short Run", "Long Run"])
+    func testTwentySixRoutinesInTwelveFolders() {
+        XCTAssertEqual(splits.count, 26)
         XCTAssertEqual(Array(NSOrderedSet(array: splits.map(\.folder))) as? [String],
-                       ["Push/Pull/Legs", "Upper/Lower", "Full Body", "Mobility & Recovery", "Running"])
+                       ["Push/Pull/Legs", "Upper/Lower", "Full Body", "Mobility & Recovery", "Running",
+                        "Home Gym Upper/Lower", "Home Gym Push/Pull/Legs", "Dumbbell Full Body",
+                        "Dumbbell Upper/Lower", "Dumbbell Push/Pull/Legs", "Bodyweight Full Body",
+                        "Bodyweight Upper/Lower"])
+    }
+
+    // MARK: - The kit's bytes, and picking by days and equipment
+
+    private func bundleData(_ name: String, _ ext: String) throws -> Data {
+        let url = try XCTUnwrap(Bundle(for: type(of: self)).url(forResource: name, withExtension: ext), name)
+        return try Data(contentsOf: url)
+    }
+
+    private func pinned(_ name: String) throws -> String {
+        String(decoding: try bundleData(name, "sha256"), as: UTF8.self)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func sha(_ data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    func testTheBundledSplitsAreTheKitsBytes() throws {
+        // `splits.json` and `splits.sha256` come from dugcanlift-kit/data/
+        // together. When this fails, copy both over again; never edit either.
+        XCTAssertEqual(sha(try bundleData("splits", "json")), try pinned("splits"))
+    }
+
+    func testTheSplitPicksFixtureIsTheKitsBytes() throws {
+        XCTAssertEqual(sha(try bundleData("split-picks-cases", "json")), try pinned("split-picks-cases"))
+    }
+
+    private struct PickCases: Decodable {
+        let cases: [Case]
+        struct Case: Decodable { let id: String; let days: Int; let notOwned: [String]; let expect: [String] }
+    }
+
+    func testEveryKitPickCaseOverTheShippedFile() throws {
+        let strength = StarterSplitPicker.splits(from: try bundleData("splits", "json"))
+        XCTAssertEqual(strength.count, 10)
+        let fixture = try JSONDecoder().decode(PickCases.self, from: try bundleData("split-picks-cases", "json"))
+        XCTAssertFalse(fixture.cases.isEmpty)
+        for item in fixture.cases {
+            XCTAssertEqual(StarterSplitPicker.fitting(strength, days: item.days, notOwned: Set(item.notOwned))
+                .map(\.folder), item.expect, item.id)
+        }
+    }
+
+    func testEveryStrengthSplitIsInTheFileAndOthersFitAnyWeek() throws {
+        let strength = StarterSplitPicker.splits(from: try bundleData("splits", "json"))
+        let folders = Set(splits.map(\.folder))
+        XCTAssertTrue(strength.allSatisfy { folders.contains($0.folder) })
+        XCTAssertEqual(StarterSplits.otherFolders(splits, strength: strength), ["Mobility & Recovery", "Running"])
+    }
+
+    func testTheWordsAndTheDays() {
+        XCTAssertEqual(StarterSplits.addText(3), "Add these 3 routines")
+        XCTAssertEqual(StarterSplits.addText(1), "Add this routine")
+        XCTAssertEqual(StarterSplits.nothingFits, "Nothing ready-made fits that.")
+        XCTAssertEqual(StarterSplits.showAll, "Show all splits.")
+        XCTAssertEqual(StarterSplits.othersHeading, "Mobility and runs")
+        XCTAssertEqual(StarterSplits.days(0), 3)
+        XCTAssertEqual(StarterSplits.days(7), 3)
+        XCTAssertEqual(StarterSplits.days(6), 6)
+        XCTAssertEqual(StarterSplits.targets(.init(name: "x", equipment: "", sets: 4, reps: 6, durationSec: nil)), "4 x 6")
+        XCTAssertEqual(StarterSplits.targets(.init(name: "x", equipment: "", sets: 1, reps: nil, durationSec: 45)),
+                       "1 set \u{00B7} 0:45")
     }
 
     func testMobilityRecoveryAndRunningAreTimedNeverRepped() {

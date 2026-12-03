@@ -11,6 +11,8 @@ struct RoutinesView: View {
     @State private var isCreatingRoutine = false
     /// The routine whose exercises are open (`RoutineDetailView`).
     @State private var opened: Routine?
+    /// The folder open in Arrange, as stored ("" is the default folder).
+    @State private var arranging: ArrangedFolder?
     @AppStorage(RoutineSetTypes.storageKey) private var setTypesData = Data()
     /// Read so that a change of interface style invalidates this body, which
     /// is what re-applies the navigation bar's colours. See the note on
@@ -22,6 +24,12 @@ struct RoutinesView: View {
 
     private var unclaimedStarters: [StarterSplit] {
         starters.filter { !StarterSplits.isAlreadySaved($0, in: routines) }
+    }
+
+    struct ArrangedFolder: Identifiable {
+        let folder: String
+        let title: String
+        var id: String { folder }
     }
 
     private var groupedByFolder: [(folder: String, routines: [Routine])] {
@@ -68,7 +76,18 @@ struct RoutinesView: View {
                             }
                         }
                     } header: {
-                        Text(group.folder)
+                        HStack {
+                            Text(group.folder)
+                            Spacer()
+                            Button("Arrange") {
+                                let stored = group.routines.first?.folder ?? ""
+                                arranging = ArrangedFolder(folder: stored, title: group.folder)
+                            }
+                            .font(.caption.weight(.semibold))
+                            .textCase(nil)
+                            .foregroundStyle(Theme.accentText)
+                            .accessibilityLabel("Arrange \(group.folder)")
+                        }
                     } footer: {
                         // Said once, under the first folder it applies to.
                         if group.folder == firstRotation {
@@ -77,21 +96,7 @@ struct RoutinesView: View {
                     }
                 }
 
-                if !unclaimedStarters.isEmpty {
-                    Section {
-                        ForEach(unclaimedStarters) { split in
-                            StarterSplitRow(split: split) {
-                                StarterSplits.insert(split, into: context)
-                            }
-                        }
-                    } header: {
-                        Text("Ready-made")
-                    } footer: {
-                        Text(routines.isEmpty
-                             ? "Splits to start from, until you have written your own."
-                             : "Splits you have not added yet.")
-                    }
-                }
+                StarterSplitsSection(starters: starters, routines: routines)
             }
             // The app's own background rather than the system's black, and an
             // inline title: a large title here sat hard against the screen edge
@@ -129,6 +134,10 @@ struct RoutinesView: View {
             // row's own Start, Send and Delete.
             .navigationDestination(item: $opened) { routine in
                 RoutineDetailView(routine: routine)
+            }
+            .sheet(item: $arranging) { folder in
+                ArrangeFolderView(folder: folder.folder, title: folder.title)
+                    .liftAppearance()
             }
             .sheet(isPresented: $isCreatingRoutine) {
                 NewRoutineView()
@@ -302,32 +311,5 @@ private struct NewRoutineView: View {
         context.insert(routine)
         try? context.save()
         dismiss()
-    }
-}
-
-/// A ready-made split, before it is yours.
-///
-/// Deliberately not a `RoutineRow`: there is no Start and no swipe-to-delete,
-/// because neither means anything yet. Adding copies it into the store, where
-/// the real row takes over — so there is exactly one place that starts a
-/// workout and one that deletes one.
-private struct StarterSplitRow: View {
-    let split: StarterSplit
-    let onAdd: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(split.name).font(.headline)
-            Text("\(split.exercises.count) exercises · \(split.setCount) sets")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Text(split.preview)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
-            Button("Add to my routines", action: onAdd)
-                .font(.caption.weight(.semibold))
-                .buttonStyle(.borderless)
-        }
     }
 }

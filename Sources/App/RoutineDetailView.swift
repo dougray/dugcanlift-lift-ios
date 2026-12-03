@@ -14,15 +14,28 @@ import LiftCore
 /// splitting keeps what is before the split grouped, a group of one is no
 /// group, and an exercise's first set has no kind.
 ///
-/// The numbers themselves are not edited here -- this build has never had a
-/// routine editor for them; a routine's sets are what a coach sent, a
-/// ready-made split wrote, or New Routine typed.
+/// **Edit** (LIFT superproject spec
+/// `2026-12-02-train-from-alpha-progression-design.md`, item 28) turns the
+/// same screen into the smallest routine editor: its name, each prescribed
+/// set's numbers (`PrescribedSetFields`), `Add set`, a swipe to remove one,
+/// per exercise `Remove`, and `Add exercise`. The set-type controls stay where
+/// they are. `Done` saves; undo is the system's. The rules are
+/// `RoutineEditing`. **A routine a coach booked has no Edit**: those numbers
+/// are the coach's.
 struct RoutineDetailView: View {
     let routine: Routine
+
+    @Environment(\.modelContext) private var context
+    @State private var editing = false
+    @State private var name = ""
+    @State private var addingExercise = false
+    @State private var coachBooked = false
 
     @AppStorage(RoutineSetTypes.storageKey) private var setTypesData = Data()
     @AppStorage(PlanSides.storageKey) private var planSidesData = Data()
     @AppStorage("weightUnit") private var unitRaw = WeightUnit.pounds.rawValue
+    /// Read so the sets re-read as RPE or RIR when the setting changes.
+    @AppStorage(EffortSetting.key) private var effortRaw = EffortScale.rpe.rawValue
     /// Exercises whose "Drop / rest-pause" was tapped. Not stored, as Coach
     /// web's `kindsAsked` is not: a kind once chosen keeps the menu showing.
     @State private var kindsAsked: Set<UUID> = []
@@ -39,6 +52,12 @@ struct RoutineDetailView: View {
         let labels = setTypes.labels(exercises)
 
         List {
+            if editing {
+                Section("Name") {
+                    TextField("Push, Pull, Legs…", text: $name)
+                        .submitLabel(.done)
+                }
+            }
             ForEach(Array(exercises.enumerated()), id: \.element.id) { index, exercise in
                 Section {
                     exerciseRows(exercise, index: index, of: exercises,
@@ -71,6 +90,12 @@ struct RoutineDetailView: View {
                     }
                 }
             }
+            if editing {
+                Section {
+                    Button("Add exercise", systemImage: "plus") { addingExercise = true }
+                        .foregroundStyle(Theme.accentText)
+                }
+            }
         }
         .scrollContentBackground(.hidden)
         .readableListMargins()
@@ -78,8 +103,27 @@ struct RoutineDetailView: View {
         .navigationTitle(routine.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
+        .toolbar {
+            if !coachBooked {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(editing ? "Done" : "Edit") {
+                        if editing { finishEditing() } else { startEditing() }
+                    }
+                    .fontWeight(editing ? .semibold : .regular)
+                }
+            }
+        }
+        .keyboardDoneButton()
+        .onAppear { coachBooked = RoutineEditing.isCoachBooked(routine.id, in: context) }
+        .sheet(isPresented: $addingExercise) {
+            ExercisePickerView { record in
+                RoutineEditing.addExercise(name: record.name, equipment: (record.equipment ?? "").capitalized,
+                                           to: routine, in: context)
+            }
+            .liftAppearance()
+        }
         .overlay {
-            if exercises.isEmpty {
+            if exercises.isEmpty && !editing {
                 ContentUnavailableView("No Exercises", systemImage: "list.bullet",
                                        description: Text("This routine has no exercises yet."))
             }
@@ -97,6 +141,36 @@ struct RoutineDetailView: View {
             Text("No target sets")
                 .foregroundStyle(Theme.textSecondary)
         }
+        if editing {
+            ForEach(Array(sets.enumerated()), id: \.element.id) { setIndex, set in
+                VStack(alignment: .leading, spacing: 6) {
+                    PrescribedSetFields(set: set, number: setIndex + 1, unit: unit,
+                                        effort: EffortSetting.scale(effortRaw))
+                    if showsKinds && setIndex > 0 {
+                        kindMenu(set, in: exercise, kind: kinds[setIndex], number: setIndex + 1)
+                    }
+                }
+            }
+            .onDelete { offsets in
+                for offset in offsets where sets.indices.contains(offset) {
+                    removeSet(sets[offset], from: exercise)
+                }
+            }
+            Button("Add set", systemImage: "plus") { RoutineEditing.addSet(to: exercise, in: context) }
+                .foregroundStyle(Theme.accentText)
+        } else {
+            readOnlySets(sets, exercise: exercise, kinds: kinds, showsKinds: showsKinds, sides: sides)
+        }
+        groupingRows(exercise, index: index, of: exercises, setTypes: setTypes, sets: sets,
+                     showsKinds: showsKinds)
+        if editing {
+            Button("Remove \(title(exercise))", role: .destructive) { removeExercise(exercise) }
+        }
+    }
+
+    @ViewBuilder
+    private func readOnlySets(_ sets: [RoutinePrescribedSet], exercise: RoutineExercise, kinds: [SetKind?],
+                              showsKinds: Bool, sides: PlanSides) -> some View {
         ForEach(Array(sets.enumerated()), id: \.element.id) { setIndex, set in
             HStack(spacing: 10) {
                 Text("\(setIndex + 1).")
@@ -114,7 +188,12 @@ struct RoutineDetailView: View {
             }
             .accessibilityElement(children: .combine)
         }
+    }
 
+    @ViewBuilder
+    private func groupingRows(_ exercise: RoutineExercise, index: Int, of exercises: [RoutineExercise],
+                              setTypes: RoutineSetTypes, sets: [RoutinePrescribedSet],
+                              showsKinds: Bool) -> some View {
         // The last exercise has no next to join.
         // A checkbox button, as Train's "Log left and right separately" is,
         // rather than a `Toggle`: the same control for the same kind of
@@ -146,6 +225,35 @@ struct RoutineDetailView: View {
                 .foregroundStyle(Theme.accentText)
                 .accessibilityHint("Mark a set as a drop set or rest-pause")
         }
+    }
+
+    // MARK: - Editing
+
+    private func startEditing() {
+        name = routine.name
+        editing = true
+    }
+
+    private func finishEditing() {
+        RoutineEditing.rename(routine, to: name)
+        try? context.save()
+        editing = false
+    }
+
+    private func removeSet(_ set: RoutinePrescribedSet, from exercise: RoutineExercise) {
+        var setTypes = RoutineSetTypes.decode(setTypesData)
+        var sides = (try? JSONDecoder().decode(PlanSides.self, from: planSidesData)) ?? PlanSides()
+        RoutineEditing.removeSet(set, from: exercise, setTypes: &setTypes, sides: &sides, in: context)
+        store(setTypes)
+        if let data = try? JSONEncoder().encode(sides) { planSidesData = data }
+    }
+
+    private func removeExercise(_ exercise: RoutineExercise) {
+        var setTypes = RoutineSetTypes.decode(setTypesData)
+        var sides = (try? JSONDecoder().decode(PlanSides.self, from: planSidesData)) ?? PlanSides()
+        RoutineEditing.removeExercise(exercise, from: routine, setTypes: &setTypes, sides: &sides, in: context)
+        store(setTypes)
+        if let data = try? JSONEncoder().encode(sides) { planSidesData = data }
     }
 
     private func kindMenu(_ set: RoutinePrescribedSet, in exercise: RoutineExercise,

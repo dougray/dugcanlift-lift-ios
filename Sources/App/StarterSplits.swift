@@ -13,8 +13,15 @@ import LiftCore
 /// checks all of them against the shipped `exercises.db` rather than trusting
 /// the file.
 ///
-/// It is the same `splits.json` LIFT for Android bundles. Copy it from
-/// `dugcanlift-site/lift/` rather than editing it here.
+/// It is the same `splits.json` every LIFT build bundles, and it lives in
+/// `dugcanlift-kit/data/` with its `splits.sha256`: copy both over together
+/// and never edit either here.
+///
+/// **Picked by days and equipment** (LIFT superproject spec
+/// `2026-12-02-train-from-alpha-progression-design.md`, item 29): the file's
+/// `splits` list names the strength splits and the days a week each suits,
+/// and LiftCore's `StarterSplitPicker` says which fit the days chosen and the
+/// current gym's equipment. Every other folder (mobility, runs) fits any week.
 struct StarterSplit: Identifiable, Equatable {
     let folder: String
     let name: String
@@ -46,6 +53,47 @@ struct StarterSplit: Identifiable, Equatable {
 enum StarterSplits {
 
     static let resourceName = "splits"
+
+    // MARK: - Picked by days and equipment
+
+    /// "Days a week", kept on this device: 2 to 6, 3 unless chosen.
+    static let daysKey = "splitDays"
+    static let dayChoices = [2, 3, 4, 5, 6]
+    static let defaultDays = 3
+
+    static func days(_ stored: Int) -> Int { dayChoices.contains(stored) ? stored : defaultDays }
+
+    static let nothingFits = "Nothing ready-made fits that."
+    static let showAll = "Show all splits."
+    static let othersHeading = "Mobility and runs"
+
+    /// "Add these 3 routines", or "Add this routine".
+    static func addText(_ count: Int) -> String {
+        count == 1 ? "Add this routine" : "Add these \(count) routines"
+    }
+
+    static func bundledData(in bundle: Bundle = .main) -> Data? {
+        bundle.url(forResource: resourceName, withExtension: "json").flatMap { try? Data(contentsOf: $0) }
+    }
+
+    /// The folders that are not strength splits, in file order: they fit any week.
+    static func otherFolders(_ starters: [StarterSplit], strength: [StarterSplitPicker.Split]) -> [String] {
+        let named = Set(strength.map(\.folder))
+        var out: [String] = []
+        for starter in starters where !named.contains(starter.folder) && !out.contains(starter.folder) {
+            out.append(starter.folder)
+        }
+        return out
+    }
+
+    /// What a split shows before anything is saved, per exercise: "4 x 6",
+    /// "3 sets · 0:30". LIFT web's `routineTargets`.
+    static func targets(_ exercise: StarterSplit.Exercise) -> String {
+        let count = max(exercise.sets, 1)
+        var parts = [exercise.reps.map { "\(count) x \($0)" } ?? "\(count) \(count == 1 ? "set" : "sets")"]
+        if let seconds = exercise.durationSec { parts.append(SetMetrics.clock(seconds)) }
+        return parts.joined(separator: " \u{00B7} ")
+    }
 
     /// Reads the bundled splits. A missing or broken file costs the starter
     /// list and nothing else — writing your own routine is the path that

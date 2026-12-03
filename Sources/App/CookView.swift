@@ -80,6 +80,8 @@ struct RecipeListView: View {
     @State private var browsingCatalogue = false
     @State private var pasting = false
     @State private var pastingFromPhotos = false
+    /// "Add all to the list" for the chip and search as they stand.
+    @State private var addingAll = false
     /// Nothing stored: the field clears when the section changes.
     @State private var query = ""
     /// The tag chip, nil for All. Not remembered, and left alone by a search.
@@ -97,11 +99,8 @@ struct RecipeListView: View {
 
     /// The search text AND the chip. Search does not read tags.
     private var shown: [Recipe] {
-        let byRecipe = tagsByRecipe
-        let chip = RecipeTags.selection(after: tag, chips: chips)
-        return recipes.filter {
-            RecipeSearch.matches($0, query: query) && RecipeTags.matches(byRecipe[$0.id] ?? [], chip: chip)
-        }
+        AddAllToList.shown(recipes, query: query, chip: RecipeTags.selection(after: tag, chips: chips),
+                           tags: tagsByRecipe)
     }
 
     /// Six actions: one, two, three or six across -- never four over two or
@@ -213,6 +212,22 @@ struct RecipeListView: View {
                     if !chips.isEmpty { chipRow }
 
                     let matching = shown
+                    // A collection is a tag: with a tag chosen, its recipes
+                    // as shown can go on the list together.
+                    if RecipeTags.selection(after: tag, chips: chips) != nil {
+                        Button {
+                            addingAll = true
+                        } label: {
+                            Label(AddAllToList.title, systemImage: "cart.badge.plus")
+                                .font(Theme.body.weight(.semibold))
+                                .foregroundStyle(Theme.accentText)
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(matching.isEmpty)
+                        .opacity(matching.isEmpty ? 0.55 : 1)
+                    }
                     if matching.isEmpty {
                         Text("No recipes match \u{201C}\(query.trimmingCharacters(in: .whitespacesAndNewlines))\u{201D}.")
                             .font(Theme.detail)
@@ -261,6 +276,10 @@ struct RecipeListView: View {
         }
         .sheet(item: $addingToList) { recipe in
             AddIngredientsView(recipe: recipe).liftAppearance()
+        }
+        .sheet(isPresented: $addingAll) {
+            AddAllToListView(tag: RecipeTags.selection(after: tag, chips: chips) ?? "", recipes: shown)
+                .liftAppearance()
         }
         .fullScreenCover(item: $cooking, onDismiss: {
             if let recipe = editAfterCooking {
@@ -370,6 +389,15 @@ struct RecipeListView: View {
             Label(ShoppingWords.addIngredients, systemImage: "cart.badge.plus")
         }
         RecipeTextActions(recipe: recipe)
+        // A copy to make a variation: saved at once, its editor open on the
+        // copy. Cancel there keeps it; Delete removes it.
+        Button {
+            editing = RecipeDuplication.duplicate(recipe, among: recipes, in: context,
+                                                  tags: RecipeTagStore(defaults: .standard))
+        } label: {
+            Label(RecipeDuplication.duplicate, systemImage: "plus.square.on.square")
+        }
+        .accessibilityLabel(RecipeDuplication.accessibilityName(recipe.name))
     }
 
     private func row(_ recipe: Recipe) -> some View {
@@ -449,6 +477,12 @@ struct MealPlanView: View {
     @Query(sort: \Recipe.name) private var recipes: [Recipe]
 
     @State private var picking: (day: Date, meal: MealType)?
+    /// Fill my week's sheet.
+    @State private var filling = false
+    /// The meal the Move sheet is moving.
+    @State private var moving: PlannedMeal?
+    /// The slot a dragged meal is over, outlined in the accent.
+    @State private var dropTarget: String?
     @Environment(\.pageWidth) private var pageWidth
 
     // The goal Home and the food log read. Until `goalIsSet` these hold
@@ -485,6 +519,8 @@ struct MealPlanView: View {
                         .foregroundStyle(Theme.textSecondary)
                 }
 
+                fillButton
+
                 if showsWeekColumns {
                     HStack(alignment: .top, spacing: 8) {
                         ForEach(week, id: \.self) { day in
@@ -516,6 +552,57 @@ struct MealPlanView: View {
                 picking = nil
             }
             .liftAppearance()
+        }
+        .sheet(isPresented: $filling) {
+            FillWeekView(days: week, goal: goal).liftAppearance()
+        }
+        .sheet(item: $moving) { meal in
+            MoveMealSheet(recipeName: meal.recipeName, dayKey: meal.dayKey, mealType: meal.mealType,
+                          days: week) { day, type in
+                move(meal, to: day, mealType: type)
+            }
+            .liftAppearance()
+        }
+    }
+
+    /// "Fill my week", or the same button off with the one line that says why.
+    private var fillButton: some View {
+        let unavailable = FillWeekInput.unavailable(goal: goal, recipes: recipes)
+        return VStack(alignment: .leading, spacing: 4) {
+            Button {
+                filling = true
+            } label: {
+                Label(FillWeekWords.fillMyWeek, systemImage: "calendar.badge.plus")
+                    .font(Theme.body.weight(.semibold))
+                    .foregroundStyle(Theme.accentText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(Theme.cardPadding)
+                    .liftCardBackground()
+            }
+            .buttonStyle(.plain)
+            .disabled(unavailable != nil)
+            .opacity(unavailable == nil ? 1 : 0.55)
+
+            if let unavailable {
+                Text(unavailable.line)
+                    .font(Theme.detail)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: AdaptiveLayout.readableWidth, alignment: .leading)
+    }
+
+    private static func slotID(_ day: Date, _ meal: MealType) -> String {
+        "\(DayKey.make(from: day))-\(meal.rawValue)"
+    }
+
+    /// Every slot of every shown day takes a dragged meal. A slot already
+    /// holding meals takes it beside them; its own slot changes nothing.
+    private func dropSlot(_ day: Date, _ meal: MealType) -> some ViewModifier {
+        DropSlot(id: Self.slotID(day, meal), target: $dropTarget) { ids in
+            guard let id = ids.first, let dragged = planned.first(where: { $0.id == id }) else { return false }
+            return move(dragged, to: day, mealType: meal)
         }
     }
 
@@ -567,6 +654,7 @@ struct MealPlanView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
+                .modifier(dropSlot(day, meal))
             }
         }
         .padding(Theme.cardPadding)
@@ -610,10 +698,12 @@ struct MealPlanView: View {
                         .accessibilityLabel("Add \(meal.displayName.lowercased()) for \(CookFormat.dayLabel(day))")
                     } else {
                         ForEach(meals) { plannedMeal in
-                            plannedRow(plannedMeal)
+                            plannedRow(plannedMeal, inColumn: true)
                         }
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .modifier(dropSlot(day, meal))
             }
         }
         .padding(12)
@@ -644,41 +734,91 @@ struct MealPlanView: View {
     /// earlier version wrapped it mid-word, and the fixes for that either blew
     /// the card past the page margin or truncated "Logged" to "Log...". The
     /// glyph has a 44pt target and a spoken name, and the remove can be undone.
-    private func plannedRow(_ meal: PlannedMeal) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(meal.recipeName)
-                    .font(Theme.body)
-                    .foregroundStyle(Theme.textPrimary)
-
-                // scaledNutrition, not the raw snapshot: the snapshot is per
-                // serving, and this row is a whole meal.
-                if let nutrition = meal.scaledNutrition {
-                    Text("\(Int(nutrition.calories)) kcal")
-                        .font(Theme.detail)
-                        .foregroundStyle(Theme.textSecondary)
-                }
-
-                if meal.isLogged {
-                    Label("Logged", systemImage: "checkmark")
-                        .font(Theme.detail)
-                        .foregroundStyle(Theme.textSecondary)
-                } else if meal.snapshotNutrition != nil {
-                    Button("Log it") { log(meal) }
-                        .font(Theme.detail.weight(.semibold))
-                        .foregroundStyle(Theme.accentText)
-                        .buttonStyle(.plain)
+    ///
+    /// In a day column (`inColumn`) Move and Remove get their own line under
+    /// the meal, Move first: beside the name, two 44pt targets left a seventh
+    /// of the page a few letters a line ("Pean / ut / But- / ter"). The phone
+    /// row keeps them beside the name, where there is room.
+    @ViewBuilder
+    private func plannedRow(_ meal: PlannedMeal, inColumn: Bool = false) -> some View {
+        if inColumn {
+            VStack(alignment: .leading, spacing: 0) {
+                mealDetails(meal)
+                HStack(spacing: 0) {
+                    // A logged meal is in the food log on its day: no Move, no drag.
+                    if PlanMove.canMove(meal) {
+                        MoveGlyphButton(recipeName: meal.recipeName) { moving = meal }
+                            .padding(.leading, -12)
+                    }
+                    Spacer(minLength: 0)
+                    DeleteGlyphButton(accessibilityName: meal.recipeName) {
+                        remove(meal)
+                    }
+                    .padding(.trailing, -12)
                 }
             }
+            .modifier(MealDragSource(meal: meal))
+        } else {
+            HStack(alignment: .top, spacing: 8) {
+                mealDetails(meal)
 
-            Spacer(minLength: 4)
+                Spacer(minLength: 4)
 
-            DeleteGlyphButton(accessibilityName: meal.recipeName) {
-                remove(meal)
+                // A logged meal is in the food log on its day: no Move, no drag.
+                if PlanMove.canMove(meal) {
+                    MoveGlyphButton(recipeName: meal.recipeName) { moving = meal }
+                        .padding(.top, -12)
+                        .padding(.trailing, -12)
+                }
+
+                DeleteGlyphButton(accessibilityName: meal.recipeName) {
+                    remove(meal)
+                }
+                .padding(.trailing, -12)
+                .padding(.top, -12)
             }
-            .padding(.trailing, -12)
-            .padding(.top, -12)
+            .modifier(MealDragSource(meal: meal))
         }
+    }
+
+    /// The meal's name, its calories, and Log it or Logged.
+    private func mealDetails(_ meal: PlannedMeal) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(meal.recipeName)
+                .font(Theme.body)
+                .foregroundStyle(Theme.textPrimary)
+
+            // scaledNutrition, not the raw snapshot: the snapshot is per
+            // serving, and this row is a whole meal.
+            if let nutrition = meal.scaledNutrition {
+                Text("\(Int(nutrition.calories)) kcal")
+                    .font(Theme.detail)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+
+            if meal.isLogged {
+                Label("Logged", systemImage: "checkmark")
+                    .font(Theme.detail)
+                    .foregroundStyle(Theme.textSecondary)
+            } else if meal.snapshotNutrition != nil {
+                Button("Log it") { log(meal) }
+                    .font(Theme.detail.weight(.semibold))
+                    .foregroundStyle(Theme.accentText)
+                    .buttonStyle(.plain)
+            }
+        }
+    }
+
+    /// The one place a move happens, from the sheet or a drop: `PlanMove`, a
+    /// save, and "Moved Turkey chili to Tuesday, dinner." spoken.
+    @discardableResult
+    private func move(_ meal: PlannedMeal, to day: Date, mealType: MealType) -> Bool {
+        let name = meal.recipeName
+        guard PlanMove.move(meal, to: day, mealType: mealType) else { return false }
+        try? context.save()
+        AccessibilityNotification.Announcement(
+            PlanMove.announcement(name, dayLabel: CookFormat.dayLabel(day), mealType: mealType)).post()
+        return true
     }
 
     private func add(_ recipe: Recipe, servings: Double, amountGrams: Double?, to day: Date, meal: MealType) {

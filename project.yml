@@ -180,6 +180,15 @@ targets:
             CFBundleURLSchemes:
               - dugcanliftlift
 
+        # A planned meal dragged to another day or meal in Cook -> Plan
+        # (MoveMealSheet.swift, PlannedMealDrag). The drag carries the meal's id
+        # and nothing else, stays inside LIFT, and no other app reads the type.
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.dugcanlift.lift.planned-meal
+            UTTypeDescription: LIFT planned meal
+            UTTypeConformsTo:
+              - public.data
+
         # LIFT makes no network requests (NoNetworkTests), so it uses no
         # encryption beyond what iOS itself provides.
         ITSAppUsesNonExemptEncryption: false

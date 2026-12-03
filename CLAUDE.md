@@ -821,6 +821,55 @@ say. The pictures are held only while read: never stored, backed up or sent.
 No camera button and no permission string; nothing is saved from a photo,
 and `IngredientParser` still reads every number from the text approved.
 
+## Cook week tools: Fill my week, Move, Add all, Duplicate
+
+LIFT superproject, `docs/superpowers/specs/2026-12-02-cook-fill-week-drag-collections-duplicate-design.md`
+(build plan items 19, 20, 30, 31). The search, its summary and the copy name are
+LiftKit's (1.22.0: `FillWeek`, `CopyName`, `Recipe.duplicated`,
+`Routine.duplicated`, `ShoppingList.build(portions:)`), checked against
+`Tests/Fixtures/fill-week-cases.json` and `copy-name-cases.json`, the kit's
+bytes with their `.sha256`: copy both over together, never regenerate. Every
+word is the spec's.
+
+**Fill my week** (`FillWeekView`, from Cook → Plan) picks from the person's own
+recipes toward their goal, on the device, greedily. `FillWeekInput` is what
+goes in: a planned meal's figures are its own scaled snapshot (the figures day
+totals read), the goal is `PlanDayLines.goal` (a placeholder is never aimed
+at), tags come from `RecipeTagStore`, and the four meal toggles are remembered
+under `fillWeekSlots` on the device, never in a backup. It is off, with one
+line, without a goal or without a recipe that has macros. **It pretends to
+nothing**: no "best", "optimal", "perfect", "balanced", "match" or percentage,
+no color on a day, and a recipe without macros is counted and never picked,
+never a zero. **The review is the gate**: `FillWeekReview` holds the picks as
+values, its day lines are `PlanDayTotals.lines` over planned plus suggested
+meals, and `book` -- one save, "Add N meals to the plan" -- is the only write.
+Back and Cancel book nothing, and there is no undo after Add.
+`FillWeekWords` holds the words and `testFillWordsNeverGrade` reads them.
+
+**Move** (`PlanMove`): a glyph beside a planned meal's remove glyph opens
+`MoveMealSheet` (Day, Meal; Move once one changes), and the same meal drags
+onto any slot of the shown week (`PlannedMealDrag`, the meal's id under the
+private type `com.dugcanlift.lift.planned-meal`, exported in project.yml). A
+move sets `dayKey` and `plannedFor` (noon) together and the meal type, and
+nothing else; a slot takes the meal beside what is there; its own slot is a
+no-op; **a logged meal has no Move and does not drag**. VoiceOver hears "Moved
+Turkey chili to Tuesday, dinner." Drag is never the only way.
+
+**Add all to the list**: a collection is a tag. With a chip chosen, the
+recipes shown (chip and search, `AddAllToList.shown`, which the list itself
+reads) go on the list in one aggregate (`ShoppingList.build(portions:)`), each
+at its own servings, as added lines that never merge. Nothing is stored and no
+chip is remembered.
+
+**Duplicate**: a recipe card's menu and long press; the copy (`RecipeDuplication`)
+gets the original's tags under its own id, is saved at once, and its editor
+opens. A routine's row: LIFT cannot rename a routine, so the "Duplicate routine"
+sheet asks for the name first (with the folder sentence for a named folder),
+then the copy opens in its detail. `RoutineDuplication` re-keys `PlanSides`
+(each side, named sides) and `RoutineSetTypes` (groups, kinds) to the copy's
+ids, so deleting either leaves the other's whole; nothing logged or booked is
+copied, and a plain routine's copy writes no side-car at all.
+
 ## Programming: equipment, rotations, the next weight
 
 From openGym's list (LIFT superproject,

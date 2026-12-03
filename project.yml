@@ -53,7 +53,9 @@ packages:
   # this line, never something that happens on a `swift package update`.
   LiftKit:
     url: https://github.com/dougray/dugcanlift-kit
-    exactVersion: 1.21.0
+    # 1.22.0 is the release that carries Cook's week tools (Fill my week,
+    # Duplicate, Add all).
+    exactVersion: 1.22.0
   # The watch app's own domain package, in this repo (Watch/LiftWatchKit).
   # Its package is named LiftWatchKit, not LiftKit, so Xcode does not take it
   # for a local override of dugcanlift-kit above, whose package is also named
@@ -176,6 +178,15 @@ targets:
           - CFBundleURLName: com.dugcanlift.lift.plan
             CFBundleURLSchemes:
               - dugcanliftlift
+
+        # A planned meal dragged to another day or meal in Cook -> Plan
+        # (MoveMealSheet.swift, PlannedMealDrag). The drag carries the meal's id
+        # and nothing else, stays inside LIFT, and no other app reads the type.
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.dugcanlift.lift.planned-meal
+            UTTypeDescription: LIFT planned meal
+            UTTypeConformsTo:
+              - public.data
 
         # LIFT makes no network requests (NoNetworkTests), so it uses no
         # encryption beyond what iOS itself provides.

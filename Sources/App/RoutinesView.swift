@@ -11,6 +11,10 @@ struct RoutinesView: View {
     @State private var isCreatingRoutine = false
     /// The routine whose exercises are open (`RoutineDetailView`).
     @State private var opened: Routine?
+    /// The routine Duplicate is asking a name for, and the copy to open once
+    /// that sheet has gone.
+    @State private var duplicating: Routine?
+    @State private var openAfterDuplicate: Routine?
     @AppStorage(RoutineSetTypes.storageKey) private var setTypesData = Data()
     /// Read so that a change of interface style invalidates this body, which
     /// is what re-applies the navigation bar's colours. See the note on
@@ -63,7 +67,8 @@ struct RoutinesView: View {
                         ForEach(group.routines) { routine in
                             RoutineRow(routine: routine, isUpNext: upNext.contains(routine.id),
                                        groups: ExerciseGrouping.summary(
-                                           setTypes.storedGroups(routine.orderedExercises))) {
+                                           setTypes.storedGroups(routine.orderedExercises)),
+                                       onDuplicate: { duplicating = routine }) {
                                 opened = routine
                             }
                         }
@@ -134,6 +139,20 @@ struct RoutinesView: View {
                 NewRoutineView()
                     .liftAppearance()
             }
+            .sheet(item: $duplicating, onDismiss: {
+                if let copy = openAfterDuplicate {
+                    openAfterDuplicate = nil
+                    opened = copy
+                }
+            }) { routine in
+                DuplicateRoutineSheet(routine: routine,
+                                      suggestedName: RoutineDuplication.suggestedName(for: routine,
+                                                                                      among: routines)) { name in
+                    openAfterDuplicate = RoutineDuplication.duplicate(routine, name: name, in: context,
+                                                                      defaults: .standard)
+                }
+                .liftAppearance()
+            }
             .overlay {
                 // Only when there is genuinely nothing to look at. With
                 // starters on screen the list is not empty, and an overlay
@@ -156,6 +175,8 @@ private struct RoutineRow: View {
     var isUpNext = false
     /// "Superset A · Circuit B", or empty when nothing is grouped.
     var groups = ""
+    /// Opens the Duplicate sheet for this routine.
+    var onDuplicate: () -> Void = {}
     let onOpen: () -> Void
     @State private var didSendToWatch = false
     @State private var confirmingDelete = false
@@ -212,6 +233,12 @@ private struct RoutineRow: View {
                 .buttonStyle(.borderless)
                 .disabled(didSendToWatch)
 
+                // Asks for the name first: LIFT cannot rename a routine later.
+                Button(RoutineDuplication.duplicate, action: onDuplicate)
+                    .font(.caption.weight(.semibold))
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("\(RoutineDuplication.duplicate) \(routine.name)")
+
                 // A button in the row, not `.onDelete`, and that was
                 // measured: the shell is a paged `TabView` (`RootView`),
                 // which takes every horizontal drag for itself — a swipe on
@@ -237,6 +264,57 @@ private struct RoutineRow: View {
         } message: {
             Text(RoutineRemoval.warning(summary))
         }
+    }
+}
+
+/// "Duplicate routine": the copy's name, starting at "Push A copy", and the
+/// folder sentence when the original is in a named folder. Duplicate is off
+/// for a blank name. The copy opens in the routine's detail, where its
+/// supersets and drop sets can change; its sets are what they were.
+private struct DuplicateRoutineSheet: View {
+    let routine: Routine
+    let onDuplicate: (String) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var name: String
+
+    init(routine: Routine, suggestedName: String, onDuplicate: @escaping (String) -> Void) {
+        self.routine = routine
+        self.onDuplicate = onDuplicate
+        _name = State(initialValue: suggestedName)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Name", text: $name)
+                        .accessibilityLabel("Name")
+                } header: {
+                    Text("Name")
+                } footer: {
+                    if let sentence = RoutineDuplication.folderSentence(routine.folder) {
+                        Text(sentence)
+                    }
+                }
+            }
+            .readableListMargins()
+            .navigationTitle(RoutineDuplication.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(RoutineDuplication.duplicate) {
+                        onDuplicate(name)
+                        dismiss()
+                    }
+                    .disabled(!RoutineDuplication.canDuplicate(name: name))
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }
 

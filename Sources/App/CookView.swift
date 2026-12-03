@@ -698,7 +698,7 @@ struct MealPlanView: View {
                         .accessibilityLabel("Add \(meal.displayName.lowercased()) for \(CookFormat.dayLabel(day))")
                     } else {
                         ForEach(meals) { plannedMeal in
-                            plannedRow(plannedMeal)
+                            plannedRow(plannedMeal, inColumn: true)
                         }
                     }
                 }
@@ -734,49 +734,79 @@ struct MealPlanView: View {
     /// earlier version wrapped it mid-word, and the fixes for that either blew
     /// the card past the page margin or truncated "Logged" to "Log...". The
     /// glyph has a 44pt target and a spoken name, and the remove can be undone.
-    private func plannedRow(_ meal: PlannedMeal) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(meal.recipeName)
-                    .font(Theme.body)
-                    .foregroundStyle(Theme.textPrimary)
-
-                // scaledNutrition, not the raw snapshot: the snapshot is per
-                // serving, and this row is a whole meal.
-                if let nutrition = meal.scaledNutrition {
-                    Text("\(Int(nutrition.calories)) kcal")
-                        .font(Theme.detail)
-                        .foregroundStyle(Theme.textSecondary)
-                }
-
-                if meal.isLogged {
-                    Label("Logged", systemImage: "checkmark")
-                        .font(Theme.detail)
-                        .foregroundStyle(Theme.textSecondary)
-                } else if meal.snapshotNutrition != nil {
-                    Button("Log it") { log(meal) }
-                        .font(Theme.detail.weight(.semibold))
-                        .foregroundStyle(Theme.accentText)
-                        .buttonStyle(.plain)
-                }
-            }
-
-            Spacer(minLength: 4)
-
-            // A logged meal is in the food log on its day: no Move, no drag.
-            if PlanMove.canMove(meal) {
-                MoveGlyphButton(recipeName: meal.recipeName) { moving = meal }
-                    .padding(.top, -12)
+    ///
+    /// In a day column (`inColumn`) Move and Remove get their own line under
+    /// the meal, Move first: beside the name, two 44pt targets left a seventh
+    /// of the page a few letters a line ("Pean / ut / But- / ter"). The phone
+    /// row keeps them beside the name, where there is room.
+    @ViewBuilder
+    private func plannedRow(_ meal: PlannedMeal, inColumn: Bool = false) -> some View {
+        if inColumn {
+            VStack(alignment: .leading, spacing: 0) {
+                mealDetails(meal)
+                HStack(spacing: 0) {
+                    // A logged meal is in the food log on its day: no Move, no drag.
+                    if PlanMove.canMove(meal) {
+                        MoveGlyphButton(recipeName: meal.recipeName) { moving = meal }
+                            .padding(.leading, -12)
+                    }
+                    Spacer(minLength: 0)
+                    DeleteGlyphButton(accessibilityName: meal.recipeName) {
+                        remove(meal)
+                    }
                     .padding(.trailing, -12)
+                }
+            }
+            .modifier(MealDragSource(meal: meal))
+        } else {
+            HStack(alignment: .top, spacing: 8) {
+                mealDetails(meal)
+
+                Spacer(minLength: 4)
+
+                // A logged meal is in the food log on its day: no Move, no drag.
+                if PlanMove.canMove(meal) {
+                    MoveGlyphButton(recipeName: meal.recipeName) { moving = meal }
+                        .padding(.top, -12)
+                        .padding(.trailing, -12)
+                }
+
+                DeleteGlyphButton(accessibilityName: meal.recipeName) {
+                    remove(meal)
+                }
+                .padding(.trailing, -12)
+                .padding(.top, -12)
+            }
+            .modifier(MealDragSource(meal: meal))
+        }
+    }
+
+    /// The meal's name, its calories, and Log it or Logged.
+    private func mealDetails(_ meal: PlannedMeal) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(meal.recipeName)
+                .font(Theme.body)
+                .foregroundStyle(Theme.textPrimary)
+
+            // scaledNutrition, not the raw snapshot: the snapshot is per
+            // serving, and this row is a whole meal.
+            if let nutrition = meal.scaledNutrition {
+                Text("\(Int(nutrition.calories)) kcal")
+                    .font(Theme.detail)
+                    .foregroundStyle(Theme.textSecondary)
             }
 
-            DeleteGlyphButton(accessibilityName: meal.recipeName) {
-                remove(meal)
+            if meal.isLogged {
+                Label("Logged", systemImage: "checkmark")
+                    .font(Theme.detail)
+                    .foregroundStyle(Theme.textSecondary)
+            } else if meal.snapshotNutrition != nil {
+                Button("Log it") { log(meal) }
+                    .font(Theme.detail.weight(.semibold))
+                    .foregroundStyle(Theme.accentText)
+                    .buttonStyle(.plain)
             }
-            .padding(.trailing, -12)
-            .padding(.top, -12)
         }
-        .modifier(MealDragSource(meal: meal))
     }
 
     /// The one place a move happens, from the sheet or a drop: `PlanMove`, a

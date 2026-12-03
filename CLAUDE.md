@@ -854,6 +854,10 @@ move sets `dayKey` and `plannedFor` (noon) together and the meal type, and
 nothing else; a slot takes the meal beside what is there; its own slot is a
 no-op; **a logged meal has no Move and does not drag**. VoiceOver hears "Moved
 Turkey chili to Tuesday, dinner." Drag is never the only way.
+On a phone the two glyphs sit beside the name; in the iPad's seven day
+columns they get their own line under the meal (Move left, remove right),
+because beside the name they left a seventh of the page a few letters a line
+("Pean / ut / But- / ter").
 
 **Add all to the list**: a collection is a tag. With a chip chosen, the
 recipes shown (chip and search, `AddAllToList.shown`, which the list itself

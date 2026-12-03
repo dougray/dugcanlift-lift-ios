@@ -915,6 +915,20 @@ enum LiftSchemaV12: VersionedSchema {
     }
 }
 
+// MARK: - V13 — tape measurements
+
+/// V13 adds `TapeMeasurement` (LIFT superproject spec
+/// `2026-12-02-train-from-alpha-progression-design.md`, item 25). No existing
+/// model changes shape -- `BodyMeasurement` is untouched -- so nothing is
+/// frozen and the stage is lightweight, as V10's and V12's were.
+enum LiftSchemaV13: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(13, 0, 0) }
+
+    static var models: [any PersistentModel.Type] {
+        LiftSchemaV12.models + [TapeMeasurement.self]
+    }
+}
+
 // MARK: - Plan
 
 enum LiftMigrationPlan: SchemaMigrationPlan {
@@ -923,12 +937,12 @@ enum LiftMigrationPlan: SchemaMigrationPlan {
         [LiftSchemaV1.self, LiftSchemaV2.self, LiftSchemaV3.self, LiftSchemaV4.self,
          LiftSchemaV5.self, LiftSchemaV6.self, LiftSchemaV7.self,
          LiftSchemaV8.self, LiftSchemaV9.self, LiftSchemaV10.self, LiftSchemaV11.self,
-         LiftSchemaV12.self]
+         LiftSchemaV12.self, LiftSchemaV13.self]
     }
 
     static var stages: [MigrationStage] {
         [v1ToV2, v2ToV3, v3ToV4, v4ToV5, v5ToV6, v6ToV7, v7ToV8, v8ToV9, v9ToV10, v10ToV11,
-         v11ToV12]
+         v11ToV12, v12ToV13]
     }
 
     /// Four new model types and no change to any existing one, so SwiftData can
@@ -1051,5 +1065,13 @@ enum LiftMigrationPlan: SchemaMigrationPlan {
     static let v11ToV12 = MigrationStage.lightweight(
         fromVersion: LiftSchemaV11.self,
         toVersion: LiftSchemaV12.self
+    )
+
+    /// One new model type (TapeMeasurement) and no change to any existing one
+    /// -- lightweight per this file's own rule above. Every existing row is
+    /// untouched and the new table starts empty.
+    static let v12ToV13 = MigrationStage.lightweight(
+        fromVersion: LiftSchemaV12.self,
+        toVersion: LiftSchemaV13.self
     )
 }

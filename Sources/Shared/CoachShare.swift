@@ -59,6 +59,8 @@ enum CoachShare {
         var days: [WorkoutDay]
         var food: [FoodEntry]
         var measurements: [BodyMeasurement]
+        /// Tape measurements, sent as each day's `tm` in inches.
+        var tape: [TapeMeasurement] = []
         /// Steps per day, keyed "yyyy-MM-dd". Read from HealthKit at send
         /// time rather than stored, so it includes whatever a watch logged.
         var steps: [String: Int] = [:]
@@ -213,6 +215,18 @@ enum CoachShare {
             days[measurement.dayKey] = entry
         }
 
+        // `tm`: tape measurements, wire code to inches, rounded to 0.01 by the
+        // kit's rule (SHARE-FORMAT "Tape measurements"). A day with nothing
+        // else on it is still a day; a day with no readings has no key.
+        let tapeByDay = Dictionary(grouping: snapshot.tape.filter { offsets[$0.dayKey] != nil },
+                                   by: \.dayKey)
+        for (key, rows) in tapeByDay {
+            guard let wire = tapeDay(rows) else { continue }
+            var entry = day(key)
+            entry["tm"] = wire
+            days[key] = entry
+        }
+
         let dayArray = days
             .compactMap { key, value -> [String: Any]? in
                 guard let offset = offsets[key], !value.isEmpty else { return nil }
@@ -253,6 +267,19 @@ enum CoachShare {
         if lastRoute, let route = outdoorLastRoute(snapshot.outdoor) { payload["lr"] = route }
 
         return payload
+    }
+
+    /// A day's `tm`: each known site's newest reading on that day, in inches,
+    /// or nil when none is a finite length above 0.
+    static func tapeDay(_ rows: [TapeMeasurement]) -> [String: Double]? {
+        var wire: [String: Double] = [:]
+        for row in rows.sorted(by: { $0.recordedAt < $1.recordedAt }) {
+            guard let site = row.tapeSite, row.centimeters.isFinite, row.centimeters > 0 else { continue }
+            let inches = TapeSite.inches(centimeters: row.centimeters)
+            guard inches > 0 else { continue }
+            wire[site.wireCode] = inches
+        }
+        return wire.isEmpty ? nil : wire
     }
 
     /// A day's `fx`, or nil when none of its foods recorded saturated fat,

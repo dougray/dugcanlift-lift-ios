@@ -45,6 +45,7 @@ enum BackupStore {
         let days = try context.fetch(FetchDescriptor<WorkoutDay>())
         let food = try context.fetch(FetchDescriptor<FoodEntry>())
         let measurements = try context.fetch(FetchDescriptor<BodyMeasurement>())
+        let tapeRows = try context.fetch(FetchDescriptor<TapeMeasurement>())
 
         var data: [String: Any] = [:]
         var iosFood: [String: Any] = [:]
@@ -153,6 +154,11 @@ enum BackupStore {
                         payload["weightLb"] = (set.weightKg * lbPerKg * 10).rounded() / 10
                     }
                     set.rpe.map { payload["rpe"] = $0 }
+                    // A warm-up in the common shape, every LIFT build's
+                    // spelling: `true`, and omitted when false -- never
+                    // `false`, never `null`. Still written under ext.ios too,
+                    // where a build from before the common field reads it.
+                    if set.isWarmup { payload["isWarmup"] = true }
                     // `side` is "left" or "right" and is omitted entirely when
                     // both — a named field in the common shape, not a bitfield
                     // and not an ios extra, because all three platforms read
@@ -207,6 +213,12 @@ enum BackupStore {
             iosMeasurements.append(record)
         }
         data["weights"] = weights
+
+        // ---- tape ----
+        // Day -> backup site name -> inches, rounded to 0.01 by the kit's rule
+        // (BACKUP-FORMAT `tape`). This app stores centimeters; the file is
+        // inches always. Omitted when there are none.
+        if let tape = tapeSection(tapeRows) { data["tape"] = tape }
 
         // ---- coach, goal and settings ----
         // All AppStorage rather than SwiftData: single-valued, tiny, and needed
@@ -557,7 +569,7 @@ enum BackupStore {
                         weightKg: (double(rawSet["weightLb"]) ?? 0) / lbPerKg,
                         reps: rawSet["reps"] as? Int ?? 0,
                         rpe: double(rawSet["rpe"]),
-                        isWarmup: setExtras["isWarmup"] as? Bool ?? false,
+                        isWarmup: warmup(common: rawSet, extras: setExtras),
                         side: SetSide.fromBackup(rawSet["side"])
                     )
                     set.id = uuid(rawSet["id"]) ?? UUID()
@@ -612,6 +624,8 @@ enum BackupStore {
                 added += 1
             }
         }
+
+        added += restoreTape(payload["tape"], context: context)
 
         // Recipes, then the plan, so a meal whose recipe arrives in this same
         // file can find it.
@@ -775,7 +789,7 @@ enum BackupStore {
     /// sections".
     static let storedSections: Set<String> = [
         "food", "workouts", "weights", "coach", "goal", "settings", "recipes", "plan", "outdoor",
-        "rememberedBarcodes", "shoppingItems", "shoppingNotes"
+        "rememberedBarcodes", "shoppingItems", "shoppingNotes", "tape"
     ]
 
     /// Sections whose held foreign copy is dropped rather than carried: `build`
@@ -794,7 +808,10 @@ enum BackupStore {
     /// `shoppingItems` and `shoppingNotes` for the same reason: a build before
     /// V12 held a file's copy as foreign data, and it must never be written
     /// out in place of the list this phone now keeps.
-    static let droppedHeldSections: Set<String> = ["rememberedBarcodes", "shoppingItems", "shoppingNotes"]
+    ///
+    /// `tape` too: a build before V13 held a file's copy as foreign data, and
+    /// `build` now writes the section from the store.
+    static let droppedHeldSections: Set<String> = ["rememberedBarcodes", "shoppingItems", "shoppingNotes", "tape"]
 
     /// The held foreign sections a restore keeps: all but `droppedHeldSections`.
     static func retainedHeldData(_ held: [String: Any]) -> [String: Any] {
@@ -1074,6 +1091,62 @@ enum BackupStore {
 
     private static func number(_ value: Any?) -> Double? {
         finite(value)
+    }
+
+    // MARK: - Tape and warm-ups
+
+    /// `data.tape`: each day's readings, newest per site, in inches. Nil when
+    /// there are none.
+    static func tapeSection(_ rows: [TapeMeasurement]) -> [String: [String: Double]]? {
+        var tape: [String: [String: Double]] = [:]
+        for row in rows.sorted(by: { $0.recordedAt < $1.recordedAt }) {
+            guard let site = row.tapeSite, row.centimeters.isFinite, row.centimeters > 0 else { continue }
+            let inches = TapeSite.inches(centimeters: row.centimeters)
+            guard inches > 0 else { continue }
+            tape[row.dayKey, default: [:]][site.rawValue] = inches
+        }
+        return tape.isEmpty ? nil : tape
+    }
+
+    /// Restores `data.tape` additively by (day, site): a reading already on
+    /// this phone wins. Junk is skipped, never fatal -- a day key that is not
+    /// `YYYY-MM-DD`, a day that is not an object, a site this build does not
+    /// know, a value that is not a finite number above 0. Returns how many
+    /// readings were added.
+    static func restoreTape(_ section: Any?, context: ModelContext) -> Int {
+        guard let days = section as? [String: Any] else { return 0 }
+        let existing = Set(((try? context.fetch(FetchDescriptor<TapeMeasurement>())) ?? [])
+            .map { "\($0.dayKey)|\($0.site)" })
+        var added = 0
+        for (dayKey, raw) in days {
+            guard dayKey.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil,
+                  let date = DayKey.date(from: dayKey),
+                  let sites = raw as? [String: Any] else { continue }
+            for (name, value) in sites {
+                guard let site = TapeSite(rawValue: name), let inches = finite(value), inches > 0,
+                      !existing.contains("\(dayKey)|\(site.rawValue)") else { continue }
+                let row = TapeMeasurement(site: site, centimeters: TapeSite.centimeters(inches: inches),
+                                          recordedAt: date.addingTimeInterval(12 * 3600))
+                row.dayKey = dayKey
+                context.insert(row)
+                added += 1
+            }
+        }
+        return added
+    }
+
+    /// A set's warm-up flag: the common `isWarmup`, which only `true` sets,
+    /// and the ext.ios copy when the common field is missing (a file from
+    /// before every build wrote it). Anything but `true` is a working set.
+    static func warmup(common: [String: Any], extras: [String: Any]) -> Bool {
+        if let value = common["isWarmup"] { return isTrue(value) }
+        return extras["isWarmup"].map(isTrue) ?? false
+    }
+
+    /// JSON `true` and nothing else: `1` is not a warm-up flag.
+    private static func isTrue(_ value: Any) -> Bool {
+        guard let number = value as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID() else { return false }
+        return number.boolValue
     }
 
     // MARK: - Small conversions

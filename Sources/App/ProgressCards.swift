@@ -183,6 +183,7 @@ struct BodyWeightCard: View {
     @Query(sort: \BodyMeasurement.recordedAt) private var measurements: [BodyMeasurement]
     @State private var logging = false
     @State private var showingPhotos = false
+    @State private var showingTape = false
 
     private var unit: WeightUnit { WeightUnit(rawValue: unitRaw) ?? .pounds }
 
@@ -212,12 +213,14 @@ struct BodyWeightCard: View {
                 HStack(spacing: 20) {
                     Button("Log weight") { logging = true }
                     Button("Photos") { showingPhotos = true }
+                    Button("Tape") { showingTape = true }
                 }
                 .scaledFont(size: 13, weight: .semibold)
                 .foregroundStyle(Theme.accentText)
             }
         }
         .sheet(isPresented: $showingPhotos) { ProgressPhotosView() }
+        .sheet(isPresented: $showingTape) { TapeMeasurementsView() }
         .sheet(isPresented: $logging) {
             BodyWeightEntrySheet(unit: unit, goalKg: $goalKg) { kg in log(kg) }
         }

@@ -535,7 +535,7 @@ final class SchemaMigrationTests: XCTestCase {
     func testCurrentSchemaIsTheNewestVersion() {
         XCTAssertEqual(
             LiftStore.schema.entities.count,
-            LiftSchemaV12.models.count,
+            LiftSchemaV13.models.count,
             "LiftStore.schema must track the newest VersionedSchema"
         )
     }

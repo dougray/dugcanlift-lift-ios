@@ -104,7 +104,7 @@ final class ShoppingSchemaTests: XCTestCase {
     func testNoTwoEntitiesShareAName() {
         let names = LiftStore.schema.entities.map(\.name)
         XCTAssertEqual(names.count, Set(names).count, "\(names.sorted())")
-        XCTAssertEqual(names.count, LiftSchemaV12.models.count)
+        XCTAssertEqual(names.count, LiftSchemaV13.models.count)
         XCTAssertTrue(names.contains("AddedShoppingItem"))
         XCTAssertTrue(names.contains("ShoppingNote"))
     }

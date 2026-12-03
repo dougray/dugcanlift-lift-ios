@@ -169,6 +169,28 @@ final class WatchPlanBuilderTests: XCTestCase {
     }
 
     @MainActor
+    func testShowEffortAsRIRRidesOnThePlanAndTheRPEDoesNot() throws {
+        // Spec item 27: the watch follows the phone. Only the words change,
+        // so every prescribed rpe is still RPE, and a lifter who leaves the
+        // setting off gets a plan without the key (and an unchanged hash).
+        let context = makeContext()
+        let routine = insertRoutine(
+            named: "Upper A", in: context,
+            sets: [RoutinePrescribedSet(orderIndex: 0, targetWeightKg: 100, targetReps: 5, targetRPE: 8)]
+        )
+        WatchPlanPin.save(routineID: routine.id, to: defaults)
+
+        let off = try XCTUnwrap(WatchPlanBuilder.todaysPlan(in: context, defaults: defaults)).plan
+        XCTAssertNil(off.effort)
+        EffortSetting.set(.rir, in: defaults)
+        let on = try XCTUnwrap(WatchPlanBuilder.todaysPlan(in: context, defaults: defaults)).plan
+        XCTAssertEqual(on.effort, "rir")
+        XCTAssertEqual(on.exercises.first?.sets.first?.rpe, 8)
+        XCTAssertNotEqual(WatchPlanRevisions.contentHash(of: on), WatchPlanRevisions.contentHash(of: off),
+                          "Turning it on re-pushes the plan, so the watch's words change")
+    }
+
+    @MainActor
     func testRestSecondsRideOnEverySetAndAreOmittedWhenThereIsNone() throws {
         let context = makeContext()
         let routine = insertRoutine(named: "Upper A", in: context)

@@ -68,7 +68,8 @@ final class SchemaConformanceTests: XCTestCase {
                                                  performedOn: "2026-09-13"),
                     eachSide: true,
                     group: 1
-                )]
+                )],
+                effort: "rir"
             ),
             session: FinishedSession(
                 name: "Push",

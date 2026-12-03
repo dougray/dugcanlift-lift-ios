@@ -45,6 +45,15 @@ final class WorkoutSessionModel: ObservableObject {
     @Published private(set) var isPhoneReachable = false
     @Published private(set) var recentFoodsSnapshot: RecentFoodsSnapshot?
 
+    /// Effort reads as RIR (reps in reserve, 10 - RPE): the phone's "Show
+    /// effort as RIR", as the newest plan it pushed carried it (`effort`).
+    /// Kept on the watch so a free-entry set reads the same way; only the
+    /// words change, and every set logged still carries RPE.
+    @Published private(set) var showsRIR: Bool = UserDefaults.standard.bool(forKey: WorkoutSessionModel.effortKey) {
+        didSet { UserDefaults.standard.set(showsRIR, forKey: WorkoutSessionModel.effortKey) }
+    }
+    static let effortKey = "showsEffortAsRIR"
+
     /// Today's plan, as the phone last pushed it. `nil` is not a failure —
     /// it is the free-entry flow this app has always had, unchanged.
     @Published private(set) var plan: WorkoutPlan?
@@ -614,6 +623,7 @@ final class WorkoutSessionModel: ObservableObject {
         planID = envelope.workoutID
         planRevision = envelope.revision
         plan = pushed
+        if showsRIR != pushed.showsRIR { showsRIR = pushed.showsRIR }
     }
 
     private func receive(_ envelope: SyncEnvelope) {

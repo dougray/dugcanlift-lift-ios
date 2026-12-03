@@ -31,14 +31,26 @@ public struct WorkoutPlan: Codable, Equatable, Sendable {
     /// PLAN-FORMAT.md uses. Absent when the plan is not tied to a date.
     public var scheduledFor: String?
     public var exercises: [PlanExercise]
+    /// **How the lifter reads effort**: `"rir"` while the phone's "Show
+    /// effort as RIR" is on, and **omitted** otherwise, so a plan from a
+    /// lifter who never turns it on is byte for byte what the build before
+    /// this wrote and its revision does not move (LIFT superproject spec
+    /// `2026-12-02-train-from-alpha-progression-design.md`, item 27). Only
+    /// the words change: every set the watch logs still carries RPE.
+    /// A value this build does not know reads as RPE.
+    public var effort: String?
 
     public init(name: String, source: Source, scheduledFor: String? = nil,
-                exercises: [PlanExercise]) {
+                exercises: [PlanExercise], effort: String? = nil) {
         self.name = name
         self.source = source
         self.scheduledFor = scheduledFor
         self.exercises = exercises
+        self.effort = effort
     }
+
+    /// Whether effort reads as RIR (reps in reserve, 10 - RPE).
+    public var showsRIR: Bool { effort == "rir" }
 
     /// Sets to actually perform, which is not the same as prescribed rows:
     /// an each-side exercise's "3 x 8" is six sets, three a side.

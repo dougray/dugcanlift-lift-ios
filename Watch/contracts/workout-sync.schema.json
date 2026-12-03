@@ -184,6 +184,10 @@
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
           "description": "The local calendar day this plan is for, as yyyy-MM-dd with no time component -- the same shape PLAN-FORMAT.md uses, and read in the device's own timezone. Absent when the plan is not tied to a date."
         },
+        "effort": {
+          "type": "string",
+          "description": "How the lifter reads effort: \"rir\" (reps in reserve, 10 - RPE) while the phone's Show effort as RIR is on, omitted otherwise. Only the words change: every prescribed and logged rpe stays RPE. A receiver that does not know the value reads RPE."
+        },
         "exercises": {
           "type": "array",
           "items": { "$ref": "#/$defs/planExercise" }

@@ -77,10 +77,12 @@ extension PrescribedSet {
     ///
     /// `kind` is passed in, like `side`, because whether a set is a drop set
     /// depends on where it stands in its exercise (`PlanExercise.kind(ofSet:)`).
+    ///
+    /// `rir` reads effort as reps in reserve: "185 x 5 RIR 2".
     public func summary(unit: WeightUnit, side: PlanSide? = nil,
-                        kind: PlanSetKind? = nil) -> String {
+                        kind: PlanSetKind? = nil, rir: Bool = false) -> String {
         var text = headline(unit: unit)
-        if let rpe { text += " @\(PlanFormat.rpe(rpe))" }
+        if let rpe { text += " " + PlanFormat.effortInline(rpe, rir: rir) }
         let marks = [side?.shortLabel, kind?.label].compactMap { $0 }
         if !marks.isEmpty { text += " · " + marks.joined(separator: " ") }
         return text
@@ -91,7 +93,7 @@ extension LastPerformed {
     /// "185x5 @8" — the reference line under the prescription. `nil` when the
     /// record holds no numbers worth showing, so the caller shows nothing at
     /// all rather than a dash pretending to be history.
-    public func summary(unit: WeightUnit) -> String? {
+    public func summary(unit: WeightUnit, rir: Bool = false) -> String? {
         var text = ""
         if let weightKg, let reps {
             text = "\(PlanFormat.weight(weightKg, unit: unit))x\(reps)"
@@ -102,7 +104,7 @@ extension LastPerformed {
         } else {
             return nil
         }
-        if let rpe { text += " @\(PlanFormat.rpe(rpe))" }
+        if let rpe { text += " " + PlanFormat.effortInline(rpe, rir: rir) }
         return text
     }
 }
@@ -119,5 +121,44 @@ public enum PlanFormat {
 
     public static func rpe(_ value: Double) -> String {
         value == value.rounded() ? String(Int(value)) : String(format: "%.1f", value)
+    }
+
+    // MARK: - Effort as RIR (LIFT superproject spec
+    // `2026-12-02-train-from-alpha-progression-design.md`, rule 4 and item 27)
+    //
+    // A port of LiftCore's `Effort`, which this package does not link: RIR is
+    // 10 - RPE to two decimals, trailing zeros dropped, and an RPE outside
+    // 0...10 keeps its RPE words. Only the words change; a set keeps RPE.
+
+    /// "8" as RPE, "2" as RIR.
+    public static func effortText(_ rpe: Double, rir: Bool) -> String {
+        hundredths(asRIR(rpe, rir) ? 10 - rpe : rpe)
+    }
+
+    /// "@8", or "RIR 2" (an "@2" would read as RPE).
+    public static func effortInline(_ rpe: Double, rir: Bool) -> String {
+        asRIR(rpe, rir) ? "RIR \(effortText(rpe, rir: rir))" : "@\(effortText(rpe, rir: rir))"
+    }
+
+    /// "RPE 8" or "RIR 2".
+    public static func effortLabeled(_ rpe: Double, rir: Bool) -> String {
+        "\(effortLabel(rpe, rir: rir)) \(effortText(rpe, rir: rir))"
+    }
+
+    /// The word for a stepper: "RPE" or "RIR".
+    public static func effortLabel(_ rpe: Double? = nil, rir: Bool) -> String {
+        rir && (rpe.map { (0...10).contains($0) } ?? true) ? "RIR" : "RPE"
+    }
+
+    private static func asRIR(_ rpe: Double, _ rir: Bool) -> Bool { rir && (0...10).contains(rpe) }
+
+    /// Two decimals, half away from zero, trailing zeros dropped: 2.7, never
+    /// 2.7000000000000002.
+    static func hundredths(_ value: Double) -> String {
+        let rounded = (value * 100).rounded() / 100
+        if rounded == rounded.rounded() { return String(Int(rounded)) }
+        var text = String(format: "%.2f", rounded)
+        while text.hasSuffix("0") { text.removeLast() }
+        return text
     }
 }

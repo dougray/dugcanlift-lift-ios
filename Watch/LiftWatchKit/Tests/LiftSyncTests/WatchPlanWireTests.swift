@@ -500,4 +500,26 @@ final class WatchPlanWireTests: XCTestCase {
         XCTAssertEqual(exercise.plannedSets.map(\.kind), [nil, nil, .drop, .drop, .drop])
         XCTAssertEqual(exercise.plannedSets.map(\.row), [0, 0, 1, 1, 2])
     }
+
+    // MARK: - Effort as RIR (spec item 27)
+
+    func testRIRTravelsAsEffortAndOnlyWhileOn() throws {
+        var plan = fullPlan
+        XCTAssertNil(try json(planEnvelope(plan))["plan"].flatMap { ($0 as? [String: Any])?["effort"] },
+                     "Off is omitted, so the plan's bytes and revision do not move")
+        plan.effort = "rir"
+        let wire = try XCTUnwrap(try json(planEnvelope(plan))["plan"] as? [String: Any])
+        XCTAssertEqual(wire["effort"] as? String, "rir")
+        XCTAssertEqual((wire["exercises"] as? [[String: Any]])?.first.flatMap { ($0["sets"] as? [[String: Any]])?.first?["rpe"] as? Double }, 8,
+                       "Only the words change: the prescription is still RPE")
+    }
+
+    func testEffortDecodesAndAnUnknownValueReadsAsRPE() throws {
+        let data = Data(#"{"name":"A","source":"ROUTINE","exercises":[],"effort":"rir"}"#.utf8)
+        XCTAssertTrue(try JSONDecoder().decode(WorkoutPlan.self, from: data).showsRIR)
+        let other = Data(#"{"name":"A","source":"ROUTINE","exercises":[],"effort":"borg"}"#.utf8)
+        XCTAssertFalse(try JSONDecoder().decode(WorkoutPlan.self, from: other).showsRIR)
+        let before = Data(#"{"name":"A","source":"ROUTINE","exercises":[]}"#.utf8)
+        XCTAssertFalse(try JSONDecoder().decode(WorkoutPlan.self, from: before).showsRIR)
+    }
 }

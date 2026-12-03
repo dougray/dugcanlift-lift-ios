@@ -34,7 +34,8 @@ struct ExerciseListView: View {
                         LogSetView(exerciseID: exercise.id)
                     } label: {
                         ExerciseRow(exercise: exercise, unit: session.unit,
-                                    groupLabel: session.groupLabel(for: exercise.id)?.text)
+                                    groupLabel: session.groupLabel(for: exercise.id)?.text,
+                                    rir: session.showsRIR)
                     }
                 }
             }
@@ -50,6 +51,8 @@ struct ExerciseRow: View {
     /// "Superset A · A1" when the plan grouped this exercise, so the list
     /// shows the rounds the Now page trains.
     var groupLabel: String? = nil
+    /// Effort as RIR, following the phone (`WorkoutSessionModel.showsRIR`).
+    var rir = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -63,7 +66,7 @@ struct ExerciseRow: View {
                 .font(.headline)
                 .lineLimit(1)
             if let last = exercise.sets.last {
-                Text(last.display(unit: unit))
+                Text(last.display(unit: unit, rir: rir))
                     .font(.caption2)
                     .foregroundStyle(DclTheme.muted)
             } else {

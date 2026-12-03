@@ -28,7 +28,11 @@ let package = Package(
         .testTarget(name: "LiftSyncTests", dependencies: ["LiftSync"]),
         // `heart-rate-per-set.json` was worked by hand and is shared with
         // dugcanlift-lift-watch's Kotlin port: never regenerate it.
+        // `effort-cases.json` and its `.sha256` are dugcanlift-kit's bytes,
+        // copied together; never regenerate or edit them here.
         .testTarget(name: "LiftKitTests", dependencies: ["LiftKit", "LiftSync"],
-                    resources: [.copy("Fixtures/heart-rate-per-set.json")])
+                    resources: [.copy("Fixtures/heart-rate-per-set.json"),
+                                .copy("Fixtures/effort-cases.json"),
+                                .copy("Fixtures/effort-cases.sha256")])
     ]
 )

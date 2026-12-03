@@ -75,7 +75,11 @@ final class MapTargetsTests: XCTestCase {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
         let yml = try String(contentsOf: root.appendingPathComponent("project.yml"), encoding: .utf8)
-        XCTAssertTrue(yml.contains("exactVersion: 1.20.0"))
+        // A release at or after 1.20.0, or the Train tools commit (which
+        // descends from 1.21.0) while 1.22.0 is untagged.
+        let pinned = yml.range(of: #"exactVersion: 1\.(2\d|[3-9]\d)\.\d+"#, options: .regularExpression) != nil
+            || yml.contains("revision: 4764a10927fb7cd8901c104efabc3e0263f33e9b")
+        XCTAssertTrue(pinned)
     }
 
     /// The share extension and the widget compile no file that imports the map.

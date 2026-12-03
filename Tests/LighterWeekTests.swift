@@ -146,7 +146,8 @@ final class LighterWeekTests: XCTestCase {
         XCTAssertEqual(lifts[0].sessions.map(\.dayKey), ["2026-12-04", "2026-12-01"])
         XCTAssertEqual(lifts[0].sessions[0].bestE1RM, 205 * (1 + 5.0 / 30), accuracy: 1e-9,
                        "A warm-up and a one-sided set are not the day's best")
-        XCTAssertEqual(lifts[0].sessions[1].bestE1RM, 210 * (1 + 3.0 / 30), accuracy: 1e-9)
+        XCTAssertEqual(lifts[0].sessions[1].bestE1RM, 200 * (1 + 5.0 / 30), accuracy: 1e-9,
+                       "The best estimate, not the heaviest weight: 200 x 5 beats 210 x 3")
     }
 
     func testACoachsRoutineAndALighterWeekAreLeftOut() throws {

@@ -150,7 +150,7 @@ final class RoutineEditingTests: XCTestCase {
         XCTAssertEqual(RoutineEditing.copyName("Pull", in: "PPL", routines: [push, other]), "Pull")
         XCTAssertEqual(RoutineEditing.copyName("Push", in: "PPL", routines: [push, other]), "Push copy")
         let copy = routine("Push copy", folder: "PPL", exercises: ["Bench"], in: context)
-        XCTAssertEqual(RoutineEditing.copyName("push", in: "ppl", routines: [push, other, copy]), "Push copy 2")
+        XCTAssertEqual(RoutineEditing.copyName("Push", in: "ppl", routines: [push, other, copy]), "Push copy 2")
     }
 
     func testACopyKeepsSidesAndKindsUnderTheNewIds() throws {

@@ -56,6 +56,7 @@ struct LiftWatchApp: App {
                 .environmentObject(outdoorRecorder)
                 .environmentObject(outdoorLibrary)
                 .environmentObject(heartRate)
+                .environmentObject(session.shoppingList)
                 // Applied once at the root rather than per screen: every view
                 // below inherits the palette, so a new screen is themed by
                 // default instead of by remembering to be.

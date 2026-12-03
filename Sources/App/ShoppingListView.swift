@@ -22,6 +22,8 @@ struct ShoppingListView: View {
     @Query private var addedItems: [AddedShoppingItem]
     @Query private var notes: [ShoppingNote]
     @Environment(\.pageWidth) private var pageWidth
+    /// "Group by aisle": on by default, kept per device, not in a backup.
+    @AppStorage(ShoppingWords.groupByAisleKey) private var groupByAisle = true
 
     @State private var newItem = ""
     @FocusState private var addFieldFocused: Bool
@@ -64,14 +66,28 @@ struct ShoppingListView: View {
                         .font(Theme.detail)
                         .foregroundStyle(Theme.textSecondary)
                 } else {
-                    shareAndPrint(ShoppingRows.text(rows))
+                    shareAndPrint(ShoppingRows.text(rows, grouped: groupByAisle))
                         .frame(maxWidth: AdaptiveLayout.readableWidth, alignment: .leading)
 
-                    AdaptiveGrid(columns: AdaptiveLayout.columns(
-                        for: AdaptiveLayout.contentWidth(forPage: pageWidth), maxColumns: 3), spacing: 10) {
-                        ForEach(rows) { row in
-                            card(row)
+                    Toggle(ShoppingWords.groupByAisle, isOn: $groupByAisle)
+                        .font(Theme.body)
+                        .foregroundStyle(Theme.textPrimary)
+                        .tint(Theme.accent)
+                        .frame(maxWidth: AdaptiveLayout.readableWidth, alignment: .leading)
+
+                    if groupByAisle {
+                        // A heading per aisle that has a line, then that
+                        // aisle's lines in the list's own order.
+                        ForEach(ShoppingRows.grouped(rows), id: \.aisle) { group in
+                            Text(group.aisle.title)
+                                .font(Theme.cardTitle)
+                                .foregroundStyle(Theme.accentText)
+                                .accessibilityAddTraits(.isHeader)
+                                .padding(.top, 6)
+                            grid(group.rows)
                         }
+                    } else {
+                        grid(rows)
                     }
 
                     if anyTicked {
@@ -124,6 +140,15 @@ struct ShoppingListView: View {
                     }
                 }
                 Button("Cancel", role: .cancel) {}
+            }
+        }
+    }
+
+    private func grid(_ rows: [ShoppingRow]) -> some View {
+        AdaptiveGrid(columns: AdaptiveLayout.columns(
+            for: AdaptiveLayout.contentWidth(forPage: pageWidth), maxColumns: 3), spacing: 10) {
+            ForEach(rows) { row in
+                card(row)
             }
         }
     }
@@ -218,6 +243,8 @@ struct ShoppingListView: View {
         let line = HStack(alignment: .top, spacing: 0) {
             Button {
                 ShoppingListEdits.toggle(row.tickKey, in: context)
+                // So a later tick from the watch, made before this one, loses.
+                ShoppingTickTimes(defaults: .standard).record([row.tickKey], at: .now)
             } label: {
                 HStack(alignment: .top, spacing: 12) {
                     // textSecondary, not hairline: an empty box needs 3:1 to be
@@ -324,7 +351,9 @@ struct ShoppingListView: View {
     }
 
     private func clearTicks() {
+        let keys = ShoppingListEdits.rows(in: context).map(\.tickKey)
         ShoppingListEdits.clearTicks(in: context)
+        ShoppingTickTimes(defaults: .standard).record(keys, at: .now)
     }
 
     // MARK: Scan

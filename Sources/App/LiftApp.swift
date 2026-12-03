@@ -95,6 +95,7 @@ struct LiftApp: App {
                 .onChange(of: scenePhase, initial: true) { _, phase in
                     guard phase == .active else { return }
                     RestTimer.shared.restore()
+                    WatchSyncReceiver.shared?.pushShoppingList()
                     // Reads the recipe files without emptying them: one goes
                     // only when its review finishes, so iOS ending LIFT
                     // mid-review loses nothing.

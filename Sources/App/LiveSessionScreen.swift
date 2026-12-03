@@ -60,9 +60,11 @@ private struct KeepsScreenOnDuringLiveSession: ViewModifier {
             }
     }
 
+    /// Through `ScreenHold`, which also hears Cook mode: the screen stays on
+    /// while either wants it.
     private func apply() {
-        UIApplication.shared.isIdleTimerDisabled = LiveSessionScreen.holdsScreenOn(
-            liveSince: starts, enabled: enabled, now: .now)
+        ScreenHold.shared.set(.liveSession, holding: LiveSessionScreen.holdsScreenOn(
+            liveSince: starts, enabled: enabled, now: .now))
     }
 }
 

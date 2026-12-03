@@ -53,6 +53,8 @@ final class WatchSyncReceiver: NSObject, WCSessionDelegate {
         self.sender = sender
         super.init()
         heartRates.absorbLegacyPair(from: defaults)
+        // The app's receiver only: a test's sends what it is asked to.
+        if sender == nil { observeShoppingList() }
         if WCSession.isSupported() {
             WCSession.default.delegate = self
             WCSession.default.activate()
@@ -78,6 +80,7 @@ final class WatchSyncReceiver: NSObject, WCSessionDelegate {
             // covers the case where the watch app woke first and its
             // request arrived before there was anyone to hear it.
             pushTodaysPlan()
+            pushShoppingList(force: true)
         }
     }
 
@@ -114,7 +117,9 @@ final class WatchSyncReceiver: NSObject, WCSessionDelegate {
         case .planRequest:
             // The watch asks on becoming active, which is exactly when it
             // needs an answer, so this pushes immediately rather than
-            // waiting for some later trigger.
+            // waiting for some later trigger. The shopping list goes too: an
+            // opening watch app is the moment its list should be current.
+            pushShoppingList(force: true)
             return pushTodaysPlan()
         case .sessionFinished:
             return handleSessionFinished(envelope)
@@ -123,9 +128,61 @@ final class WatchSyncReceiver: NSObject, WCSessionDelegate {
             // own push back, which nothing does; ignore rather than act on
             // a plan this device is the author of.
             return false
+        case .shoppingTick:
+            return handleShoppingTick(envelope)
+        case .shoppingListPushed:
+            // Phone -> watch only, like `.planPushed`.
+            return false
         case .workoutEdited, .workoutSyncAck, .outdoorActivityFinished:
             return false // no phone-side handler yet for these
         }
+    }
+
+    // MARK: - The shopping list
+
+    /// Pushes the list whenever the store saves a change to it -- a meal
+    /// planned or moved, a line added, removed or noted, a tick, Clear ticks
+    /// -- and when the day turns, because yesterday's meals leave the list at
+    /// midnight. A save that leaves the list as it was sends nothing.
+    private func observeShoppingList() {
+        let center = NotificationCenter.default
+        center.addObserver(forName: ModelContext.didSave, object: context, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { _ = self?.pushShoppingList() }
+        }
+        center.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { _ = self?.pushShoppingList() }
+        }
+    }
+
+    /// Sends the list as the phone's Shopping screen shows it, grouped by
+    /// aisle (`ShoppingWatchSync`). Unless `force`, only when it differs from
+    /// the last list sent. Called on activation, when the app comes to the
+    /// front, when the watch app opens (`PLAN_REQUEST`), after a tick from
+    /// the watch, and on every save and day change (`observeShoppingList`).
+    @MainActor
+    @discardableResult
+    func pushShoppingList(force: Bool = false, today: String = DayKey.today, now: Date = .now) -> Bool {
+        if sender == nil {
+            guard WCSession.isSupported(), WCSession.default.activationState == .activated,
+                  WCSession.default.isWatchAppInstalled else { return false }
+        }
+        let snapshot = ShoppingWatchSync.snapshot(in: context, today: today, now: now)
+        let changed = ShoppingWatchSync.needsPush(snapshot, defaults: defaults)
+        guard force || changed else { return false }
+        send(SyncEnvelope(event: .shoppingListPushed, workoutID: UUID(), revision: 1,
+                          updatedAt: now, origin: .ios, shoppingList: snapshot))
+        return true
+    }
+
+    /// A line ticked or unticked on the watch: applied as the person's own
+    /// tick when it is newer than this phone's last change to it, then the
+    /// list goes back either way, so a refused tick is corrected on the watch.
+    @MainActor
+    private func handleShoppingTick(_ envelope: SyncEnvelope) -> Bool {
+        guard let tick = envelope.shoppingTick else { return false }
+        let applied = ShoppingWatchSync.apply(tick, in: context, times: ShoppingTickTimes(defaults: defaults))
+        pushShoppingList(force: true)
+        return applied
     }
 
     // MARK: - Plans

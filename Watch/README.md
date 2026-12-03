@@ -30,8 +30,9 @@ follows it back through the subtree merge).
   `dugcanlift-lift-watch`, so their paths (`apple/...`, `LiftWatch.xcodeproj`)
   are that repo's: `apple/LiftKit` is `Watch/LiftWatchKit` here, and the
   build is `make watch`.
-- `contracts/` — `workout-sync.schema.json` and
-  `recent-foods-snapshot.schema.json`, the wire contract between the two apps.
+- `contracts/` — `workout-sync.schema.json`,
+  `recent-foods-snapshot.schema.json` and `shopping-list.schema.json`, the wire
+  contract between the two apps.
   `LiftSyncTests/SchemaConformanceTests` reads them from here and checks the
   Swift types against them in both directions. Wear OS has no phone transport
   and never used them; if it ever gets one, copy them and pin the copy.

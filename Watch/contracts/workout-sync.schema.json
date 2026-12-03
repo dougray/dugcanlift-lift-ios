@@ -13,7 +13,9 @@
         "OUTDOOR_ACTIVITY_FINISHED",
         "FOOD_LOGGED",
         "PLAN_PUSHED",
-        "PLAN_REQUEST"
+        "PLAN_REQUEST",
+        "SHOPPING_LIST_PUSHED",
+        "SHOPPING_TICK"
       ]
     },
     "workoutId": {
@@ -73,6 +75,14 @@
         }
       },
       "required": ["averageBpm", "maxBpm"]
+    },
+    "shoppingList": {
+      "$ref": "#/$defs/shoppingList",
+      "description": "Present only when event is SHOPPING_LIST_PUSHED (phone -> watch): the shopping list exactly as the phone's Shopping screen shows it, the plan's lines and the ones the person added, grouped by aisle in the kit's order whatever the phone's own 'Group by aisle' switch says. The envelope's `workoutId` is a fresh one-shot id and `revision` is 1; a watch keeps the snapshot with the newer `generatedAt`. Also described on its own by shopping-list.schema.json."
+    },
+    "shoppingTick": {
+      "$ref": "#/$defs/shoppingTick",
+      "description": "Present only when event is SHOPPING_TICK (watch -> phone): the person ticked or unticked a line on the watch. One-shot `workoutId`, `revision` 1. The phone applies it only when `at` is newer than its own last change to that key, as the person's own tick, then pushes the list again; a tick for a key no longer on the list is dropped."
     }
   },
   "additionalProperties": true,
@@ -279,6 +289,109 @@
         "performedOn": {
           "type": "string",
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      }
+    },
+    "shoppingList": {
+      "type": "object",
+      "description": "At most 200 lines in all, and every string at most 80 UTF-8 bytes, cut on a character boundary, so a list always fits one message. Empty aisles are left out; a list with no sections is 'nothing planned and nothing added'.",
+      "required": [
+        "generatedAt",
+        "sections"
+      ],
+      "properties": {
+        "generatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/shoppingSection"
+          }
+        }
+      }
+    },
+    "shoppingSection": {
+      "type": "object",
+      "required": [
+        "aisle",
+        "heading",
+        "lines"
+      ],
+      "properties": {
+        "aisle": {
+          "enum": [
+            "produce",
+            "meat",
+            "dairy",
+            "bakery",
+            "frozen",
+            "canned",
+            "pantry",
+            "spices",
+            "drinks",
+            "other"
+          ]
+        },
+        "heading": {
+          "type": "string",
+          "description": "The aisle's heading as the phone shows it, so the watch carries no table."
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/shoppingLine"
+          }
+        }
+      }
+    },
+    "shoppingLine": {
+      "type": "object",
+      "required": [
+        "key",
+        "name",
+        "amounts",
+        "ticked"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "The line's tick key as the phone stores it: a plan line's key, or `added:<lowercase id>` for a line the person added."
+        },
+        "name": {
+          "type": "string"
+        },
+        "amounts": {
+          "type": "string",
+          "description": "The text the phone's row shows under the name (amounts, then any unparsed text); empty when it shows nothing."
+        },
+        "note": {
+          "type": "string",
+          "description": "The line's note. Omitted, never empty or null, when it has none. The watch shows it and cannot edit it."
+        },
+        "ticked": {
+          "type": "boolean"
+        }
+      }
+    },
+    "shoppingTick": {
+      "type": "object",
+      "required": [
+        "key",
+        "ticked",
+        "at"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "ticked": {
+          "type": "boolean"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
         }
       }
     }

@@ -53,11 +53,10 @@ packages:
   # this line, never something that happens on a `swift package update`.
   LiftKit:
     url: https://github.com/dougray/dugcanlift-kit
-    # Train tools (warm-ups, lighter weeks, records, tape, RIR, starter
-    # splits) build against the unreleased week-tools-kit branch, pinned by
-    # commit until 1.22.0 is tagged; this line becomes `exactVersion: 1.22.0`
-    # before the PR leaves draft.
-    revision: 4764a10927fb7cd8901c104efabc3e0263f33e9b
+    # 1.22.0 is the release that carries Cook's week tools (Fill my week,
+    # Duplicate, Add all) and the Train tools (warm-ups, lighter weeks,
+    # records, tape, RIR, starter splits).
+    exactVersion: 1.22.0
   # The watch app's own domain package, in this repo (Watch/LiftWatchKit).
   # Its package is named LiftWatchKit, not LiftKit, so Xcode does not take it
   # for a local override of dugcanlift-kit above, whose package is also named
@@ -89,6 +88,10 @@ targets:
         product: LiftMap
       - package: LiftKit
         product: LiftMapCore
+      # Photo import's reader: Vision, on the device. The app only -- never
+      # the widgets, the share extension or the watch (MapTargetsTests).
+      - package: LiftKit
+        product: LiftPhotoText
       # The WatchConnectivity wire types, the same definitions the watch app
       # compiles. Only this product: none of the watch's domain comes along.
       - package: LiftWatchKit

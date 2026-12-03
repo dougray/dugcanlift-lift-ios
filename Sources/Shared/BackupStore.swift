@@ -257,6 +257,10 @@ enum BackupStore {
         // -> upper. What the common shape has no field for goes under ext.ios.
         var iosRecipes: [String: Any] = [:]
         var recipeRecords: [[String: Any]] = []
+        // Tags are a side-car beside the recipe (`RecipeTagStore`); in the file
+        // they are `tags` on the recipe, every build's spelling, left out
+        // when there are none.
+        let recipeTags = RecipeTagStore(defaults: defaults).all()
         for recipe in try context.fetch(FetchDescriptor<Recipe>()) {
             let key = recipe.id.uuidString
             var record: [String: Any] = [
@@ -267,6 +271,7 @@ enum BackupStore {
                 "importedAt": Int((recipe.createdAt.timeIntervalSince1970 * 1000).rounded())
             ]
             recipe.totalWeightGrams.map { record["totalWeightGrams"] = $0 }
+            if let tags = recipeTags[recipe.id], !tags.isEmpty { record["tags"] = tags }
             recipe.sourceURL.map { record["sourceUrl"] = $0.absoluteString }
             recipe.sourceAuthor.map { record["sourceAuthor"] = $0 }
             recipe.sourceTranscript.map { record["sourceTranscript"] = $0 }
@@ -635,8 +640,17 @@ enum BackupStore {
             ((try? context.fetch(FetchDescriptor<Recipe>())) ?? []).map { ($0.id, $0) },
             uniquingKeysWith: { first, _ in first })
 
+        // Tags are the one field merged into a recipe this phone already has:
+        // its own first, then the file's not already there ignoring case.
+        // Nothing is ever removed, and a file from before tags changes nothing.
+        let tagStore = RecipeTagStore(defaults: defaults)
         for raw in payload["recipes"] as? [[String: Any]] ?? [] {
-            guard let id = recordID(raw["id"]), recipesByID[id] == nil else { continue }
+            guard let id = recordID(raw["id"]) else { continue }
+            let incomingTags = RecipeTags.lenient(raw["tags"])
+            if !incomingTags.isEmpty {
+                tagStore.set(RecipeTags.union(local: tagStore.tags(for: id), incoming: incomingTags), for: id)
+            }
+            guard recipesByID[id] == nil else { continue }
             let extras = iosRecipes[raw["id"] as? String ?? ""] as? [String: Any] ?? [:]
             let nutrition = raw["nutritionPerServing"] as? [String: Any]
 

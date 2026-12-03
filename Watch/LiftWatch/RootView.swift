@@ -1,4 +1,5 @@
 import LiftKit
+import LiftSync
 import SwiftUI
 
 struct RootView: View {
@@ -112,6 +113,10 @@ struct StartWorkoutView: View {
                 }
             }
             Section {
+                // The phone's list, by aisle, to tick in the store.
+                NavigationLink(ShoppingWatchWords.title) {
+                    ShoppingListView()
+                }
                 NavigationLink("Log Food") {
                     RecentFoodsListView()
                 }

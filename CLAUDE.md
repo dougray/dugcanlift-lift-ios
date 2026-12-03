@@ -798,6 +798,72 @@ own: no schema change, nothing in LiftKit, nothing on the wire.
   for a lift logged a side at a time, a bodyweight lift, or a lift with no
   earlier session.
 
+### Train tools (items 21-29)
+
+LIFT superproject spec `docs/superpowers/specs/2026-12-02-train-from-alpha-progression-design.md`
+and its plan's Phase I. The rules are LiftCore's (`WarmupRamp`, `DeloadRule`,
+`PersonalBests`, `Effort`, `StarterSplitPicker`, `TapeSite`); this app owns
+how its log and its gym are read into them. Each rule's `*-cases.json` and
+`.sha256` in `Tests/Fixtures/` are the kit's bytes: copy both together, never
+regenerate or edit them, and where the spec's examples disagree the fixtures
+win.
+
+- **Warm-ups** (`WarmupSuggestion`): "Warmups for 225 lb: 45 x 10 · 90 x 5 ·
+  135 x 3 · 180 x 2" under the next weight, with Add, when an exercise has a
+  working weight (its heaviest straight working set), no warm-up yet, and
+  "Suggest warmups" is on. Rounded down to the current gym: its plates through
+  `PlateMath` for a bar lift, its dumbbells, otherwise 5 lb / 2.5 kg steps. Not
+  for a lift logged a side at a time. Add puts the sets before the first
+  working set, unticked. Warm-ups stay out of the next weight, the lighter
+  week, records, counts and charts, as they always have. The backup now writes
+  BACKUP-FORMAT's common `isWarmup: true` (omitted when false) and still reads
+  `ext.ios`.
+- **Lighter week** (`LighterWeek`, `LighterWeekCard`): offered at the top of
+  Train today only, with `DeloadRule`'s reason, when two or more of the
+  lifter's own lifts have stalled; "Start a lighter week" (7 days), "Not now"
+  (14), "End it now". The state is `deloadWeeks` / `deloadSnoozedUntil` in
+  `UserDefaults`, not in the backup. During one, the next-weight line is the
+  lighter week's ("Lighter week: 165 lb, 2 sets of 8. About 10% under 185
+  lb."). **Never a coach's routine**: a lift started from a booked routine is
+  not read, and its line is unchanged. Days inside a lighter week are not read
+  by the next weight.
+- **Gyms** (`Gyms`, Settings → Training → Gyms): a gym is a name, its
+  equipment, its plates and bars, and its dumbbells, stored as one `gyms`
+  value in `UserDefaults` and not in the backup. **The first read (at launch)
+  builds "My gym" from `equipmentNotOwned` and `plateSetup.*` exactly**, and
+  leaves those keys where they are. "Gym: Home" shows at the top of Train only
+  with two or more. A dumbbell lift's next weight goes to the next dumbbell
+  owned and backs off to one owned. A day does not record its gym.
+- **New bests** (`NewBestsCard`): under a day's exercises, by name, equipment
+  and side; worked out when shown and never stored. Drop and rest-pause sets
+  count; warm-ups do not; a first session shows none. No badge, no streak.
+- **Sort** (`ExerciseSort`, Add Exercise): Recent · Most done · A to Z in
+  `exerciseSort`, by `name|equipment` -- the picker once keyed history by
+  `exerciseRefID`, so a lift started from a routine (`routine:<id>`) never
+  counted as recent. It sorts the whole library before the cap.
+- **RIR** (`EffortSetting`, Settings → "Show effort as RIR"): every place this
+  app prints effort goes through `Effort` ("@8" or "RIR 2"), and a typed RIR
+  stores 10 − RIR. **Only the words change**: storage, the backup, CSV, Send
+  to Coach and plan links keep RPE. Under RPE a typed 0 is still blank. The
+  Apple Watch follows through the plan's optional `effort: "rir"` (see the
+  watch section).
+- **The routine editor** (Edit on a routine's page, `RoutineEditing`): name,
+  each prescribed set's reps, weight, RPE/RIR, time and distance, Add set, a
+  swipe to remove one, Remove, Add exercise (three blank sets). **Blank stays
+  blank**, never 0. No Edit for a routine a coach booked (a `ScheduledSession`
+  names it). **Arrange** on each folder header (`ArrangeFolderView`): drag an
+  exercise within or between routines, or its menu's Move up / Move down /
+  Move to; a moved exercise leaves its superset and both routines regroup; a
+  coach's routine is marked "From your coach" and is neither source nor
+  target. **Copy a routine in** is `Routine.duplicated(name:)`, named by the
+  routine's own name when free in the folder and `CopyName.next` otherwise,
+  with `RoutineSetTypes` and `PlanSides` re-keyed through its id maps.
+- **Starter splits** (`StarterSplitsSection`): "Days a week" 2-6
+  (`splitDays`, 3), "With your equipment at Home · Change", the fitting
+  strength splits (every routine and exercise shown first) and "Add these 3
+  routines", then "Mobility and runs". `Resources/splits.json` and
+  `splits.sha256` are the kit's `data/` bytes.
+
 ## Progress: the year, muscles, body weight, photos
 
 LIFT superproject `docs/superpowers/plans/2026-10-28-build-plan.md`, items
@@ -833,6 +899,16 @@ them.
   - Each is re-encoded to at most 2048 px, which also drops location metadata,
     and written with complete file protection.
   - The screen says in its own words that photos stay on the phone.
+- **Tape measurements** (Home → Body weight → Tape, `TapeView`): thirteen
+  sites (`LiftCore.TapeSite`), `TapeMeasurement` rows in **centimeters** (schema
+  V13, a lightweight stage), one per day and site; saving replaces today's and
+  a blank site removes today's. The screen reads inches or centimeters by the
+  weight unit; a site's 90-day line needs two readings. **Shown, never
+  graded**: no goal, no colour. Send to Coach writes a day's `tm` in inches
+  (newest reading per site); the backup writes `tape` (day → site → inches)
+  and restores additively, the device's reading winning.
+  `Tests/Fixtures/tape-share-link.txt` / `tape-share-expected.json` were
+  written by LIFT web: never regenerate them.
 ## Training history in and out as CSV
 
 Settings → Your data → "Import from Strong, Hevy or FitNotes" and "Export
@@ -1223,6 +1299,14 @@ that repo is Wear OS only now. `Watch/README.md` has the detail.
   which takes the food out of the watch's standalone, exportable log. Never
   acknowledge a food that was not saved: until the ack, the watch may hold the
   only copy.
+- **Effort as RIR follows the phone.** The plan carries an optional
+  `effort: "rir"` while the phone's "Show effort as RIR" is on, omitted
+  otherwise, so a plan from anyone who leaves it off is byte for byte what it
+  was. The watch keeps the newest plan's answer (`showsRIR`) so free entry
+  reads the same, and its stepper reads RIR 4...0 while still logging RPE
+  6...10. `PlanFormat.effort*` is a port of LiftCore's `Effort` (the package
+  does not link LiftCore), checked against the kit's `effort-cases.json` in
+  `Watch/LiftWatchKit/Tests/LiftKitTests/Fixtures`.
 
 ## Constraints
 

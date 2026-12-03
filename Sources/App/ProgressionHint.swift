@@ -11,8 +11,12 @@ import LiftCore
 struct ProgressionHint: View {
     @Environment(\.modelContext) private var context
     @AppStorage(ProgressionRule.enabledKey) private var enabled = true
-    @AppStorage(PlateSetup.key(for: .pounds)) private var poundPlates = Data()
-    @AppStorage(PlateSetup.key(for: .kilograms)) private var kiloPlates = Data()
+    /// The current gym: its plates make a bar lift's step, and its dumbbells
+    /// a dumbbell lift's (`Gyms`).
+    @AppStorage(Gyms.storageKey) private var gymsData = Data()
+    /// Lighter weeks: during one the line is the lighter week's, and days
+    /// inside one are never read (`LighterWeek`).
+    @AppStorage(LighterWeek.weeksKey) private var weeksData = Data()
     /// Which sets are drop or rest-pause, on the routine and on each logged
     /// day: those are not working sets for the rule, and "Use" leaves them be.
     @AppStorage(RoutineSetTypes.storageKey) private var setTypesData = Data()
@@ -50,16 +54,38 @@ struct ProgressionHint: View {
 
     private var setTypes: RoutineSetTypes { RoutineSetTypes.decode(setTypesData) }
 
-    private var next: ProgressionRule.Next? {
+    private var weeks: [LighterWeek.Week] { LighterWeek.decodeWeeks(weeksData) }
+
+    /// What the line says: the lighter week's while one runs, otherwise the
+    /// next weight. Nil where there is nothing honest to say.
+    private enum Line {
+        case next(ProgressionRule.Next)
+        case lighter(ProgressionRule.Lighter)
+
+        var weight: Double {
+            switch self {
+            case let .next(next): next.weight
+            case let .lighter(lighter): lighter.weight
+            }
+        }
+    }
+
+    private var line: Line? {
         guard enabled, !perSide, let day = exercise.day,
               Calendar.current.isDateInToday(day.date), let target else { return nil }
-        let setup = (try? JSONDecoder().decode(PlateSetup.self,
-                                               from: unit == .pounds ? poundPlates : kiloPlates))
-            ?? PlateSetup.standard(for: unit)
-        return ProgressionRule.next(
-            target: target.reps, setCount: target.sets,
-            sessions: ProgressionRule.sessions(of: exercise, in: earlier, unit: unit, setTypes: setTypes),
-            step: ProgressionRule.step(unit: unit, bar: bar, setup: setup))
+        let gym = Gyms.decode(gymsData).currentGym
+        let weeks = weeks
+        let sessions = ProgressionRule.sessions(of: exercise, in: earlier, unit: unit, setTypes: setTypes,
+                                                skip: { LighterWeek.inside(weeks, $0) })
+        let step = ProgressionRule.step(unit: unit, bar: bar, setup: gym.plates(for: unit))
+        let dumbbells = Gyms.isDumbbell(exercise.equipment) && !gym.dumbbells(for: unit).isEmpty
+            ? gym.dumbbells(for: unit) : nil
+        if LighterWeek.active(weeks, today: day.dayKey) != nil {
+            return ProgressionRule.lighter(target: target, sessions: sessions, step: step, dumbbells: dumbbells)
+                .map(Line.lighter)
+        }
+        return ProgressionRule.next(target: target.reps, setCount: target.sets, sessions: sessions,
+                                    step: step, dumbbells: dumbbells).map(Line.next)
     }
 
     /// Straight working sets not ticked done whose weight is not already the
@@ -69,9 +95,9 @@ struct ProgressionHint: View {
     }
 
     var body: some View {
-        if let next {
+        if let next = line {
             VStack(alignment: .leading, spacing: 4) {
-                Text(ProgressionRule.line(next, unit: unit))
+                Text(text(next))
                     .font(Theme.detail)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -88,6 +114,13 @@ struct ProgressionHint: View {
                     .contentShape(Rectangle())
                 }
             }
+        }
+    }
+
+    private func text(_ line: Line) -> String {
+        switch line {
+        case let .next(next): ProgressionRule.line(next, unit: unit)
+        case let .lighter(lighter): ProgressionRule.line(lighter, unit: unit)
         }
     }
 }

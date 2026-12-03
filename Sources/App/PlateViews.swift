@@ -9,13 +9,10 @@ struct PlateLine: View {
     let bar: BarKind
     let unit: WeightUnit
 
-    @AppStorage(PlateSetup.key(for: .pounds)) private var poundSetup = Data()
-    @AppStorage(PlateSetup.key(for: .kilograms)) private var kiloSetup = Data()
+    /// The current gym's rack (`Gyms`).
+    @AppStorage(Gyms.storageKey) private var gymsData = Data()
 
-    private var setup: PlateSetup {
-        let data = unit == .pounds ? poundSetup : kiloSetup
-        return (try? JSONDecoder().decode(PlateSetup.self, from: data)) ?? .standard(for: unit)
-    }
+    private var setup: PlateSetup { Gyms.decode(gymsData).currentGym.plates(for: unit) }
 
     var body: some View {
         if let line = PlateMath.load(total: unit.fromKilograms(weightKg), bar: bar, setup: setup)
@@ -29,10 +26,12 @@ struct PlateLine: View {
     }
 }
 
-/// Settings › Plates: what each bar weighs and which plates are on the rack,
-/// for the weight unit LIFT is showing.
+/// Settings › Gyms › a gym › Plates and bars: what each bar weighs and which
+/// plates are on that gym's rack, for the weight unit LIFT is showing.
 struct PlateSettingsView: View {
+    let gymID: String
     @AppStorage("weightUnit") private var unitRaw = WeightUnit.pounds.rawValue
+    @AppStorage(Gyms.storageKey) private var gymsData = Data()
     @State private var setup = PlateSetup.standard(for: .pounds)
 
     private var unit: WeightUnit { WeightUnit(rawValue: unitRaw) ?? .kilograms }
@@ -77,28 +76,39 @@ struct PlateSettingsView: View {
             Section {
                 Button("Reset to a standard gym") {
                     setup = .standard(for: unit)
-                    setup.save(for: unit)
+                    store()
                 }
             }
         }
-        .navigationTitle("Plates")
+        .navigationTitle("Plates and bars")
         .navigationBarTitleDisplayMode(.inline)
         .keyboardDoneButton()
-        .onAppear { setup = PlateSetup.load(for: unit) }
-        .onChange(of: unitRaw) { setup = PlateSetup.load(for: unit) }
+        .onAppear(perform: read)
+        .onChange(of: unitRaw) { read() }
+    }
+
+    private func read() {
+        setup = Gyms.decode(gymsData).gym(gymID)?.plates(for: unit) ?? .standard(for: unit)
+    }
+
+    /// Into this gym's rack for the unit on screen, and nowhere else.
+    private func store() {
+        var state = Gyms.decode(gymsData)
+        state.update(gymID) { $0.setPlates(setup, for: unit) }
+        if let data = Gyms.encoded(state) { gymsData = data }
     }
 
     private func barBinding(_ bar: BarKind) -> Binding<Double> {
         Binding(
             get: { setup.barWeight(bar) },
-            set: { setup.setBar(bar, weight: $0); setup.save(for: unit) }
+            set: { setup.setBar(bar, weight: $0); store() }
         )
     }
 
     private func pairsBinding(_ weight: Double) -> Binding<Int> {
         Binding(
             get: { setup.pairs(of: weight) },
-            set: { setup.set(pairs: $0, of: weight); setup.save(for: unit) }
+            set: { setup.set(pairs: $0, of: weight); store() }
         )
     }
 }

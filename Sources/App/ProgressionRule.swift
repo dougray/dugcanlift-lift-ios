@@ -58,22 +58,71 @@ enum ProgressionRule {
 
     /// `target` is the routine's reps, `setCount` how many sets it asks for,
     /// `step` the smallest change of load in the lifter's unit.
-    static func next(target: Int, setCount: Int, sessions: [Session], step: Double) -> Next? {
+    ///
+    /// `dumbbells` is the current gym's dumbbells for a dumbbell lift, nil for
+    /// anything else (`Gyms`): such a lift goes up to the next dumbbell owned
+    /// -- none above is the same again -- and backs off to the heaviest owned
+    /// at or under 90%.
+    static func next(target: Int, setCount: Int, sessions: [Session], step: Double,
+                     dumbbells: [Double]? = nil) -> Next? {
         guard target > 0, step > 0,
               let last = sessions.first, let top = topWeight(last), top > 0 else { return nil }
         let atTop = last.sets.filter { $0.weight == top }
+        let same = Next.same(top, reps: atTop.map(\.reps), target: target, date: last.date)
 
         if atTop.count >= max(setCount, 1), atTop.allSatisfy({ $0.reps >= target }) {
+            if let dumbbells {
+                guard let up = Gyms.nextUp(dumbbells, above: top) else { return same }
+                return .up(to: up, from: top, reps: target, date: last.date)
+            }
             return .up(to: rounded(top + step, to: step), from: top, reps: target, date: last.date)
         }
         if sessions.count > 1, topWeight(sessions[1]) == top,
            !sessions[1].sets.filter({ $0.weight == top }).allSatisfy({ $0.reps >= target }) {
-            let lighter = (top * 0.9 / step).rounded(.down) * step
-            if lighter > 0, lighter < top {
-                return .backOff(to: rounded(lighter, to: step), from: top, target: target)
+            if let dumbbells {
+                if let lighter = Gyms.backOff(dumbbells, from: top), lighter < top {
+                    return .backOff(to: lighter, from: top, target: target)
+                }
+            } else {
+                let lighter = (top * 0.9 / step).rounded(.down) * step
+                if lighter > 0, lighter < top {
+                    return .backOff(to: rounded(lighter, to: step), from: top, target: target)
+                }
             }
         }
-        return .same(top, reps: atTop.map(\.reps), target: target, date: last.date)
+        return same
+    }
+
+    /// In a lighter week (`LighterWeek`), what the next-weight line says
+    /// instead: about 10% under last session's top weight, with half the
+    /// routine's straight sets, rounded up (`DeloadRule`). A dumbbell lift
+    /// takes the heaviest dumbbell owned at or under 90%, as its back-off
+    /// does. Nil where the next weight would say nothing, or the weight would
+    /// not be lighter.
+    struct Lighter: Equatable {
+        var weight: Double
+        var from: Double
+        var sets: Int
+        var reps: Int
+    }
+
+    static func lighter(target: Target, sessions: [Session], step: Double,
+                        dumbbells: [Double]? = nil) -> Lighter? {
+        guard target.reps > 0, step > 0,
+              let last = sessions.first, let top = topWeight(last), top > 0 else { return nil }
+        let weight: Double?
+        if let dumbbells {
+            weight = Gyms.backOff(dumbbells, from: top)
+        } else {
+            weight = DeloadRule.weight(top: top, step: step).map { rounded($0, to: step) }
+        }
+        guard let weight, weight > 0, weight < top else { return nil }
+        return Lighter(weight: weight, from: top, sets: DeloadRule.sets(target.sets), reps: target.reps)
+    }
+
+    static func line(_ lighter: Lighter, unit: WeightUnit) -> String {
+        DeloadRule.line(weight: lighter.weight, from: lighter.from, sets: lighter.sets,
+                        reps: lighter.reps, unit: unit.abbreviation)
     }
 
     private static func topWeight(_ session: Session) -> Double? {
@@ -136,10 +185,14 @@ extension ProgressionRule {
     /// day carries as a drop or rest-pause set (`RoutineSetTypes.loggedKinds`,
     /// read at its place in its exercise, so a first set is always straight)
     /// is not a working set.
+    ///
+    /// A day inside a lighter week (`skip`) is not read: it was light on purpose.
     static func sessions(of exercise: ExerciseEntry, in days: [WorkoutDay],
-                         unit: WeightUnit, setTypes: RoutineSetTypes) -> [Session] {
+                         unit: WeightUnit, setTypes: RoutineSetTypes,
+                         skip: (String) -> Bool = { _ in false }) -> [Session] {
         let key = ExerciseKey.make(name: exercise.name, equipment: exercise.equipment)
         return days.compactMap { day in
+            guard !skip(day.dayKey) else { return nil }
             let entries = day.exercises.filter {
                 $0.id != exercise.id && ExerciseKey.make(name: $0.name, equipment: $0.equipment) == key
             }

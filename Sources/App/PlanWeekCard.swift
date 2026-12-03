@@ -53,6 +53,8 @@ private struct PlanWeekBody: View {
     let show: (String) -> Void
 
     @AppStorage("weightUnit") private var unitRaw = WeightUnit.pounds.rawValue
+    /// Read so the sets re-read as RPE or RIR when the setting changes.
+    @AppStorage(EffortSetting.key) private var effortRaw = EffortScale.rpe.rawValue
     @AppStorage(PlanSides.storageKey) private var planSidesData = Data()
     // Which planned meals a coach booked (`PlanMeals`). `@AppStorage` rather than
     // a read, so accepting a plan redraws the card with the meals it just booked.

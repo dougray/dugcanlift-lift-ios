@@ -17,6 +17,10 @@ options:
   createIntermediateGroups: true
   groupSortPosition: top
   generateEmptyDirectories: true
+  # English is the source language; Spanish is the first translation
+  # (Localizable.xcstrings and InfoPlist.xcstrings in each target). Every
+  # Spanish entry starts as "Needs Review" until a tester checks it.
+  developmentLanguage: en
 
 # Signing team: Config/Signing.xcconfig, which reads your Team ID from the
 # gitignored Config/Local.xcconfig, so no team ID is ever committed.
@@ -45,6 +49,12 @@ settings:
     # (Sources/App/AdaptiveLayout.swift), so an iPad in Split View at phone
     # width gets the phone's layout.
     TARGETED_DEVICE_FAMILY: "1,2"
+    # Every target's words live in its String Catalogs. The compiler emits
+    # each String(localized:) and SwiftUI literal, so Xcode keeps the
+    # catalogs in step with the code; LocalizationTests checks each key has
+    # its Spanish.
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
 
 packages:
   # Pinned to an exact tag, not a range: a change here reaches two shipped
@@ -504,6 +514,12 @@ schemes:
       config: Debug
     test:
       config: Debug
+      # Tests read English on screen (the Booked and per-limb lines, the
+      # removal sentences), so they always run in English whatever the
+      # Mac or simulator is set to. LocalizationTests asks for Spanish
+      # explicitly.
+      language: en
+      region: US
       targets:
         - LiftTests
     archive:

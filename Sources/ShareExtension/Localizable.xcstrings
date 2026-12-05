@@ -1,0 +1,516 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%lld Road Food picks" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Road Food pick"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Road Food picks"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld elegido de Road Food"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld elegidos de Road Food"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld planned meals" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld planned meal"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld planned meals"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld comida planeada"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld comidas planeadas"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld recipes" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld recipe"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld recipes"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld receta"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld recetas"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld scheduled days" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld scheduled day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld scheduled days"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld día programado"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld días programados"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld workouts" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld workout"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld workouts"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld entrenamiento"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld entrenamientos"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Add" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Agregar"
+          }
+        }
+      }
+    },
+    "Add %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Agregar %@"
+          }
+        }
+      }
+    },
+    "Add to LIFT" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Agregar a LIFT"
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cancelar"
+          }
+        }
+      }
+    },
+    "Copy the recipe's text and use Paste a recipe in LIFT instead." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copia el texto de la receta y usa Pegar una receta en LIFT."
+          }
+        }
+      }
+    },
+    "Couldn't open this plan" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo abrir este plan"
+          }
+        }
+      }
+    },
+    "Couldn't read that recipe" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo leer esa receta"
+          }
+        }
+      }
+    },
+    "LIFT" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "LIFT"
+          }
+        }
+      }
+    },
+    "LIFT hasn't been opened on this phone yet, so there's nothing to check this plan against. Open it once, then share the link again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "LIFT todavía no se ha abierto en este teléfono, así que no hay con qué comparar este plan. Ábrelo una vez y luego vuelve a compartir el enlace."
+          }
+        }
+      }
+    },
+    "LIFT shows it for review the next time you open it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "LIFT la muestra para que la revises la próxima vez que lo abras."
+          }
+        }
+      }
+    },
+    "Open LIFT and it will show you the plan. Nothing is added to your routines until you accept it there." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abre LIFT y te mostrará el plan. No se agrega nada a tus rutinas hasta que lo aceptes ahí."
+          }
+        }
+      }
+    },
+    "Open LIFT once first" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abre LIFT una vez primero"
+          }
+        }
+      }
+    },
+    "Plan from %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Plan de %@"
+          }
+        }
+      }
+    },
+    "Plan from your coach" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Plan de tu entrenador"
+          }
+        }
+      }
+    },
+    "Send to LIFT" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Send to LIFT"
+          }
+        }
+      }
+    },
+    "Serves %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rinde %@"
+          }
+        }
+      }
+    },
+    "Shared from the open page" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Compartido desde la página abierta"
+          }
+        }
+      }
+    },
+    "That doesn't look like a plan from a coach. Their link starts with www.dugcanlift.com/lift/#." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eso no parece un plan de un entrenador. Su enlace empieza con www.dugcanlift.com/lift/#."
+          }
+        }
+      }
+    },
+    "That isn't a plan link" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eso no es un enlace de plan"
+          }
+        }
+      }
+    },
+    "That page has no recipe LIFT can read. Copy the recipe text and use Paste a recipe instead." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Esa página no tiene una receta que LIFT pueda leer. Copia el texto de la receta y usa Pegar una receta."
+          }
+        }
+      }
+    },
+    "That recipe link could not be read, so nothing was added. Open the recipe page and tap Send to LIFT again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo leer ese enlace de receta, así que no se agregó nada. Abre la página de la receta y toca Send to LIFT otra vez."
+          }
+        }
+      }
+    },
+    "That's the log link you send to your coach, not a plan from them. A plan comes back as a www.dugcanlift.com/lift/# link." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ese es el enlace de registro que le envías a tu entrenador, no un plan suyo. Un plan llega como un enlace www.dugcanlift.com/lift/#."
+          }
+        }
+      }
+    },
+    "The plan isn't in this address. Opening the page reads the plan and removes it from the address. Share the link from the message or email it arrived in instead." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El plan no está en esta dirección. Al abrir la página se lee el plan y se quita de la dirección. Comparte el enlace desde el mensaje o el correo en que llegó."
+          }
+        }
+      }
+    },
+    "There's no recipe card on this page" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No hay una tarjeta de receta en esta página"
+          }
+        }
+      }
+    },
+    "This build of LIFT can't pass links from the share sheet. Copy the link and use Paste a Plan Link in Settings instead." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Esta versión de LIFT no puede pasar enlaces desde la hoja de compartir. Copia el enlace y usa Pegar un enlace de plan en Ajustes."
+          }
+        }
+      }
+    },
+    "This build of LIFT can't pass recipes from the share sheet" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Esta versión de LIFT no puede pasar recetas desde la hoja de compartir"
+          }
+        }
+      }
+    },
+    "This link goes the other way" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Este enlace va en el otro sentido"
+          }
+        }
+      }
+    },
+    "This plan isn't addressed to you. Ask your coach to send a new link for this phone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Este plan no está dirigido a ti. Pídele a tu entrenador que envíe un enlace nuevo para este teléfono."
+          }
+        }
+      }
+    },
+    "This plan isn't for this phone" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Este plan no es para este teléfono"
+          }
+        }
+      }
+    },
+    "This plan link couldn't be read" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo leer este enlace de plan"
+          }
+        }
+      }
+    },
+    "This plan link couldn't be read." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo leer este enlace de plan."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

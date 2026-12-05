@@ -1,0 +1,63 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "shouldTranslate" : false
+    },
+    "CFBundleName" : {
+      "shouldTranslate" : false
+    },
+    "NSHealthShareUsageDescription" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "LIFT reads your heart rate while you lift, and during runs you start on your iPhone, to show it and keep it with the workout. It runs a workout session to keep GPS on while your watch records a run or hike."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "LIFT lee tu frecuencia cardíaca mientras levantas, y durante las carreras que inicias en tu iPhone, para mostrarla y guardarla con el entrenamiento. Mantiene una sesión de entrenamiento para que el GPS siga encendido mientras tu reloj registra una carrera o senderismo."
+          }
+        }
+      }
+    },
+    "NSHealthUpdateUsageDescription" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "LIFT saves the runs and hikes you record, and the workouts you lift, to the Health app."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "LIFT guarda en la app Salud las carreras y el senderismo que registras, y los entrenamientos que levantas."
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "LIFT uses your location to record the route of a run or hike."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "LIFT usa tu ubicación para registrar la ruta de una carrera o senderismo."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

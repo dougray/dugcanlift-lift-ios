@@ -166,21 +166,21 @@ enum ShoppingRows {
 /// The words the list says, shared by every Cook build: change them in all
 /// six or in none.
 enum ShoppingWords {
-    static let addPlaceholder = "Add an item"
-    static let add = "Add"
-    static let note = "Note"
-    static let notePlaceholder = "Add a note"
-    static let addIngredients = "Add ingredients to the list"
-    static let remove = "Remove"
-    static let clearTicksFootnote = "Ticked items you added are removed."
-    static let scan = "Scan"
-    static let scanMiss = "Not in the offline food list. Type it instead."
-    static let groupByAisle = "Group by aisle"
+    static let addPlaceholder = String(localized: "Add an item")
+    static let add = String(localized: "Add")
+    static let note = String(localized: "Note")
+    static let notePlaceholder = String(localized: "Add a note")
+    static let addIngredients = String(localized: "Add ingredients to the list")
+    static let remove = String(localized: "Remove")
+    static let clearTicksFootnote = String(localized: "Ticked items you added are removed.")
+    static let scan = String(localized: "Scan")
+    static let scanMiss = String(localized: "Not in the offline food list. Type it instead.")
+    static let groupByAisle = String(localized: "Group by aisle")
     /// Where "Group by aisle" is kept: per device, on by default, never in a
     /// backup.
     static let groupByAisleKey = "shoppingGroupByAisle"
 
     static func added(_ count: Int) -> String {
-        count == 1 ? "Added 1 item to the list" : "Added \(count) items to the list"
+        count == 1 ? String(localized: "Added 1 item to the list") : String(localized: "Added \(count) items to the list")
     }
 }

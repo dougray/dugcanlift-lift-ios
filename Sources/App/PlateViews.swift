@@ -63,8 +63,8 @@ struct PlateSettingsView: View {
                 ForEach(setup.plates, id: \.weight) { plate in
                     Stepper(value: pairsBinding(plate.weight), in: 0...PlateSetup.mostPairs) {
                         LabeledContent("\(PlateMath.text(plate.weight)) \(unit.abbreviation)",
-                                       value: plate.pairs == 0 ? "None"
-                                           : "\(plate.pairs) pair\(plate.pairs == 1 ? "" : "s")")
+                                       value: plate.pairs == 0 ? String(localized: "None")
+                                           : String(localized: "\(plate.pairs) pairs"))
                     }
                 }
             } header: {

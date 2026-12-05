@@ -131,8 +131,8 @@ struct TrainView: View {
 
     private var relativeLabel: String {
         let calendar = Calendar.current
-        if calendar.isDateInToday(selectedDate) { return "Today" }
-        if calendar.isDateInYesterday(selectedDate) { return "Yesterday" }
+        if calendar.isDateInToday(selectedDate) { return String(localized: "Today") }
+        if calendar.isDateInYesterday(selectedDate) { return String(localized: "Yesterday") }
         return selectedDate.formatted(.dateTime.weekday(.abbreviated).month().day())
     }
 
@@ -528,7 +528,7 @@ private struct ExerciseBlock: View {
                     .contentShape(Rectangle())
                     .accessibilityLabel("Remove \(exercise.displayName)")
                     .confirmationDialog(
-                        "Remove \(exercise.displayName)?",
+                        String(localized: "Remove \(exercise.displayName)?"),
                         isPresented: $confirmingRemove,
                         titleVisibility: .visible
                     ) {
@@ -538,7 +538,8 @@ private struct ExerciseBlock: View {
                         let count = exercise.sets.count
                         Text(count == 0
                              ? "This can't be undone."
-                             : "Its \(count) set\(count == 1 ? "" : "s") will be deleted too. This can't be undone.")
+                             : "Its \(count) sets will be deleted too. This can't be undone.")
+
                     }
             }
 
@@ -642,7 +643,7 @@ private struct ExerciseBlock: View {
         exercise.sets.removeAll { $0.id == set.id }
         context.delete(set)
         save()
-        UndoToastCenter.shared.show("Deleted set \(number)") { [exercise, context] in
+        UndoToastCenter.shared.show(String(localized: "Deleted set \(number)")) { [exercise, context] in
             // The whole exercise may have been removed in the meantime.
             guard exercise.modelContext != nil, !exercise.isDeleted else { return }
             exercise.sets.append(snapshot.restore())
@@ -812,7 +813,7 @@ private struct SetRow: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Set \(index), \(set.display(unit: unit, effort: effortScale))\(set.isWarmup ? ", warmup" : "")\(kind.map { ", \($0.label)" } ?? "")\(maxBpm.map { ", \(HeartRateWords.set(maxBpm: $0))" } ?? "")")
+                .accessibilityLabel("Set \(index), \(set.display(unit: unit, effort: effortScale))\(set.isWarmup ? ", " + String(localized: "warmup") : "")\(kind.map { ", \($0.label)" } ?? "")\(maxBpm.map { ", \(HeartRateWords.set(maxBpm: $0))" } ?? "")")
                 .accessibilityHint(isEditing ? "Closes the editor" : "Edits this set")
 
                 if set.isWarmup {
@@ -995,7 +996,7 @@ private struct SetRow: View {
                 .background {
                     RoundedRectangle(cornerRadius: 7).stroke(Self.fieldStroke, lineWidth: 1)
                 }
-                .accessibilityLabel(effortScale == .rir ? "RIR, reps in reserve" : "RPE")
+                .accessibilityLabel(effortScale == .rir ? String(localized: "RIR, reps in reserve") : "RPE")
             }
         }
     }
@@ -1074,11 +1075,11 @@ private struct SetRow: View {
 
     private static func spokenName(_ prompt: String) -> String {
         switch prompt {
-        case "lb": "Weight, pounds"
-        case "kg": "Weight, kilograms"
-        case "reps": "Reps"
+        case "lb": String(localized: "Weight, pounds")
+        case "kg": String(localized: "Weight, kilograms")
+        case "reps": String(localized: "Reps")
         case "RPE": "RPE"
-        case "meters": "Distance, meters"
+        case "meters": String(localized: "Distance, meters")
         default: prompt
         }
     }
@@ -1115,7 +1116,7 @@ private struct OutdoorDaySection: View {
     }
 
     var body: some View {
-        LiftCard(title: "Outdoor") {
+        LiftCard(title: String(localized: "Outdoor")) {
             // One run at a time: the card below says which one is recording.
             HStack(spacing: 16) {
                 Button { activeRun.start(.run) } label: {
@@ -1204,7 +1205,7 @@ private struct OutdoorHighlights: View {
         if let recording = activeRun.recording {
             liveCard(recording)
         } else if let last {
-            LiftCard(title: "Last route") {
+            LiftCard(title: String(localized: "Last route")) {
                 NavigationLink {
                     OutdoorActivityReviewView(activity: last)
                         .followsWindowAppearance()
@@ -1225,9 +1226,9 @@ private struct OutdoorHighlights: View {
                         .scaledFont(size: 15, weight: .semibold)
 
                         HStack(spacing: 0) {
-                            stat("Distance", OutdoorRecords.distanceText(last.distanceMeters, unit: unit))
-                            stat("Time", last.duration.map(OutdoorRecords.durationText) ?? "—")
-                            stat("Pace", last.distanceMeters >= OutdoorRecords.minimumPaceDistanceMeters
+                            stat(String(localized: "Distance"), OutdoorRecords.distanceText(last.distanceMeters, unit: unit))
+                            stat(String(localized: "Time"), last.duration.map(OutdoorRecords.durationText) ?? "—")
+                            stat(String(localized: "Pace"), last.distanceMeters >= OutdoorRecords.minimumPaceDistanceMeters
                                  ? last.averagePaceSecondsPerMeter.map { OutdoorRecords.paceText($0, unit: unit) } ?? "—"
                                  : "—")
                         }
@@ -1251,24 +1252,24 @@ private struct OutdoorHighlights: View {
         }
 
         if bests.isEmpty {
-            LiftCard(title: "Personal bests") {
+            LiftCard(title: String(localized: "Personal bests")) {
                 Text("Your last route and your best distance, time and pace show up here after your first run, walk or hike.")
                     .scaledFont(size: 15)
                     .foregroundStyle(Theme.textSecondary)
             }
         } else {
-            LiftCard(title: "Personal bests") {
+            LiftCard(title: String(localized: "Personal bests")) {
                 VStack(alignment: .leading, spacing: 14) {
                     ForEach(bests, id: \.type) { best in
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(best.count == 1 ? "\(best.type.displayName) · 1 activity"
-                                                 : "\(best.type.displayName) · \(best.count) activities")
+                            Text(best.count == 1 ? String(localized: "\(best.type.displayName) · 1 activity")
+                                                 : String(localized: "\(best.type.displayName) · \(best.count) activities"))
                                 .scaledFont(size: 15, weight: .semibold)
                                 .foregroundStyle(Theme.textPrimary)
                             HStack(spacing: 0) {
-                                stat("Farthest", best.longestDistanceMeters.map { OutdoorRecords.distanceText($0, unit: unit) } ?? "—")
-                                stat("Longest", best.longestDuration.map(OutdoorRecords.durationText) ?? "—")
-                                stat("Fastest pace", best.fastestPaceSecondsPerMeter.map { OutdoorRecords.paceText($0, unit: unit) } ?? "—")
+                                stat(String(localized: "Farthest"), best.longestDistanceMeters.map { OutdoorRecords.distanceText($0, unit: unit) } ?? "—")
+                                stat(String(localized: "Longest"), best.longestDuration.map(OutdoorRecords.durationText) ?? "—")
+                                stat(String(localized: "Fastest pace"), best.fastestPaceSecondsPerMeter.map { OutdoorRecords.paceText($0, unit: unit) } ?? "—")
                             }
                         }
                     }
@@ -1281,7 +1282,7 @@ private struct OutdoorHighlights: View {
     /// `LiveRunStats` as the full screen; the map redraws as points arrive, the
     /// numbers once a second.
     private func liveCard(_ recording: OutdoorRecording) -> some View {
-        LiftCard(title: "Recording · \(recording.activityType.displayName)") {
+        LiftCard(title: String(localized: "Recording · \(recording.activityType.displayName)")) {
             VStack(alignment: .leading, spacing: 10) {
                 RouteMap(points: recording.tracker.points.map {
                     OutdoorShareCoordinate(latitude: $0.latitude, longitude: $0.longitude)
@@ -1293,9 +1294,9 @@ private struct OutdoorHighlights: View {
                                                      startedAt: recording.startedAt,
                                                      now: timeline.date)
                     HStack(spacing: 0) {
-                        stat("Time", stats.elapsedText)
-                        stat("Distance", stats.distanceText(unit: unit))
-                        stat("Pace", stats.paceText(unit: unit))
+                        stat(String(localized: "Time"), stats.elapsedText)
+                        stat(String(localized: "Distance"), stats.distanceText(unit: unit))
+                        stat(String(localized: "Pace"), stats.paceText(unit: unit))
                     }
                     // Inside the once-a-second timeline and handed its date, so
                     // the number goes at ten seconds of silence without any

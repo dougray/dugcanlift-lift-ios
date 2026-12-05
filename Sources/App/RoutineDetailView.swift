@@ -106,7 +106,8 @@ struct RoutineDetailView: View {
         .toolbar {
             if !coachBooked {
                 ToolbarItem(placement: .primaryAction) {
-                    Button(editing ? "Done" : "Edit") {
+                    Button(editing ? String(localized: "Done") : String(localized: "Edit"))
+ {
                         if editing { finishEditing() } else { startEditing() }
                     }
                     .fontWeight(editing ? .semibold : .regular)
@@ -217,6 +218,7 @@ struct RoutineDetailView: View {
             .accessibilityHint(joined
                                ? "Done round by round with the next exercise, then the rest"
                                : "Do this and the next exercise back to back, then rest")
+
         }
 
         // Only from a second set: the first can never be a drop or rest-pause.

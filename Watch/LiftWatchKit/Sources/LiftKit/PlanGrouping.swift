@@ -78,7 +78,8 @@ public enum PlanGrouping {
             let letter = letters(g - 1)
             seen[g, default: 0] += 1
             let size = sizes[g] ?? 0
-            return PlanGroupLabel(group: (size >= 3 ? "Circuit " : "Superset ") + letter,
+            return PlanGroupLabel(group: size >= 3 ? String(localized: "Circuit \(letter)") : String(localized: "Superset \(letter)"),
+
                                   member: letter + String(seen[g] ?? 0),
                                   first: seen[g] == 1, size: size)
         }

@@ -33,7 +33,8 @@ enum VO2MaxText {
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
         formatter.setLocalizedDateFormatFromTemplate("MMMd")
-        return "VO2 max \(number) · \(formatter.string(from: date))"
+        return String(localized: "VO2 max \(number) · \(formatter.string(from: date))")
+
     }
 
     /// "46", "46.2": `Double.description` is the shortest string that reads

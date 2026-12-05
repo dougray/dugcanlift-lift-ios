@@ -63,13 +63,13 @@ enum StarterSplits {
 
     static func days(_ stored: Int) -> Int { dayChoices.contains(stored) ? stored : defaultDays }
 
-    static let nothingFits = "Nothing ready-made fits that."
-    static let showAll = "Show all splits."
-    static let othersHeading = "Mobility and runs"
+    static let nothingFits = String(localized: "Nothing ready-made fits that.")
+    static let showAll = String(localized: "Show all splits.")
+    static let othersHeading = String(localized: "Mobility and runs")
 
     /// "Add these 3 routines", or "Add this routine".
     static func addText(_ count: Int) -> String {
-        count == 1 ? "Add this routine" : "Add these \(count) routines"
+        count == 1 ? String(localized: "Add this routine") : String(localized: "Add these \(count) routines")
     }
 
     static func bundledData(in bundle: Bundle = .main) -> Data? {
@@ -90,7 +90,8 @@ enum StarterSplits {
     /// "3 sets · 0:30". LIFT web's `routineTargets`.
     static func targets(_ exercise: StarterSplit.Exercise) -> String {
         let count = max(exercise.sets, 1)
-        var parts = [exercise.reps.map { "\(count) x \($0)" } ?? "\(count) \(count == 1 ? "set" : "sets")"]
+        var parts = [exercise.reps.map { "\(count) x \($0)" } ?? String(localized: "\(count) sets")]
+
         if let seconds = exercise.durationSec { parts.append(SetMetrics.clock(seconds)) }
         return parts.joined(separator: " \u{00B7} ")
     }

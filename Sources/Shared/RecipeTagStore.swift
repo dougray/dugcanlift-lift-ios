@@ -79,7 +79,7 @@ struct RecipeTagStore {
 
 /// The words tags say, shared by all six Cook builds.
 enum TagWords {
-    static let tags = "Tags"
-    static let addTag = "Add tag"
-    static let all = "All"
+    static let tags = String(localized: "Tags")
+    static let addTag = String(localized: "Add tag")
+    static let all = String(localized: "All")
 }

@@ -93,7 +93,7 @@ struct RecipePasteImportView: View {
     // MARK: - Entry
 
     private var entryCard: some View {
-        card("Paste it in") {
+        card(String(localized: "Paste it in")) {
             VStack(alignment: .leading, spacing: 12) {
                 TextEditor(text: $pasted)
                     .frame(minHeight: 200)
@@ -148,9 +148,7 @@ struct RecipePasteImportView: View {
                 // Says plainly where this is the wrong tool, so a recipe site
                 // does not get pasted in as one long ingredient.
                 // The second sentence is the kit's shared bookmarklet wording.
-                detail("For a recipe written out as text — a video caption, an email, a "
-                       + "handwritten card. A recipe website's address will not work here. "
-                       + "Use Send recipes from your browser for a website instead.")
+                detail(String(localized: "For a recipe written out as text — a video caption, an email, a handwritten card. A recipe website's address will not work here. Use Send recipes from your browser for a website instead."))
             }
         }
     }
@@ -188,7 +186,7 @@ struct RecipePasteImportView: View {
 
     @ViewBuilder
     private var editorCards: some View {
-        card("Recipe") {
+        card(String(localized: "Recipe")) {
             VStack(alignment: .leading, spacing: 12) {
                 TextField("Name", text: $name)
                     .font(Theme.body)
@@ -203,30 +201,27 @@ struct RecipePasteImportView: View {
                 }
 
                 if !yieldWasStated {
-                    detail("The text didn't say how many this serves. Set it before saving — "
-                           + "every macro you add later divides by it.")
+                    detail(String(localized: "The text didn't say how many this serves. Set it before saving — every macro you add later divides by it."))
                 }
             }
         }
 
-        card("Ingredients (\(ingredientCount))") {
+        card(String(localized: "Ingredients (\(ingredientCount))")) {
             VStack(alignment: .leading, spacing: 10) {
                 editor($ingredientsText, minHeight: 170)
                 detail(splitAdvice)
             }
         }
 
-        card("Method") {
+        card(String(localized: "Method")) {
             VStack(alignment: .leading, spacing: 10) {
                 editor($methodText, minHeight: 130)
-                detail("One step per line. Optional.")
+                detail(String(localized: "One step per line. Optional."))
             }
         }
 
-        card("Macros") {
-            detail("A caption states none, so this saves without them. Open the recipe "
-                   + "afterwards and they fill in from the ingredients that can be "
-                   + "looked up.")
+        card(String(localized: "Macros")) {
+            detail(String(localized: "A caption states none, so this saves without them. Open the recipe afterwards and they fill in from the ingredients that can be looked up."))
         }
 
         Button("Start over") { reset() }
@@ -250,13 +245,11 @@ struct RecipePasteImportView: View {
     private var splitAdvice: String {
         switch parsed?.split {
         case .labelled:
-            return "One per line. Split on the headings in the text — check it read them right."
+            return String(localized: "One per line. Split on the headings in the text — check it read them right.")
         case .inferred:
-            return "One per line. The text labeled one section and this worked out the rest, "
-                 + "so check the division before saving."
+            return String(localized: "One per line. The text labeled one section and this worked out the rest, so check the division before saving.")
         case .unsorted, .none:
-            return "One per line. The text had no headings, so everything landed here — cut "
-                 + "any method steps out and paste them below."
+            return String(localized: "One per line. The text had no headings, so everything landed here — cut any method steps out and paste them below.")
         }
     }
 
@@ -271,7 +264,7 @@ struct RecipePasteImportView: View {
     private func read() {
         let found = CaptionRecipe.parse(pasted)
         guard !found.isEmpty else {
-            note = "Nothing in that reads as a recipe. Paste the ingredients and steps as text."
+            note = String(localized: "Nothing in that reads as a recipe. Paste the ingredients and steps as text.")
             return
         }
 

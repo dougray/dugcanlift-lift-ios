@@ -226,8 +226,9 @@ final class SystemRestOutlets: NSObject, RestOutlets, UNUserNotificationCenterDe
             guard seconds > 0 else { return }
 
             let content = UNMutableNotificationContent()
-            content.title = "Rest over"
-            content.body = rest.exerciseName.map { "Back to \($0)." } ?? "Time for your next set."
+            content.title = String(localized: "Rest over")
+            content.body = rest.exerciseName.map { String(localized: "Back to \($0).") } ?? String(localized: "Time for your next set.")
+
             content.sound = .default
             try? await center.add(UNNotificationRequest(
                 identifier: Self.notificationID, content: content,

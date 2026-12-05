@@ -73,6 +73,7 @@ struct ExportFoodsView: View {
                         Text(codes.count > 1
                              ? "Scan all \(codes.count) codes, then:"
                              : "Scanned it?")
+
                             .font(.caption2)
                             .multilineTextAlignment(.center)
                         Button("Done — clear log", role: .destructive) {

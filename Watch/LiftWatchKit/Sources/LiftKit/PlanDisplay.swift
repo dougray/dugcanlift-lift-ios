@@ -10,8 +10,8 @@ import LiftSync
 extension WorkoutPlan.Source {
     public var displayName: String {
         switch self {
-        case .routine:   return "Routine"
-        case .coachPlan: return "From your coach"
+        case .routine:   return String(localized: "Routine")
+        case .coachPlan: return String(localized: "From your coach")
         }
     }
 }
@@ -137,7 +137,7 @@ public enum PlanFormat {
 
     /// "@8", or "RIR 2" (an "@2" would read as RPE).
     public static func effortInline(_ rpe: Double, rir: Bool) -> String {
-        asRIR(rpe, rir) ? "RIR \(effortText(rpe, rir: rir))" : "@\(effortText(rpe, rir: rir))"
+        asRIR(rpe, rir) ? String(localized: "RIR \(effortText(rpe, rir: rir))") : "@\(effortText(rpe, rir: rir))"
     }
 
     /// "RPE 8" or "RIR 2".

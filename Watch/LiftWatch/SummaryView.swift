@@ -13,9 +13,9 @@ struct SummaryView: View {
         List {
             if let draft = session.draft {
                 Section {
-                    LabeledValue("Sets", "\(draft.completedSetCount) of \(draft.totalSetCount)")
+                    LabeledValue(String(localized: "Sets"), "\(draft.completedSetCount) of \(draft.totalSetCount)")
                     LabeledValue(
-                        "Volume",
+                        String(localized: "Volume"),
                         "\(Int(session.unit.fromKilograms(draft.totalVolumeKg).rounded())) \(session.unit.abbreviation)"
                     )
                     // The pair the phone is sent at Finish, so far. Only
@@ -31,7 +31,8 @@ struct SummaryView: View {
 
             Section("Sync") {
                 Label(
-                    session.isPhoneReachable ? "Phone connected" : "Offline — queued",
+                    session.isPhoneReachable ? String(localized: "Phone connected") :
+ String(localized: "Offline — queued"),
                     systemImage: session.isPhoneReachable ? "iphone.radiowaves.left.and.right" : "iphone.slash"
                 )
                 .font(.caption)

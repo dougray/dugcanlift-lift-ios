@@ -13,10 +13,10 @@ enum BarKind: String, CaseIterable, Codable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .barbell: "Barbell"
-        case .ezBar: "EZ bar"
-        case .trapBar: "Trap bar"
-        case .smith: "Smith machine"
+        case .barbell: String(localized: "Barbell")
+        case .ezBar: String(localized: "EZ bar")
+        case .trapBar: String(localized: "Trap bar")
+        case .smith: String(localized: "Smith machine")
         }
     }
 
@@ -147,15 +147,15 @@ enum PlateMath {
             case .nothing:
                 return nil
             case .lighterThanTheBar:
-                return "Lighter than the bar"
+                return String(localized: "Lighter than the bar")
             case .justTheBar:
-                return "Just the bar"
+                return String(localized: "Just the bar")
             case let .plates(perSide, total, shortBy):
-                let plates = perSide.isEmpty ? "Just the bar"
-                    : "Per side: " + perSide.map(PlateMath.text).joined(separator: " · ")
+                let plates = perSide.isEmpty ? String(localized: "Just the bar")
+                    : String(localized: "Per side: \(perSide.map(PlateMath.text).joined(separator: " · "))")
+
                 guard shortBy > 0 else { return plates }
-                return "Your plates make \(PlateMath.text(total)) \(unit.abbreviation), "
-                    + "\(PlateMath.text(shortBy)) short. \(plates)"
+                return String(localized: "Your plates make \(PlateMath.text(total)) \(unit.abbreviation), \(PlateMath.text(shortBy)) short. \(plates)")
             }
         }
     }

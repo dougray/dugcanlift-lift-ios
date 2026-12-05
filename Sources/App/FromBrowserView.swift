@@ -31,15 +31,15 @@ struct FromBrowserView: View {
 
                     LiftCard {
                         VStack(alignment: .leading, spacing: 8) {
-                            step(1, "Tap Copy.")
-                            step(2, "Bookmark any page.")
-                            step(3, "Edit the bookmark. Name it Send to LIFT, and paste over its address.")
-                            step(4, "On a recipe page, type Send to LIFT in the address bar and tap the bookmark.")
+                            step(1, String(localized: "Tap Copy."))
+                            step(2, String(localized: "Bookmark any page."))
+                            step(3, String(localized: "Edit the bookmark. Name it Send to LIFT, and paste over its address."))
+                            step(4, String(localized: "On a recipe page, type Send to LIFT in the address bar and tap the bookmark."))
                         }
                     }
 
                     if let bookmarklet {
-                        LiftCard(title: "Send to LIFT") {
+                        LiftCard(title: String(localized: "Send to LIFT")) {
                             VStack(alignment: .leading, spacing: 10) {
                                 Button {
                                     UIPasteboard.general.string = bookmarklet

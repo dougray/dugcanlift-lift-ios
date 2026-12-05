@@ -84,7 +84,7 @@ struct FoodEntryEditorView: View {
 
     private var title: String {
         if edit.editsRememberedFoodOnly { return RememberedFoodWords.editTitle }
-        return edit.isNew ? "Add food" : "Edit food"
+        return edit.isNew ? String(localized: "Add food") : String(localized: "Edit food")
     }
 
     var body: some View {
@@ -179,7 +179,7 @@ struct FoodEntryEditorView: View {
     @ViewBuilder
     private var nameSection: some View {
         if edit.isManual {
-            card("Name") {
+            card(String(localized: "Name")) {
                 TextField("Food name", text: $edit.name)
                     .textInputAutocapitalization(.sentences)
                     .focused($focus, equals: .name)
@@ -219,7 +219,7 @@ struct FoodEntryEditorView: View {
     /// The field says "Amount, grams" itself, so the title and the unit beside
     /// it are hidden from VoiceOver rather than read a second and third time.
     private var amountSection: some View {
-        card("Amount", titleIsFieldLabel: true) {
+        card(String(localized: "Amount"), titleIsFieldLabel: true) {
             HStack {
                 TextField("0", text: $edit.amountText)
                     .keyboardType(.decimalPad)
@@ -245,7 +245,7 @@ struct FoodEntryEditorView: View {
     }
 
     private var mealSection: some View {
-        card("Meal") {
+        card(String(localized: "Meal")) {
             Picker("Meal", selection: $edit.mealType) {
                 ForEach(MealType.allCases) { meal in
                     Text(meal.displayName).tag(meal)
@@ -258,13 +258,13 @@ struct FoodEntryEditorView: View {
     @ViewBuilder
     private var macrosSection: some View {
         if edit.isNew || edit.editsRememberedFoodOnly {
-            card("Macros per 100\u{00A0}g", hint: edit.macrosHint) {
+            card(String(localized: "Macros per 100\u{00A0}g"), hint: edit.macrosHint) {
                 // Two to a row: "Protein (g/100g)" does not fit four across.
                 macroField(.calories)
                 fieldGrid([.protein, .carbs, .fat, .fiber])
             }
         } else if edit.isManual {
-            card("Macros", hint: edit.macrosHint) {
+            card(String(localized: "Macros"), hint: edit.macrosHint) {
                 // Calories on its own row and the four gram figures under it,
                 // as the recipe editor lays them out.
                 macroField(.calories)
@@ -276,17 +276,17 @@ struct FoodEntryEditorView: View {
                 }
             }
         } else if let nutrition = edit.nutrition {
-            card("Macros", hint: edit.macrosHint) {
+            card(String(localized: "Macros"), hint: edit.macrosHint) {
                 // Truncated with Int(), as the log row and FoodSearchView's
                 // preview show them, so the same entry reads the same here.
                 Text("\(Int(nutrition.calories)) kcal")
                     .font(Theme.figure)
                     .foregroundStyle(Theme.textPrimary)
                 HStack(spacing: 14) {
-                    macroFigure("Protein", nutrition.proteinG)
-                    macroFigure("Carbs", nutrition.carbsG)
-                    macroFigure("Fat", nutrition.fatG)
-                    if let fiber = nutrition.fiberG { macroFigure("Fiber", fiber) }
+                    macroFigure(String(localized: "Protein"), nutrition.proteinG)
+                    macroFigure(String(localized: "Carbs"), nutrition.carbsG)
+                    macroFigure(String(localized: "Fat"), nutrition.fatG)
+                    if let fiber = nutrition.fiberG { macroFigure(String(localized: "Fiber"), fiber) }
                 }
             }
         }
@@ -366,17 +366,17 @@ struct FoodEntryEditorView: View {
     @ViewBuilder
     private var totalsSection: some View {
         if edit.isNew, edit.amount != nil, let nutrition = edit.nutrition {
-            card("Totals for \(edit.amountText.trimmingCharacters(in: .whitespaces)) \(edit.amountUnitLabel)") {
+            card(String(localized: "Totals for \(edit.amountText.trimmingCharacters(in: .whitespaces)) \(edit.amountUnitLabel)")) {
                 // Truncated with Int(), as FoodSearchView's preview and the log
                 // row show them, so the entry reads the same once it is logged.
                 Text("\(Int(nutrition.calories)) kcal")
                     .font(Theme.figure)
                     .foregroundStyle(Theme.textPrimary)
                 HStack(spacing: 14) {
-                    macroFigure("Protein", nutrition.proteinG)
-                    macroFigure("Carbs", nutrition.carbsG)
-                    macroFigure("Fat", nutrition.fatG)
-                    if let fiber = nutrition.fiberG { macroFigure("Fiber", fiber) }
+                    macroFigure(String(localized: "Protein"), nutrition.proteinG)
+                    macroFigure(String(localized: "Carbs"), nutrition.carbsG)
+                    macroFigure(String(localized: "Fat"), nutrition.fatG)
+                    if let fiber = nutrition.fiberG { macroFigure(String(localized: "Fiber"), fiber) }
                 }
                 if let details = NutrientDetailsDisplay.entryLine(nutrition) {
                     Text(details)
@@ -392,7 +392,7 @@ struct FoodEntryEditorView: View {
     private var detailsSummary: String? {
         guard let nutrition = edit.nutrition else { return nil }
         let known = NutrientDetailsDisplay.Nutrient.allCases.filter { $0.value(in: nutrition) != nil }.count
-        return known == 0 ? nil : "\(known) of 3 known"
+        return known == 0 ? nil : String(localized: "\(known) of 3 known")
     }
 
     // MARK: Pieces

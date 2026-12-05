@@ -74,7 +74,7 @@ struct ExerciseProgressionView: View {
 
     @ViewBuilder
     private var chartCard: some View {
-        LiftCard(title: "Estimated 1RM") {
+        LiftCard(title: String(localized: "Estimated 1RM")) {
             if series.isEmpty {
                 Text("No working sets of this lift in the last \(weeks) weeks. A set needs a weight and reps before it can be estimated, and warmups are left out.")
                     .scaledFont(size: 15)
@@ -84,18 +84,18 @@ struct ExerciseProgressionView: View {
                     ForEach(series) { line in
                         ForEach(line.points, id: \.dayKey) { point in
                             LineMark(
-                                x: .value("Date", point.date),
+                                x: .value(String(localized: "Date"), point.date),
                                 y: .value(unit.abbreviation,
                                           unit.fromKilograms(point.estimatedOneRepMaxKg)),
-                                series: .value("Side", label(for: line.side))
+                                series: .value(String(localized: "Side"), label(for: line.side))
                             )
-                            .foregroundStyle(by: .value("Side", label(for: line.side)))
+                            .foregroundStyle(by: .value(String(localized: "Side"), label(for: line.side)))
                             PointMark(
-                                x: .value("Date", point.date),
+                                x: .value(String(localized: "Date"), point.date),
                                 y: .value(unit.abbreviation,
                                           unit.fromKilograms(point.estimatedOneRepMaxKg))
                             )
-                            .foregroundStyle(by: .value("Side", label(for: line.side)))
+                            .foregroundStyle(by: .value(String(localized: "Side"), label(for: line.side)))
                         }
                     }
                 }
@@ -118,11 +118,7 @@ struct ExerciseProgressionView: View {
                 .id(colorScheme)
 
                 ForEach(series) { line in
-                    Text("\(label(for: line.side)) · \(line.sessionCount) session\(line.sessionCount == 1 ? "" : "s")"
-                         + (line.bestOneRepMaxKg.map { " · best \(weightText($0))" } ?? "")
-                         + (line.sessionCount >= LiftProgression.minimumSessionsPerSide
-                            ? (line.recentMeanOneRepMaxKg.map { " · last 3 average \(weightText($0))" } ?? "")
-                            : ""))
+                    Text(seriesLine(line))
                         .font(Theme.detail)
                         .foregroundStyle(Theme.textSecondary)
                 }
@@ -137,7 +133,7 @@ struct ExerciseProgressionView: View {
     /// card states the figure and what it was measured over, and nothing else.
     @ViewBuilder
     private var imbalanceCard: some View {
-        LiftCard(title: "Left and right") {
+        LiftCard(title: String(localized: "Left and right")) {
             // Coach web's imbalanceLines, word for word (ImbalanceLines).
             Text(imbalanceLines.headline)
                 .font(Theme.figure)
@@ -150,8 +146,21 @@ struct ExerciseProgressionView: View {
         }
     }
 
+    /// "Left · 4 sessions · best 102 kg · last 3 average 99 kg", built in
+    /// steps: as one expression it took the compiler too long to type-check.
+    private func seriesLine(_ line: LiftSeries) -> String {
+        var text = "\(label(for: line.side)) · " + String(localized: "\(line.sessionCount) sessions")
+        if let best = line.bestOneRepMaxKg {
+            text += String(localized: " · best \(weightText(best))")
+        }
+        if line.sessionCount >= LiftProgression.minimumSessionsPerSide, let mean = line.recentMeanOneRepMaxKg {
+            text += String(localized: " · last 3 average \(weightText(mean))")
+        }
+        return text
+    }
+
     private func label(for side: SetSide?) -> String {
-        side?.displayName ?? "Both"
+        side?.displayName ?? String(localized: "Both")
     }
 
     private func colour(for side: SetSide?) -> Color {

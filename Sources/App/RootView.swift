@@ -11,6 +11,17 @@ enum LiftTab: String, CaseIterable, Identifiable, Hashable {
 
     var id: String { rawValue }
 
+    /// The tab's name on screen. The raw value stays English: it is the id.
+    var title: String {
+        switch self {
+        case .home: String(localized: "Home")
+        case .food: String(localized: "Food")
+        case .cook: String(localized: "Cook")
+        case .train: String(localized: "Train")
+        case .routines: String(localized: "Routines")
+        }
+    }
+
     /// The sidebar's icon. The phone's top bar is words only.
     var systemImage: String {
         switch self {
@@ -166,7 +177,8 @@ struct RootView: View {
                         Image(systemName: item.systemImage)
                             .scaledFont(size: 16, weight: .semibold)
                             .frame(width: 24)
-                        Text(item.rawValue)
+                        Text(item.title)
+
                             .scaledFont(size: 16, weight: .semibold)
                             .tracking(0.5)
                         Spacer(minLength: 0)
@@ -221,7 +233,8 @@ struct RootView: View {
                     // rectangle reads as a button, and was the most visible
                     // difference between this app and the web.
                     VStack(spacing: 0) {
-                        Text(item.rawValue)
+                        Text(item.title)
+
                             .scaledFont(size: 13, weight: .semibold)
                             .tracking(1.0)
                             .lineLimit(1)

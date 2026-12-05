@@ -219,7 +219,7 @@ public enum PlanSetKind: String, Codable, CaseIterable, Sendable {
 
     /// The word a set's line ends with, after its side: "30 x 12 · L drop".
     /// LIFT for iPhone's `SetKind.label` and Coach web's `kindLabel`.
-    public var label: String { self == .drop ? "drop" : "rest-pause" }
+    public var label: String { self == .drop ? String(localized: "drop") : String(localized: "rest-pause") }
 
     /// Lenient on the way in, as BACKUP-FORMAT's reader is: case and space
     /// forgiven, and a word this build does not know is straight -- never a
@@ -246,7 +246,7 @@ public enum PlanSide: String, Codable, CaseIterable, Sendable {
 
     /// The one character the Now screen, a set row and the phone's own set
     /// rows all use: "30 x 8 · L".
-    public var shortLabel: String { self == .left ? "L" : "R" }
+    public var shortLabel: String { self == .left ? String(localized: "L") : String(localized: "R") }
 
     public var opposite: PlanSide { self == .left ? .right : .left }
 
@@ -382,13 +382,13 @@ public enum HeartRateWords {
 
     /// "max 142 bpm", muted, beside a set that has a figure.
     public static func set(maxBpm: Int) -> String {
-        "max \(maxBpm) bpm"
+        String(localized: "max \(maxBpm) bpm")
     }
 
     /// "Heart rate: average 118 · max 156 bpm", for a session. Whole beats,
     /// halves away from zero, as a set's figure is rounded.
     public static func session(_ heartRate: SessionHeartRate) -> String {
-        "Heart rate: average \(whole(heartRate.averageBpm)) · max \(whole(heartRate.maxBpm)) bpm"
+        String(localized: "Heart rate: average \(whole(heartRate.averageBpm)) · max \(whole(heartRate.maxBpm)) bpm")
     }
 
     /// The same line from halves either of which may be absent, as a backup
@@ -398,10 +398,11 @@ public enum HeartRateWords {
     /// so only a hand-edited or foreign backup ever shows a half.
     public static func session(averageBpm: Double?, maxBpm: Double?) -> String? {
         let parts = [
-            averageBpm.flatMap { $0.isFinite && whole($0) > 0 ? "average \(whole($0))" : nil },
-            maxBpm.flatMap { $0.isFinite && whole($0) > 0 ? "max \(whole($0))" : nil }
+            averageBpm.flatMap { $0.isFinite && whole($0) > 0 ? String(localized: "average \(whole($0))") : nil },
+            maxBpm.flatMap { $0.isFinite && whole($0) > 0 ? String(localized: "max \(whole($0))") : nil }
+
         ].compactMap { $0 }
-        return parts.isEmpty ? nil : "Heart rate: \(parts.joined(separator: " · ")) bpm"
+        return parts.isEmpty ? nil : String(localized: "Heart rate: \(parts.joined(separator: " · ")) bpm")
     }
 
     private static func whole(_ bpm: Double) -> Int {

@@ -39,28 +39,28 @@ enum PlanLinkIntake {
 
         /// The alert's title on `LiftApp`.
         var alertTitle: String {
-            isAboutARecipe ? "Couldn't read that recipe" : "Couldn't open this plan"
+            isAboutARecipe ? String(localized: "Couldn't read that recipe") : String(localized: "Couldn't open this plan")
         }
 
         var message: String {
             switch self {
             case .notAPlanLink:
                 // Verbatim, or SwiftUI turns the address into a tappable link.
-                return "That doesn't look like a plan from a coach. Their link starts with www.dugcanlift.com/lift/#."
+                return String(localized: "That doesn't look like a plan from a coach. Their link starts with www.dugcanlift.com/lift/#.")
             case .ownLogLink:
-                return "That's the log link you send to your coach, not a plan from them. A plan comes back as a www.dugcanlift.com/lift/# link."
+                return String(localized: "That's the log link you send to your coach, not a plan from them. A plan comes back as a www.dugcanlift.com/lift/# link.")
             case .pageWithoutPlan:
-                return "The plan isn't in this address. Opening the page reads the plan and removes it from the address. Share the link from the message or email it arrived in instead."
+                return String(localized: "The plan isn't in this address. Opening the page reads the plan and removes it from the address. Share the link from the message or email it arrived in instead.")
             case .link(.notAddressedToThisDevice):
-                return "This plan isn't addressed to you. Ask your coach to send a new link for this phone."
+                return String(localized: "This plan isn't addressed to you. Ask your coach to send a new link for this phone.")
             case .link:
-                return "This plan link couldn't be read."
+                return String(localized: "This plan link couldn't be read.")
             // The kit's shared wording for the bookmarklet, word for word in
             // every build (Doug reviews it): change it in all of them or none.
             case .unreadableRecipeLink:
-                return "That recipe link could not be read, so nothing was added. Open the recipe page and tap Send to LIFT again."
+                return String(localized: "That recipe link could not be read, so nothing was added. Open the recipe page and tap Send to LIFT again.")
             case .noRecipeInLink:
-                return "That page has no recipe LIFT can read. Copy the recipe text and use Paste a recipe instead."
+                return String(localized: "That page has no recipe LIFT can read. Copy the recipe text and use Paste a recipe instead.")
             }
         }
     }

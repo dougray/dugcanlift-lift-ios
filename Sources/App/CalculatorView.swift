@@ -2,17 +2,29 @@ import SwiftUI
 import WidgetKit
 import LiftCore
 
-enum BiologicalSex: String, CaseIterable, Identifiable {
+/// A chip's words. The raw values stay English: they are what is stored.
+protocol CalculatorChoice {
+    var title: String { get }
+}
+
+enum BiologicalSex: String, CaseIterable, Identifiable, CalculatorChoice {
     case male = "Male"
     case female = "Female"
 
     var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .male: String(localized: "Male")
+        case .female: String(localized: "Female")
+        }
+    }
 }
 
 /// Multipliers and calorie math mirror the web calculator at
 /// dugcanlift-site/calculator.html exactly — same Mifflin-St Jeor formula,
 /// same activity multipliers, same goal adjustments. Keep the two in sync.
-enum ActivityLevel: String, CaseIterable, Identifiable {
+enum ActivityLevel: String, CaseIterable, Identifiable, CalculatorChoice {
     case sedentary = "Sedentary"
     case light = "Light"
     case moderate = "Moderate"
@@ -20,6 +32,16 @@ enum ActivityLevel: String, CaseIterable, Identifiable {
     case veryActive = "Very Active"
 
     var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .sedentary: String(localized: "Sedentary")
+        case .light: String(localized: "Light")
+        case .moderate: String(localized: "Moderate")
+        case .heavy: String(localized: "Heavy")
+        case .veryActive: String(localized: "Very Active")
+        }
+    }
 
     var multiplier: Double {
         switch self {
@@ -32,12 +54,20 @@ enum ActivityLevel: String, CaseIterable, Identifiable {
     }
 }
 
-enum CalorieGoal: String, CaseIterable, Identifiable {
+enum CalorieGoal: String, CaseIterable, Identifiable, CalculatorChoice {
     case cut = "Cut"
     case maintain = "Maintain"
     case bulk = "Bulk"
 
     var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .cut: String(localized: "Cut")
+        case .maintain: String(localized: "Maintain")
+        case .bulk: String(localized: "Bulk")
+        }
+    }
 
     var adjustment: Double {
         switch self {
@@ -88,13 +118,13 @@ struct CalculatorView: View {
                 VStack(alignment: .leading, spacing: Theme.cardSpacing) {
                     sexToggle
 
-                    field("Age", text: $age, keyboard: .numberPad, focus: .age)
-                    field("Weight (\(weightUnit.abbreviation))", text: $weightText, keyboard: .decimalPad, focus: .weight)
+                    field(String(localized: "Age"), text: $age, keyboard: .numberPad, focus: .age)
+                    field(String(localized: "Weight (\(weightUnit.abbreviation))"), text: $weightText, keyboard: .decimalPad, focus: .weight)
                     if metricHeight {
-                        field("Height (cm)", text: $heightCmText, keyboard: .decimalPad, focus: .heightCm)
+                        field(String(localized: "Height (cm)"), text: $heightCmText, keyboard: .decimalPad, focus: .heightCm)
                     } else {
-                        field("Height (ft)", text: $heightFt, keyboard: .numberPad, focus: .heightFt)
-                        field("Height (in)", text: $heightIn, keyboard: .numberPad, focus: .heightIn)
+                        field(String(localized: "Height (ft)"), text: $heightFt, keyboard: .numberPad, focus: .heightFt)
+                        field(String(localized: "Height (in)"), text: $heightIn, keyboard: .numberPad, focus: .heightIn)
                     }
 
                     Text("Activity")
@@ -137,7 +167,7 @@ struct CalculatorView: View {
     private var sexToggle: some View {
         HStack(spacing: 10) {
             ForEach(BiologicalSex.allCases) { option in
-                LiftChip(label: option.rawValue, isSelected: sex == option) {
+                LiftChip(label: option.title, isSelected: sex == option) {
                     sex = option
                 }
             }
@@ -175,13 +205,14 @@ struct CalculatorView: View {
 
     // MARK: Chip rows
 
-    private func chipRow<T: Hashable & Identifiable & RawRepresentable>(
+    private func chipRow<T: Hashable & Identifiable & RawRepresentable & CalculatorChoice>(
         _ items: [T], selection: T, onSelect: @escaping (T) -> Void
     ) -> some View where T.RawValue == String {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 10) {
                 ForEach(items) { item in
-                    LiftChip(label: item.rawValue, isSelected: item == selection) {
+                    LiftChip(label: item.title, isSelected: item == selection) {
+
                         onSelect(item)
                     }
                 }
@@ -234,10 +265,10 @@ struct CalculatorView: View {
                     Text("\(Int(result.calories)) kcal / day")
                         .font(Theme.figure)
                         .foregroundStyle(Theme.textPrimary)
-                    StatRow(label: "Protein", value: "\(Int(result.proteinG)) g")
-                    StatRow(label: "Fat", value: "\(Int(result.fatG)) g")
-                    StatRow(label: "Carbs", value: "\(Int(result.carbsG)) g")
-                    StatRow(label: "Fiber", value: "\(Int(result.fiberG)) g")
+                    StatRow(label: String(localized: "Protein"), value: "\(Int(result.proteinG)) g")
+                    StatRow(label: String(localized: "Fat"), value: "\(Int(result.fatG)) g")
+                    StatRow(label: String(localized: "Carbs"), value: "\(Int(result.carbsG)) g")
+                    StatRow(label: String(localized: "Fiber"), value: "\(Int(result.fiberG)) g")
                 }
             }
 

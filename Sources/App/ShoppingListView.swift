@@ -224,7 +224,7 @@ struct ShoppingListView: View {
             .buttonStyle(.bordered)
 
             Button {
-                TextPrinting.present(title: "Shopping list", text: text)
+                TextPrinting.present(title: String(localized: "Shopping list"), text: text)
             } label: {
                 Label("Print", systemImage: "printer")
                     .frame(maxWidth: .infinity)
@@ -344,7 +344,8 @@ struct ShoppingListView: View {
         let snapshot = ShoppingRows.Added(item)
         let wasTicked = row.checked
         ShoppingListEdits.remove([id], in: context)
-        UndoToastCenter.shared.show("Removed \(row.name)") { [context] in
+        UndoToastCenter.shared.show(String(localized: "Removed \(row.name)")) { [context] in
+
             ShoppingListEdits.restore([snapshot], in: context)
             if wasTicked { ShoppingListEdits.toggle(row.tickKey, in: context) }
         }

@@ -26,8 +26,16 @@ enum RoadFoodAllergens {
 
     static func label(_ allergen: String) -> String {
         switch allergen {
-        case "tree-nuts": "Tree nuts"
-        case "egg": "Egg"
+        case "tree-nuts": String(localized: "Tree nuts")
+        case "egg": String(localized: "Egg")
+        case "milk": String(localized: "Milk")
+        case "fish": String(localized: "Fish")
+        case "shellfish": String(localized: "Shellfish")
+        case "peanuts": String(localized: "Peanuts")
+        case "wheat": String(localized: "Wheat")
+        case "soy": String(localized: "Soy")
+        case "sesame": String(localized: "Sesame")
+
         default: allergen.prefix(1).uppercased() + allergen.dropFirst()
         }
     }
@@ -77,15 +85,17 @@ enum RoadFoodAllergens {
     /// nil when the chart says nothing about the item.
     static func containsLine(_ item: RoadFoodItem) -> String? {
         guard let stated = item.allergens else { return nil }
-        if stated.isEmpty { return "Contains none of the allergens its chart lists" }
-        return "Contains " + ListFormatter.localizedString(byJoining: stated.map { label($0).lowercased() })
+        if stated.isEmpty { return String(localized: "Contains none of the allergens its chart lists") }
+        return String(localized: "Contains \(ListFormatter.localizedString(byJoining: stated.map { label($0).lowercased() }))")
     }
 
     /// "Milk and egg not stated", for a shown row while something is avoided.
     static func notStatedLine(_ verdict: Verdict) -> String? {
         guard case let .notStated(list) = verdict, !list.isEmpty else { return nil }
         let names = ListFormatter.localizedString(byJoining: list.map { label($0).lowercased() })
-        return names.prefix(1).uppercased() + names.dropFirst() + " not stated"
+        let line = String(localized: "\(names) not stated")
+        return line.prefix(1).uppercased() + line.dropFirst()
+
     }
 
     /// The note under the Avoid row, after the hidden count: where the
@@ -93,13 +103,12 @@ enum RoadFoodAllergens {
     /// is the gas station, whose snacks carry no allergen chart.
     static func sourceNote(chainName: String?, hasChart: Bool, statesCoverage: Bool) -> String {
         guard let chainName, hasChart else {
-            return "This place publishes no allergen chart LIFT can read, so nothing is marked either way."
+            return String(localized: "This place publishes no allergen chart LIFT can read, so nothing is marked either way.")
         }
         if statesCoverage {
-            return "From the allergen chart \(chainName) publishes, which doesn't cover cross-contact. Check with the restaurant."
+            return String(localized: "From the allergen chart \(chainName) publishes, which doesn't cover cross-contact. Check with the restaurant.")
         }
-        return "From the allergen chart \(chainName) publishes. It says what items contain, not which allergens it covers, "
-            + "so nothing is marked free of anything. It doesn't cover cross-contact either. Check with the restaurant."
+        return String(localized: "From the allergen chart \(chainName) publishes. It says what items contain, not which allergens it covers, so nothing is marked free of anything. It doesn't cover cross-contact either. Check with the restaurant.")
     }
 
     static func load(from defaults: UserDefaults = .standard) -> Set<String> {

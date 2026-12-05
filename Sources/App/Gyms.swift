@@ -76,7 +76,7 @@ struct GymState: Codable, Equatable {
     @discardableResult
     mutating func add(named name: String, id: String = UUID().uuidString) -> Gym {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let gym = Gym(id: id, name: trimmed.isEmpty ? "Gym \(gyms.count + 1)" : trimmed, notOwned: [],
+        let gym = Gym(id: id, name: trimmed.isEmpty ? String(localized: "Gym \(gyms.count + 1)") : trimmed, notOwned: [],
                       pounds: .standard(for: .pounds), kilograms: .standard(for: .kilograms),
                       dumbbellsPounds: Gyms.defaultDumbbells(for: .pounds),
                       dumbbellsKilograms: Gyms.defaultDumbbells(for: .kilograms))
@@ -95,7 +95,7 @@ struct GymState: Codable, Equatable {
 
 enum Gyms {
     static let storageKey = "gyms"
-    static let firstName = "My gym"
+    static let firstName = String(localized: "My gym")
 
     /// 5 to 100 lb by 5, or 2.5 to 40 kg by 2.5.
     static func defaultDumbbells(for unit: WeightUnit) -> [Double] {
@@ -105,7 +105,7 @@ enum Gyms {
 
     /// "Reset to 5 to 100 lb" / "Reset to 2.5 to 40 kg".
     static func resetLabel(_ unit: WeightUnit) -> String {
-        unit == .pounds ? "Reset to 5 to 100 lb" : "Reset to 2.5 to 40 kg"
+        unit == .pounds ? String(localized: "Reset to 5 to 100 lb") : String(localized: "Reset to 2.5 to 40 kg")
     }
 
     /// Finite weights above 0, to 0.01, without repeats, lightest first.
@@ -165,7 +165,7 @@ enum Gyms {
     }
 
     static func deleteQuestion(_ name: String) -> String {
-        "Delete \(name)? Its equipment, plates and dumbbells go with it. Your training log doesn't change."
+        String(localized: "Delete \(name)? Its equipment, plates and dumbbells go with it. Your training log doesn't change.")
     }
 
     // MARK: - Dumbbells and the next weight

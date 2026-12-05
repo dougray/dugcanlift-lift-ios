@@ -21,9 +21,9 @@ enum SetSide: String, Codable, CaseIterable, Identifiable, Sendable {
 
     /// The one character a set row, a header count and a coach's session list
     /// all use: "185 x 5 L".
-    var shortLabel: String { self == .left ? "L" : "R" }
+    var shortLabel: String { self == .left ? String(localized: "L") : String(localized: "R") }
 
-    var displayName: String { self == .left ? "Left" : "Right" }
+    var displayName: String { self == .left ? String(localized: "Left") : String(localized: "Right") }
 
     var opposite: SetSide { self == .left ? .right : .left }
 
@@ -81,13 +81,14 @@ enum SetSide: String, Codable, CaseIterable, Identifiable, Sendable {
         let left = sides.filter { $0 == .left }.count
         let right = sides.filter { $0 == .right }.count
         let both = sides.filter { $0 == nil }.count
-        let text = "L \(left) · R \(right)"
-        return both > 0 ? "\(text) · \(both) both" : text
+        let text = String(localized: "L \(left) · R \(right)")
+        return both > 0 ? String(localized: "\(text) · \(both) both") : text
     }
 
     /// "L" and "R" are a column heading, not a word. What a screen reader is
     /// handed instead, wherever a side is announced.
-    var spokenLabel: String { self == .left ? "left" : "right" }
+    var spokenLabel: String { self == .left ? String(localized: "left") : String(localized: "right") }
+
 
     /// `countsLabel`, said: "left 3, right 3, 2 both". Built from the same
     /// counts as the label rather than by picking the label apart.
@@ -95,8 +96,8 @@ enum SetSide: String, Codable, CaseIterable, Identifiable, Sendable {
         let left = sides.filter { $0 == .left }.count
         let right = sides.filter { $0 == .right }.count
         let both = sides.filter { $0 == nil }.count
-        let text = "left \(left), right \(right)"
-        return both > 0 ? "\(text), \(both) both" : text
+        let text = String(localized: "left \(left), right \(right)")
+        return both > 0 ? String(localized: "\(text), \(both) both") : text
     }
 }
 

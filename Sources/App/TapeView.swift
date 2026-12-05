@@ -12,12 +12,14 @@ import LiftCore
 /// kilogram reader. **Shown, never graded**: no goal line, no color, no
 /// "lost".
 enum TapeRules {
-    static let footer = "Measure the same way each time: relaxed, tape level, not pulled tight."
+    static let footer = String(localized: "Measure the same way each time: relaxed, tape level, not pulled tight.")
     /// LIFT web's words over the fields, in the reader's unit.
     static func todayLine(_ unit: WeightUnit) -> String {
-        "Today, in \(unit == .pounds ? "inches" : "centimeters"). Leave a site blank if you didn't measure it."
+        unit == .pounds
+            ? String(localized: "Today, in inches. Leave a site blank if you didn't measure it.")
+            : String(localized: "Today, in centimeters. Leave a site blank if you didn't measure it.")
     }
-    static let oneReading = "One reading in the last 90 days. A line needs two."
+    static let oneReading = String(localized: "One reading in the last 90 days. A line needs two.")
 
     /// What a site's field shows and takes: inches for a pound reader,
     /// centimeters for a kilogram one.
@@ -135,14 +137,16 @@ struct TapeMeasurementsView: View {
                                     .keyboardType(.decimalPad)
                                     .multilineTextAlignment(.trailing)
                                     .frame(maxWidth: 90)
-                                    .accessibilityLabel("\(site.label), \(unit == .pounds ? "inches" : "centimeters")")
+                                    .accessibilityLabel(unit == .pounds ? String(localized: "\(site.label), inches") : String(localized: "\(site.label), centimeters"))
+
                                 Text(TapeRules.unitLabel(unit))
                                     .foregroundStyle(.secondary)
                                     .accessibilityHidden(true)
                             }
                         }
                     }
-                    Button(saved ? "Saved" : "Save") { save() }
+                    Button(saved ? String(localized: "Saved") : String(localized: "Save"))
+ { save() }
                         .disabled(saved)
                 } header: {
                     Text(TapeRules.todayLine(unit))
@@ -160,8 +164,8 @@ struct TapeMeasurementsView: View {
                                                value: "\(TapeRules.text(centimeters: reading.centimeters, unit: unit)) · \(dayLabel(reading.dayKey))")
                                     .foregroundStyle(Theme.textPrimary)
                             }
-                            .accessibilityHint(opened == reading.site ? "Hides the last 90 days"
-                                               : "Shows the last 90 days as a line")
+                            .accessibilityHint(opened == reading.site ? String(localized: "Hides the last 90 days")
+                                               : String(localized: "Shows the last 90 days as a line"))
                             if opened == reading.site { chart(reading.site) }
                         }
                     }
@@ -235,9 +239,9 @@ struct TapeMeasurementsView: View {
             ForEach(points, id: \.dayKey) { point in
                 let date = DayKey.date(from: point.dayKey) ?? .now
                 let value = TapeRules.number(centimeters: point.centimeters, unit: unit)
-                LineMark(x: .value("Day", date), y: .value(site.label, value))
+                LineMark(x: .value(String(localized: "Day"), date), y: .value(site.label, value))
                     .foregroundStyle(Theme.accent)
-                PointMark(x: .value("Day", date), y: .value(site.label, value))
+                PointMark(x: .value(String(localized: "Day"), date), y: .value(site.label, value))
                     .foregroundStyle(Theme.accent)
                     .symbolSize(18)
             }

@@ -79,13 +79,13 @@ struct HomeView: View {
                                         .foregroundStyle(Theme.textSecondary)
                                 }
 
-                                MacroProgressRow(label: "Protein", current: totals.proteinG,
+                                MacroProgressRow(label: String(localized: "Protein"), current: totals.proteinG,
                                                  goal: goalProtein, unit: "g")
-                                MacroProgressRow(label: "Fat", current: totals.fatG,
+                                MacroProgressRow(label: String(localized: "Fat"), current: totals.fatG,
                                                  goal: goalFat, unit: "g")
-                                MacroProgressRow(label: "Carbs", current: totals.carbsG,
+                                MacroProgressRow(label: String(localized: "Carbs"), current: totals.carbsG,
                                                  goal: goalCarbs, unit: "g")
-                                MacroProgressRow(label: "Fiber", current: totals.fiberG ?? 0,
+                                MacroProgressRow(label: String(localized: "Fiber"), current: totals.fiberG ?? 0,
                                                  goal: goalFiber, unit: "g")
                             }
                         }
@@ -101,16 +101,17 @@ struct HomeView: View {
                                 // A filled pill, as the browser build renders a
                                 // primary action. Bare accent text reads as a link
                                 // and is easy to miss next to the web's button.
-                                LiftButton("Set my goal") { showingCalculator = true }
+                                LiftButton(String(localized: "Set my goal")) { showingCalculator = true }
                                     .padding(.top, 8)
                             }
                         }
                     }
 
-                    LiftCard(title: "Steps") {
+                    LiftCard(title: String(localized: "Steps")) {
                         VStack(alignment: .leading, spacing: 10) {
-                            MacroProgressRow(label: "Today", current: todaySteps,
-                                             goal: goalSteps, unit: "steps")
+                            MacroProgressRow(label: String(localized: "Today"), current: todaySteps,
+                                             goal: goalSteps, unit: String(localized: "steps"))
+
                             // HealthKit never says whether reading steps was
                             // refused, so no steps after LIFT has asked may be
                             // either. Say where they come from and where to
@@ -135,7 +136,7 @@ struct HomeView: View {
                         }
                     }
 
-                    LiftCard(title: "Training") {
+                    LiftCard(title: String(localized: "Training")) {
                         if let day, day.totalSetCount > 0 {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(day.name.isEmpty ? day.focus.displayName : day.name)
@@ -154,13 +155,13 @@ struct HomeView: View {
 
                     BodyWeightCard()
 
-                    LiftCard(title: "Fuel so far today") {
+                    LiftCard(title: String(localized: "Fuel so far today")) {
                         VStack(spacing: 9) {
-                            StatRow(label: "Calories", value: "\(Int(totals.calories)) kcal")
-                            StatRow(label: "Protein", value: "\(Int(totals.proteinG)) g")
-                            StatRow(label: "Carbs", value: "\(Int(totals.carbsG)) g")
-                            StatRow(label: "Fat", value: "\(Int(totals.fatG)) g")
-                            StatRow(label: "Fiber", value: "\(Int(totals.fiberG ?? 0)) g")
+                            StatRow(label: String(localized: "Calories"), value: "\(Int(totals.calories)) kcal")
+                            StatRow(label: String(localized: "Protein"), value: "\(Int(totals.proteinG)) g")
+                            StatRow(label: String(localized: "Carbs"), value: "\(Int(totals.carbsG)) g")
+                            StatRow(label: String(localized: "Fat"), value: "\(Int(totals.fatG)) g")
+                            StatRow(label: String(localized: "Fiber"), value: "\(Int(totals.fiberG ?? 0)) g")
                             // Saturated fat, sugar and sodium, when any food today
                             // recorded them. Totals only, never against a goal.
                             NutrientTotalRows(totals: NutrientDetailsDisplay.dayTotals(todaysFood.map(\.nutrition)))
@@ -198,7 +199,7 @@ struct HomeView: View {
     }
 
     private var calorieHeadline: String {
-        if totals.calories == 0 { return "Nothing logged" }
+        if totals.calories == 0 { return String(localized: "Nothing logged") }
         return remaining?.calorieHeadline ?? ""
     }
 }

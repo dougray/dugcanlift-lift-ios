@@ -10,11 +10,12 @@ enum DoughPercentField: String, CaseIterable, Identifiable, Sendable {
 
     var label: String {
         switch self {
-        case .hydration: "Water %"
-        case .salt: "Salt %"
-        case .yeast: "Yeast %"
-        case .oil: "Olive oil %"
-        case .sugar: "Sugar %"
+        case .hydration: String(localized: "Water") + " %"
+        case .salt: String(localized: "Salt") + " %"
+        case .yeast: String(localized: "Yeast") + " %"
+        case .oil: String(localized: "Olive oil") + " %"
+        case .sugar: String(localized: "Sugar") + " %"
+
         }
     }
 

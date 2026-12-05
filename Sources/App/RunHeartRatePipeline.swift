@@ -191,13 +191,14 @@ enum RunHeartRateWords {
     }
 
     static func source(_ name: String) -> String {
-        name == RunHeartRateFinish.healthSource ? "from Health, after the run" : "from \(name)"
+        name == RunHeartRateFinish.healthSource ? String(localized: "from Health, after the run") : String(localized: "from \(name)")
+
     }
 
     /// nil unless both figures exist and are real: blank is never a zero.
     static func summary(average: Int?, max: Int?) -> String? {
         guard let average, let max, average > 0, max > 0 else { return nil }
-        return "Avg \(average) · Max \(max) bpm"
+        return String(localized: "Avg \(average) · Max \(max) bpm")
     }
 
     static func line(for activity: OutdoorActivity) -> (summary: String, source: String?)? {

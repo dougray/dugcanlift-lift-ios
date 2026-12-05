@@ -43,7 +43,7 @@ struct RoutinesView: View {
                 // A named folder is a rotation, so it reads in rotation order
                 // (`RoutineRotation.ordered`); the default folder stays newest
                 // first.
-                guard !folder.isEmpty else { return (folder: "Routines", routines: routines) }
+                guard !folder.isEmpty else { return (folder: String(localized: "Routines"), routines: routines) }
                 let order = RoutineRotation.ordered(routines.map(RoutineRotation.member)).map(\.id)
                 return (folder: folder,
                         routines: routines.sorted { order.firstIndex(of: $0.id)! < order.firstIndex(of: $1.id)! })
@@ -168,7 +168,7 @@ struct RoutinesView: View {
                 // saying otherwise would cover them.
                 if routines.isEmpty && unclaimedStarters.isEmpty {
                     ContentUnavailableView(
-                        "No Routines Yet",
+                        String(localized: "No Routines Yet"),
                         systemImage: "list.bullet.rectangle",
                         description: Text("Save a workout as a routine, or accept one from your coach.")
                     )
@@ -213,7 +213,7 @@ private struct RoutineRow: View {
                         .foregroundStyle(Theme.accentText)
                 }
             }
-            Text("\(routine.orderedExercises.count) exercise\(routine.orderedExercises.count == 1 ? "" : "s")")
+            Text("\(routine.orderedExercises.count) exercises")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             if !groups.isEmpty {

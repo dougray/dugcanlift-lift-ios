@@ -41,7 +41,8 @@ struct ExerciseListView: View {
             }
             NavigationLink("Add Exercise") { ExercisePickerView() }
         }
-        .navigationTitle(session.draft?.name ?? "Workout")
+        .navigationTitle(session.draft?.name ?? String(localized: "Workout"))
+
     }
 }
 

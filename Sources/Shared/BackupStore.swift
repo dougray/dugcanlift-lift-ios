@@ -461,7 +461,8 @@ enum BackupStore {
             root["app"] as? String == app,
             let payload = root["data"] as? [String: Any]
         else {
-            return RestoreResult(added: 0, ok: false, problem: "That file isn't a LIFT backup.")
+            return RestoreResult(added: 0, ok: false, problem: String(localized: "That file isn't a LIFT backup."))
+
         }
 
         let ext = root["ext"] as? [String: Any] ?? [:]

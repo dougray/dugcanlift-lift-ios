@@ -10,8 +10,8 @@ public enum OutdoorActivityType: String, Codable, CaseIterable, Identifiable, Se
 
     public var displayName: String {
         switch self {
-        case .run:  return "Run"
-        case .hike: return "Hike"
+        case .run: return String(localized: "Run")
+        case .hike: return String(localized: "Hike")
         }
     }
 }

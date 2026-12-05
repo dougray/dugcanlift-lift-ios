@@ -22,7 +22,7 @@ struct Barcode: Equatable, Hashable {
     /// `printedDigits`). Never stored, compared or looked up.
     let printed: String
 
-    static let didNotScanCleanlyMessage = "That barcode didn't scan cleanly. Try again."
+    static let didNotScanCleanlyMessage = String(localized: "That barcode didn't scan cleanly. Try again.")
 
     static func == (lhs: Barcode, rhs: Barcode) -> Bool { lhs.normalised == rhs.normalised }
     func hash(into hasher: inout Hasher) { hasher.combine(normalised) }

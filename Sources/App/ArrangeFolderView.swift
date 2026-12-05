@@ -53,7 +53,7 @@ struct ArrangeFolderView: View {
                                 booked: booked, locked: locked)
                         }
                         if !locked {
-                            Text(exercises.isEmpty ? "Drag an exercise here" : "Move here")
+                            Text(exercises.isEmpty ? String(localized: "Drag an exercise here") : String(localized: "Move here"))
                                 .font(.caption)
                                 .foregroundStyle(Theme.textSecondary)
                                 .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)

@@ -83,12 +83,12 @@ struct RecipeCatalogView: View {
     @ViewBuilder
     private var list: some View {
         if loadFailed {
-            card { detailText("The recipe catalog could not be opened.") }
+            card { detailText(String(localized: "The recipe catalog could not be opened.")) }
         } else if entries.isEmpty {
             card {
                 detailText(query.trimmingCharacters(in: .whitespaces).count >= 2
-                           ? "Nothing matches that."
-                           : "Loading…")
+                           ? String(localized: "Nothing matches that.")
+                           : String(localized: "Loading…"))
             }
         } else {
             ForEach(entries) { entry in
@@ -174,7 +174,7 @@ struct RecipeCatalogView: View {
                 }
 
                 if let prep = recipe.prepMinutes, let cook = recipe.cookMinutes {
-                    detailText("\(prep) min prep · \(cook) min cook")
+                    detailText(String(localized: "\(prep) min prep · \(cook) min cook"))
                 }
             }
         }
@@ -233,10 +233,10 @@ struct RecipeCatalogView: View {
                         .font(Theme.body)
                         .foregroundStyle(Theme.textPrimary)
                     detailText(recipe.needsServings
-                               ? "Per serving at \(CookFormat.servingsLabel(servings))."
-                               : "Per serving, as published.")
+                               ? String(localized: "Per serving at \(CookFormat.servingsLabel(servings)).")
+                               : String(localized: "Per serving, as published."))
                 } else {
-                    detailText("None.")
+                    detailText(String(localized: "None."))
                 }
 
                 if let note = recipe.nutritionNote { detailText(note) }

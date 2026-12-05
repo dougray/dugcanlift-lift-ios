@@ -28,7 +28,7 @@ struct TrainingYearCard: View {
         let counts = setsByDay
         let weeks = TrainingYear.weeks(setsByDay: counts, today: .now)
         let total = TrainingYear.trainingDays(setsByDay: counts, today: .now)
-        LiftCard(title: "Your year") {
+        LiftCard(title: String(localized: "Your year")) {
             VStack(alignment: .leading, spacing: 10) {
                 Text(total == 1 ? "1 training day in the last 12 months"
                      : "\(total) training days in the last 12 months")
@@ -107,7 +107,7 @@ struct MusclesThisWeekCard: View {
 
     var body: some View {
         let result = result
-        LiftCard(title: "Muscles this week") {
+        LiftCard(title: String(localized: "Muscles this week")) {
             VStack(alignment: .leading, spacing: 8) {
                 if result.trained.isEmpty {
                     Text("No working sets yet this week.")
@@ -148,6 +148,7 @@ struct MusclesThisWeekCard: View {
                     Text(result.unplacedSets == 1
                          ? "1 set is from an exercise LIFT can't place on a muscle."
                          : "\(result.unplacedSets) sets are from exercises LIFT can't place on a muscle.")
+
                         .font(Theme.detail)
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -197,7 +198,7 @@ struct BodyWeightCard: View {
 
     var body: some View {
         let points = points
-        LiftCard(title: "Body weight") {
+        LiftCard(title: String(localized: "Body weight")) {
             VStack(alignment: .leading, spacing: 10) {
                 if let line = BodyWeightTrend.summary(points, goalKg: goalKg > 0 ? goalKg : nil, unit: unit) {
                     Text(line)
@@ -229,14 +230,14 @@ struct BodyWeightCard: View {
     private func chart(_ points: [BodyWeightTrend.Point]) -> some View {
         Chart {
             ForEach(points, id: \.date) { point in
-                LineMark(x: .value("Day", point.date), y: .value("Weight", unit.fromKilograms(point.weightKg)))
+                LineMark(x: .value(String(localized: "Day"), point.date), y: .value(String(localized: "Weight"), unit.fromKilograms(point.weightKg)))
                     .foregroundStyle(Theme.accent)
-                PointMark(x: .value("Day", point.date), y: .value("Weight", unit.fromKilograms(point.weightKg)))
+                PointMark(x: .value(String(localized: "Day"), point.date), y: .value(String(localized: "Weight"), unit.fromKilograms(point.weightKg)))
                     .foregroundStyle(Theme.accent)
                     .symbolSize(18)
             }
             if goalKg > 0 {
-                RuleMark(y: .value("Goal", unit.fromKilograms(goalKg)))
+                RuleMark(y: .value(String(localized: "Goal"), unit.fromKilograms(goalKg)))
                     .foregroundStyle(Theme.textSecondary)
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                     .annotation(position: .top, alignment: .leading) {

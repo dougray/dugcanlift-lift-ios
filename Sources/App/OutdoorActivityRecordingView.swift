@@ -47,7 +47,7 @@ struct OutdoorActivityRecordingView: View {
         Group {
             if tracker.authorizationStatus == .denied || tracker.authorizationStatus == .restricted {
                 ContentUnavailableView(
-                    "Location Access Needed",
+                    String(localized: "Location Access Needed"),
                     systemImage: "location.slash",
                     description: Text("Enable location access for Lift in Settings to record a route.")
                 )
@@ -102,7 +102,7 @@ struct OutdoorActivityRecordingView: View {
                     }
                 }
                 .confirmationDialog(
-                    "Discard this \(activityType.displayName.lowercased())?",
+                    String(localized: "Discard this \(activityType.displayName.lowercased())?"),
                     isPresented: $confirmingDiscard,
                     titleVisibility: .visible
                 ) {
@@ -130,11 +130,11 @@ struct OutdoorActivityRecordingView: View {
     private var statsRow: some View {
         let stats = stats
         return HStack {
-            statColumn("Time", stats.elapsedText)
+            statColumn(String(localized: "Time"), stats.elapsedText)
             Spacer()
-            statColumn("Distance", stats.distanceText(unit: unit))
+            statColumn(String(localized: "Distance"), stats.distanceText(unit: unit))
             Spacer()
-            statColumn("Pace", stats.paceText(unit: unit))
+            statColumn(String(localized: "Pace"), stats.paceText(unit: unit))
         }
     }
 

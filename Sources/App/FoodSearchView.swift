@@ -301,7 +301,7 @@ struct FoodSearchView: View {
         // At the top and always visible. Left to itself iOS 26 puts a sheet's
         // search field at the bottom, under the results it filters.
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
-                    prompt: "Search foods")
+                    prompt: String(localized: "Search foods"))
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") { dismiss() }
@@ -324,13 +324,13 @@ struct FoodSearchView: View {
     private var actionRows: some View {
         VStack(spacing: 0) {
             if scanAvailability != .unsupported {
-                actionRow("Scan a barcode", systemImage: "barcode.viewfinder",
-                          hint: "Opens the camera to read a food's barcode.") {
+                actionRow(String(localized: "Scan a barcode"), systemImage: "barcode.viewfinder",
+                          hint: String(localized: "Opens the camera to read a food's barcode.")) {
                     startScan()
                 }
             }
-            actionRow("Add food by hand", systemImage: "square.and.pencil",
-                      hint: "For a food that is not in the database. Macros per 100 g.") {
+            actionRow(String(localized: "Add food by hand"), systemImage: "square.and.pencil",
+                      hint: String(localized: "For a food that is not in the database. Macros per 100 g.")) {
                 addByHand()
             }
         }
@@ -363,9 +363,9 @@ struct FoodSearchView: View {
                 // Without the database, by hand is the only way to log,
                 // so whatever was typed comes along.
                 if trimmedQuery.isEmpty {
-                    LiftButton("Add food by hand") { addByHand() }
+                    LiftButton(String(localized: "Add food by hand")) { addByHand() }
                 } else {
-                    LiftButton("Add \u{201C}\(trimmedQuery)\u{201D} by hand") { addByHand(named: trimmedQuery) }
+                    LiftButton(String(localized: "Add \u{201C}\(trimmedQuery)\u{201D} by hand")) { addByHand(named: trimmedQuery) }
                 }
             }
         } else if let typedCode {
@@ -376,7 +376,7 @@ struct FoodSearchView: View {
             } description: {
                 Text("Check the spelling or try a new search.")
             } actions: {
-                LiftButton("Add \u{201C}\(trimmedQuery)\u{201D} by hand") { addByHand(named: trimmedQuery) }
+                LiftButton(String(localized: "Add \u{201C}\(trimmedQuery)\u{201D} by hand")) { addByHand(named: trimmedQuery) }
             }
         } else {
             List {
@@ -449,7 +449,7 @@ struct FoodSearchView: View {
             } description: {
                 Text(BarcodeLookup.notFoundMessage)
             } actions: {
-                LiftButton("Enter it") { enter(code) }
+                LiftButton(String(localized: "Enter it")) { enter(code) }
             }
         }
     }
@@ -622,7 +622,7 @@ struct FoodSearchView: View {
             Text(LoggableFood.rememberedLine)
                 .font(Theme.detail)
                 .foregroundStyle(Theme.textSecondary)
-            LiftButton("Edit", isGhost: true) { sheet = .remembered(code: code) }
+            LiftButton(String(localized: "Edit"), isGhost: true) { sheet = .remembered(code: code) }
                 .accessibilityLabel(RememberedFoodWords.editTitle)
             Button(RememberedFoodWords.forgetButton, role: .destructive) {
                 confirmingForget = true

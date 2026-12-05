@@ -77,18 +77,20 @@ enum PlanLinkExtractor {
     /// is compiled into the share extension, which must not.
     static func summary(of payload: PlanPayload, roadPickCount: Int = 0) -> String {
         let name = payload.n.trimmingCharacters(in: .whitespacesAndNewlines)
-        var parts = ["Plan from \(name.isEmpty ? "your coach" : name)"]
-        func count(_ n: Int, _ singular: String, _ plural: String) {
-            if n > 0 { parts.append("\(n) \(n == 1 ? singular : plural)") }
-        }
-        count(payload.w?.count ?? 0, "workout", "workouts")
-        count(payload.r?.count ?? 0, "recipe", "recipes")
-        count(payload.m?.count ?? 0, "planned meal", "planned meals")
-        count(payload.k?.count ?? 0, "scheduled day", "scheduled days")
+        var parts = [name.isEmpty ? String(localized: "Plan from your coach") : String(localized: "Plan from \(name)")]
+        let workouts = payload.w?.count ?? 0
+        let recipes = payload.r?.count ?? 0
+        let meals = payload.m?.count ?? 0
+        let days = payload.k?.count ?? 0
+        if workouts > 0 { parts.append(String(localized: "\(workouts) workouts")) }
+        if recipes > 0 { parts.append(String(localized: "\(recipes) recipes")) }
+        if meals > 0 { parts.append(String(localized: "\(meals) planned meals")) }
+        if days > 0 { parts.append(String(localized: "\(days) scheduled days")) }
         // `rf` is not on `PlanPayload` (see `RoadPickLink`), so the caller
         // passes the count. Named like the other halves, so a send that is
         // only picks is not described as an empty plan.
-        count(roadPickCount, "Road Food pick", "Road Food picks")
+        if roadPickCount > 0 { parts.append(String(localized: "\(roadPickCount) Road Food picks")) }
+
         return parts.joined(separator: " · ")
     }
 

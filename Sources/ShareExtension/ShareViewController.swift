@@ -229,7 +229,7 @@ struct SharePlanView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.top, 24)
         case .ready(let summary, _):
-            LiftCard(title: "Send to LIFT") {
+            LiftCard(title: String(localized: "Send to LIFT")) {
                 Text(summary)
                     .font(.headline)
                     .foregroundStyle(Theme.textPrimary)
@@ -272,7 +272,7 @@ struct SharePlanView: View {
                     .foregroundStyle(Theme.textSecondary)
             }
         case let .recipe(name, servings, _):
-            LiftCard(title: "Add to LIFT") {
+            LiftCard(title: String(localized: "Add to LIFT")) {
                 Text("Add \(name)")
                     .font(.headline)
                     .foregroundStyle(Theme.textPrimary)
@@ -302,14 +302,14 @@ struct SharePlanView: View {
     /// address" appeared as both and read like a stutter.
     private func title(for refusal: PlanLinkIntake.Refusal) -> String {
         switch refusal {
-        case .notAPlanLink:           return "That isn't a plan link"
-        case .ownLogLink:             return "This link goes the other way"
-        case .pageWithoutPlan:        return "Shared from the open page"
-        case .link(.notAddressedToThisDevice): return "This plan isn't for this phone"
-        case .link:                   return "This plan link couldn't be read"
+        case .notAPlanLink:           return String(localized: "That isn't a plan link")
+        case .ownLogLink:             return String(localized: "This link goes the other way")
+        case .pageWithoutPlan:        return String(localized: "Shared from the open page")
+        case .link(.notAddressedToThisDevice): return String(localized: "This plan isn't for this phone")
+        case .link:                   return String(localized: "This plan link couldn't be read")
         // Only `IncomingLink.open` refuses these, and the share sheet never
         // asks it; listed so the switch stays exhaustive.
-        case .unreadableRecipeLink, .noRecipeInLink: return "Couldn't read that recipe"
+        case .unreadableRecipeLink, .noRecipeInLink: return String(localized: "Couldn't read that recipe")
         }
     }
 }

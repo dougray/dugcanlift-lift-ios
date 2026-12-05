@@ -19,9 +19,7 @@ struct BackupSection: View {
 
     var body: some View {
         Section("Your data") {
-            Text("Everything you log stays on this device. There is no account to "
-                 + "log back into, so a reinstall or a new device takes it all with "
-                 + "it. A backup file is the only copy that survives.")
+            Text("Everything you log stays on this device. There is no account to log back into, so a reinstall or a new device takes it all with it. A backup file is the only copy that survives.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
 
@@ -30,7 +28,7 @@ struct BackupSection: View {
                     document = BackupDocument(data: try BackupStore.build(context: context))
                     exporting = true
                 } catch {
-                    message = "Could not build the backup."
+                    message = String(localized: "Could not build the backup.")
                 }
             }
 
@@ -48,14 +46,14 @@ struct BackupSection: View {
             contentType: .json,
             defaultFilename: "lift-\(BackupStore.todayKey())"
         ) { result in
-            message = (try? result.get()) != nil ? "Backup saved." : "Could not save the backup."
+            message = (try? result.get()) != nil ? String(localized: "Backup saved.") : String(localized: "Could not save the backup.")
         }
         .fileImporter(
             isPresented: $importing,
             allowedContentTypes: [.json, .plainText]
         ) { result in
             guard let url = try? result.get() else {
-                message = "Could not read that file."
+                message = String(localized: "Could not read that file.")
                 return
             }
             // A file coming from Files or iCloud Drive is security-scoped.
@@ -63,16 +61,16 @@ struct BackupSection: View {
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
 
             guard let data = try? Data(contentsOf: url) else {
-                message = "Could not read that file."
+                message = String(localized: "Could not read that file.")
                 return
             }
             let outcome = BackupStore.restore(context: context, from: data)
             message = {
-                if !outcome.ok { return outcome.problem ?? "That file isn't a LIFT backup." }
+                if !outcome.ok { return outcome.problem ?? String(localized: "That file isn't a LIFT backup.") }
                 switch outcome.added {
-                case 0: return "Restored. This device already had everything in that file."
-                case 1: return "Restored. Added 1 entry this device didn't have."
-                default: return "Restored. Added \(outcome.added) entries this device didn't have."
+                case 0: return String(localized: "Restored. This device already had everything in that file.")
+                case 1: return String(localized: "Restored. Added 1 entry this device didn't have.")
+                default: return String(localized: "Restored. Added \(String(outcome.added)) entries this device didn't have.")
                 }
             }()
         }

@@ -89,21 +89,21 @@ enum FillWeekInput {
 /// Every word Fill my week says on LIFT. Spec section 19, verbatim; the
 /// summary lines are the kit's (`FillWeek.summary`).
 enum FillWeekWords {
-    static let fillMyWeek = "Fill my week"
-    static let intro = "Picks from your recipes to come close to your goal each day."
-    static let nothingUntilAdded = "Nothing is planned until you add it."
-    static let mealsToFill = "Meals to fill"
-    static let recipes = "Recipes"
-    static let rules = "Only empty meals are filled. A recipe is used at most once a day and twice a week."
-    static let mealTagRule = "A recipe tagged breakfast, lunch, dinner or snack is used only for that meal."
-    static let suggest = "Suggest"
-    static let needsGoal = "Fill my week needs your goal. Set one first."
-    static let noMacros = "None of your recipes has macros yet."
-    static let alreadyPlanned = "Already planned:"
-    static let change = "Change"
-    static let remove = "Remove"
-    static let back = "Back"
-    static let cancel = "Cancel"
+    static let fillMyWeek = String(localized: "Fill my week")
+    static let intro = String(localized: "Picks from your recipes to come close to your goal each day.")
+    static let nothingUntilAdded = String(localized: "Nothing is planned until you add it.")
+    static let mealsToFill = String(localized: "Meals to fill")
+    static let recipes = String(localized: "Recipes")
+    static let rules = String(localized: "Only empty meals are filled. A recipe is used at most once a day and twice a week.")
+    static let mealTagRule = String(localized: "A recipe tagged breakfast, lunch, dinner or snack is used only for that meal.")
+    static let suggest = String(localized: "Suggest")
+    static let needsGoal = String(localized: "Fill my week needs your goal. Set one first.")
+    static let noMacros = String(localized: "None of your recipes has macros yet.")
+    static let alreadyPlanned = String(localized: "Already planned:")
+    static let change = String(localized: "Change")
+    static let remove = String(localized: "Remove")
+    static let back = String(localized: "Back")
+    static let cancel = String(localized: "Cancel")
 
     /// The review's servings menu: Coach iPhone's `servingOptions`. The search
     /// itself only picks 0.5 to 2.
@@ -111,12 +111,13 @@ enum FillWeekWords {
 
     /// "Add 18 meals to the plan" / "Add 1 meal to the plan".
     static func add(_ count: Int) -> String {
-        "Add \(count) \(count == 1 ? "meal" : "meals") to the plan"
+        String(localized: "Add \(count) meals to the plan")
+
     }
 
-    static func servingsOf(_ recipeName: String) -> String { "Servings of \(recipeName)" }
-    static func changeLabel(day: String, mealType: MealType) -> String { "Change \(day) \(mealType.rawValue)" }
-    static func removeLabel(_ recipeName: String) -> String { "Remove \(recipeName) from the suggestions" }
+    static func servingsOf(_ recipeName: String) -> String { String(localized: "Servings of \(recipeName)") }
+    static func changeLabel(day: String, mealType: MealType) -> String { String(localized: "Change \(day) \(mealType.rawValue)") }
+    static func removeLabel(_ recipeName: String) -> String { String(localized: "Remove \(recipeName) from the suggestions") }
     static func alreadyPlanned(_ recipeName: String) -> String { "\(alreadyPlanned) \(recipeName)" }
 
     /// Every fixed sentence Fill shows, for the test that no Fill string grades.

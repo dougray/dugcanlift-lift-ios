@@ -72,14 +72,14 @@ struct FoodEntryEdit: Equatable {
 
         var label: String {
             switch self {
-            case .calories:     return "Calories"
-            case .protein:      return "Protein"
-            case .carbs:        return "Carbs"
-            case .fat:          return "Fat"
-            case .fiber:        return "Fiber"
-            case .saturatedFat: return "Saturated fat"
-            case .sugar:        return "Sugar"
-            case .sodium:       return "Sodium"
+            case .calories:     return String(localized: "Calories")
+            case .protein:      return String(localized: "Protein")
+            case .carbs:        return String(localized: "Carbs")
+            case .fat:          return String(localized: "Fat")
+            case .fiber:        return String(localized: "Fiber")
+            case .saturatedFat: return String(localized: "Saturated fat")
+            case .sugar:        return String(localized: "Sugar")
+            case .sodium:       return String(localized: "Sodium")
             }
         }
 
@@ -247,7 +247,9 @@ struct FoodEntryEdit: Equatable {
             // "serving" / "servings" follows the count; any other unit is the
             // entry's own and is left alone.
             if Self.isServingWord(originalServingUnit) {
-                return (amount(inDisplayUnits: true) ?? originalQuantity) == 1 ? "serving" : "servings"
+                return (amount(inDisplayUnits: true) ?? originalQuantity) == 1
+                    ? String(localized: "serving") : String(localized: "servings")
+
             }
             return originalServingUnit
         }
@@ -286,24 +288,24 @@ struct FoodEntryEdit: Equatable {
     /// The line under the macros card's title, in the terms its fields are in.
     var macrosHint: String {
         if isNew {
-            return "As the label reads them per 100\u{00A0}g; the amount above works out the totals. Fiber can be left blank — blank stays unknown, not zero."
+            return String(localized: "As the label reads them per 100\u{00A0}g; the amount above works out the totals. Fiber can be left blank — blank stays unknown, not zero.")
         }
         if editsRememberedFoodOnly {
-            return "As the label reads them per 100\u{00A0}g. Fiber can be left blank — blank stays unknown, not zero."
+            return String(localized: "As the label reads them per 100\u{00A0}g. Fiber can be left blank — blank stays unknown, not zero.")
         }
-        if isManual { return "Totals for the amount above. Fiber can be left blank — blank stays unknown, not zero." }
-        return "From the food's own data, scaled to the amount above."
+        if isManual { return String(localized: "Totals for the amount above. Fiber can be left blank — blank stays unknown, not zero.") }
+        return String(localized: "From the food's own data, scaled to the amount above.")
     }
 
     /// The line over saturated fat, sugar and sodium, likewise.
     var detailsHint: String {
         if typesPer100g {
-            return "Saturated fat, sugar and sodium, per 100\u{00A0}g like the macros. No goals — blank stays unknown, not zero."
+            return String(localized: "Saturated fat, sugar and sodium, per 100\u{00A0}g like the macros. No goals — blank stays unknown, not zero.")
         }
         if isManual {
-            return "Saturated fat, sugar and sodium, as totals for the amount above. No goals — blank stays unknown, not zero."
+            return String(localized: "Saturated fat, sugar and sodium, as totals for the amount above. No goals — blank stays unknown, not zero.")
         }
-        return "From the food's own data, scaled to the amount above. No goals."
+        return String(localized: "From the food's own data, scaled to the amount above. No goals.")
     }
 
     /// What the field shows: the text as typed, or the total at this amount —
@@ -318,7 +320,7 @@ struct FoodEntryEdit: Equatable {
     /// "Protein (g/100g)" and "Calories (per 100 g)".
     func fieldLabel(for macro: Macro) -> String {
         guard typesPer100g else { return "\(macro.label) (\(macro.unit))" }
-        if macro == .calories { return "Calories (per 100 g)" }
+        if macro == .calories { return String(localized: "Calories (per 100 g)") }
         return "\(macro.label) (\(macro.unit)/100g)"
     }
 
@@ -332,15 +334,16 @@ struct FoodEntryEdit: Equatable {
         default:        unit = "grams"
         }
         guard typesPer100g else { return "\(macro.label), \(unit)" }
-        if macro == .calories { return "Calories per 100 grams" }
-        return "\(macro.label), \(unit) per 100 grams"
+        if macro == .calories { return String(localized: "Calories per 100 grams") }
+        return String(localized: "\(macro.label), \(unit) per 100 grams")
     }
 
     /// "Amount, grams", "Amount, ounces", or the entry's own count word.
     var spokenAmountLabel: String {
         switch mode {
-        case .weight(let unit): return "Amount, \(unit == .grams ? "grams" : "ounces")"
-        case .servings:         return "Amount, \(amountUnitLabel)"
+        case .weight(let unit): return unit == .grams ? String(localized: "Amount, grams") : String(localized: "Amount, ounces")
+
+        case .servings:         return String(localized: "Amount, \(amountUnitLabel)")
         }
     }
 
@@ -387,11 +390,11 @@ struct FoodEntryEdit: Equatable {
 
     /// What the reason is, in words, when Save is not available.
     var problem: String? {
-        if isManual && name.trimmingCharacters(in: .whitespaces).isEmpty { return "Give the food a name." }
-        if amount == nil { return "Enter an amount above zero." }
+        if isManual && name.trimmingCharacters(in: .whitespaces).isEmpty { return String(localized: "Give the food a name.") }
+        if amount == nil { return String(localized: "Enter an amount above zero.") }
         if nutrition == nil {
             let blank = Macro.allCases.filter { $0.isRequired && base[$0] == nil }.map { $0.label.lowercased() }
-            return "Enter \(ListFormatter.localizedString(byJoining: blank)). Everything else can be left blank."
+            return String(localized: "Enter \(ListFormatter.localizedString(byJoining: blank)). Everything else can be left blank.")
         }
         return nil
     }

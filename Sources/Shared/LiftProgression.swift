@@ -129,17 +129,27 @@ struct ImbalanceLines: Equatable, Sendable {
         guard let imbalance = LiftProgression.imbalance(left: left, right: right) else {
             return ImbalanceLines(
                 headline: "—",
-                detail: "Needs \(sessions) sessions a side · "
-                    + "\(LiftProgression.recordedSessionCount(left)) left, "
-                    + "\(LiftProgression.recordedSessionCount(right)) right so far")
+                detail: String(localized: "Needs \(sessions) sessions a side · \(LiftProgression.recordedSessionCount(left)) left, \(LiftProgression.recordedSessionCount(right)) right so far"))
         }
         let headline = imbalance.strongerSide.map {
-            "\($0.displayName) ahead by \(imbalance.percentText)"
-        } ?? "Sides level"
-        let basis = "Mean estimated 1RM of the last \(sessions) sessions each"
+            String(localized: "\($0.displayName) ahead by \(imbalance.percentText)")
+        } ?? String(localized: "Sides level")
+        let basis = String(localized: "Mean estimated 1RM of the last \(sessions) sessions each")
         return ImbalanceLines(headline: headline,
-                              detail: imbalance.trendText.map { "\(basis) · gap \($0)" } ?? basis)
+                              detail: imbalance.trendText.map { "\(basis) · \(gapPhrase($0))" } ?? basis)
     }
+
+    /// "gap closing", as one phrase so it can be said in another language's
+    /// order. `trendText` stays Coach web's bare word.
+    private static func gapPhrase(_ trend: String) -> String {
+        switch trend {
+        case "widening": String(localized: "gap widening")
+        case "closing": String(localized: "gap closing")
+        case "steady": String(localized: "gap steady")
+        default: "gap \(trend)"
+        }
+    }
+
 
     /// Over the series the chart already built.
     static func make(in series: [LiftSeries]) -> ImbalanceLines {

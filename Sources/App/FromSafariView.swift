@@ -12,12 +12,12 @@ struct FromSafariView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.cardSpacing) {
-                    LiftCard(title: "Import from Safari") {
+                    LiftCard(title: String(localized: "Import from Safari")) {
                         VStack(alignment: .leading, spacing: 8) {
-                            step(1, "Open the recipe in Safari.")
-                            step(2, "Tap Share, then LIFT.")
-                            step(3, "Tap Add.")
-                            step(4, "Come back to LIFT. The recipe opens for review.")
+                            step(1, String(localized: "Open the recipe in Safari."))
+                            step(2, String(localized: "Tap Share, then LIFT."))
+                            step(3, String(localized: "Tap Add."))
+                            step(4, String(localized: "Come back to LIFT. The recipe opens for review."))
                         }
                     }
                     Text("From Chrome, use Send recipes from your browser. From another app, copy the recipe's text and use Paste a recipe.")

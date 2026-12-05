@@ -200,14 +200,14 @@ struct CookModeView: View {
 /// none. "Step n of m" is `CookMode.stepLabel` and the empty state is
 /// `CookMode.noSteps`, both the kit's.
 enum CookModeWords {
-    static let cook = "Cook"
+    static let cook = String(localized: "Cook")
     /// Closes Cook mode; the same word in every build (Doug, 2026-12-02).
-    static let done = "Done"
+    static let done = String(localized: "Done")
     /// The servings stepper's spoken labels.
-    static let servingFewer = "One serving fewer"
-    static let servingMore = "One serving more"
-    static let back = "Back"
-    static let next = "Next"
-    static let ingredients = "Ingredients"
-    static let edit = "Edit"
+    static let servingFewer = String(localized: "One serving fewer")
+    static let servingMore = String(localized: "One serving more")
+    static let back = String(localized: "Back")
+    static let next = String(localized: "Next")
+    static let ingredients = String(localized: "Ingredients")
+    static let edit = String(localized: "Edit")
 }

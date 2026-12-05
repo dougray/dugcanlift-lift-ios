@@ -153,12 +153,12 @@ enum ProgressionRule {
         let u = unit.abbreviation
         switch next {
         case let .up(to, from, reps, date):
-            return "Next: \(PlateMath.text(to)) \(u). Every set reached \(reps) at \(PlateMath.text(from)) last time (\(day(date)))."
+            return String(localized: "Next: \(PlateMath.text(to)) \(u). Every set reached \(reps) at \(PlateMath.text(from)) last time (\(day(date))).")
         case let .same(weight, reps, target, date):
             let done = reps.map(String.init).joined(separator: ", ")
-            return "Next: \(PlateMath.text(weight)) \(u) again. \(done) at \(PlateMath.text(weight)) last time (\(day(date))), aiming for \(target)."
+            return String(localized: "Next: \(PlateMath.text(weight)) \(u) again. \(done) at \(PlateMath.text(weight)) last time (\(day(date))), aiming for \(target).")
         case let .backOff(to, from, target):
-            return "Next: \(PlateMath.text(to)) \(u). Short of \(target) at \(PlateMath.text(from)) two sessions running, so back off and build up again."
+            return String(localized: "Next: \(PlateMath.text(to)) \(u). Short of \(target) at \(PlateMath.text(from)) two sessions running, so back off and build up again.")
         }
     }
 

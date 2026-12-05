@@ -126,7 +126,7 @@ struct LiftApp: App {
                         .interactiveDismissDisabled()
                         .liftAppearance()
                 }
-                .alert(refusal?.alertTitle ?? "Couldn't open this plan", isPresented: .constant(refusal != nil), presenting: refusal) { _ in
+                .alert(refusal?.alertTitle ?? String(localized: "Couldn't open this plan"), isPresented: .constant(refusal != nil), presenting: refusal) { _ in
                     Button("OK") { refusal = nil }
                 } message: { refusal in
                     Text(refusal.message)

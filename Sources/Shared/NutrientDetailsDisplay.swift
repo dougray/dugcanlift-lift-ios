@@ -26,18 +26,18 @@ enum NutrientDetailsDisplay {
 
         var label: String {
             switch self {
-            case .saturatedFat: "Saturated fat"
-            case .sugar:        "Sugar"
-            case .sodium:       "Sodium"
+            case .saturatedFat: String(localized: "Saturated fat")
+            case .sugar:        String(localized: "Sugar")
+            case .sodium:       String(localized: "Sodium")
             }
         }
 
         /// For the one-line summary under a logged food, beside "P 8 - F 2".
         var shortLabel: String {
             switch self {
-            case .saturatedFat: "Sat fat"
-            case .sugar:        "Sugar"
-            case .sodium:       "Sodium"
+            case .saturatedFat: String(localized: "Sat fat")
+            case .sugar:        String(localized: "Sugar")
+            case .sodium:       String(localized: "Sodium")
             }
         }
 
@@ -110,7 +110,7 @@ enum NutrientDetailsDisplay {
         return rows.compactMap { nutrient, value, covered in
             guard let value, covered > 0 else { return nil }
             let coverage = covered < totals.foods
-                ? "from \(covered) of \(totals.foods) foods"
+                ? String(localized: "from \(covered) of \(totals.foods) foods")
                 : nil
             return Total(nutrient: nutrient, value: nutrient.formatted(value, locale: locale), coverage: coverage)
         }

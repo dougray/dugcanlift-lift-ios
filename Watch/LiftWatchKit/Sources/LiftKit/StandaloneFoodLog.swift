@@ -32,9 +32,13 @@ public struct LoggedFood: Codable, Equatable, Hashable, Sendable {
 /// Kept beside the store rather than in the view so it can be tested, and
 /// worded to match Wear's `exportEmptyMessage`.
 public func exportEmptyMessage(skippedCount: Int) -> String {
-    guard skippedCount > 0 else { return "Nothing logged yet." }
-    let entryWord = skippedCount == 1 ? "entry" : "entries"
-    return "\(skippedCount) \(entryWord) can't be exported yet. Update LIFT on your iPhone."
+    guard skippedCount > 0 else { return String(localized: "Nothing logged yet.") }
+    // Two keys rather than a plural variation: this package's tests run with no
+    // String Catalog, and English must still say "1 entry" there.
+    return skippedCount == 1
+        ? String(localized: "1 entry can't be exported yet. Update LIFT on your iPhone.")
+        : String(localized: "\(skippedCount) entries can't be exported yet. Update LIFT on your iPhone.")
+
 }
 
 /// Every food logged on this watch, retained until the user exports it.

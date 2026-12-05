@@ -44,12 +44,12 @@ enum TrainingFocus: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .bodybuilding: "Bodybuilding"
-        case .powerlifting: "Powerlifting"
+        case .bodybuilding: String(localized: "Bodybuilding")
+        case .powerlifting: String(localized: "Powerlifting")
         case .crossfit:     "CrossFit"
-        case .hyrox:        "Hyrox"
-        case .endurance:    "Endurance"
-        case .everything:   "Everything"
+        case .hyrox:        String(localized: "Hyrox")
+        case .endurance:    String(localized: "Endurance")
+        case .everything:   String(localized: "Everything")
         }
     }
 
@@ -206,7 +206,8 @@ final class WorkoutDay {
     /// nothing of its kind, so an endurance focus over a weights-only day
     /// reads "2 sets" rather than "2 sets - 0 m".
     func summary(unit: WeightUnit, focus: TrainingFocus? = nil) -> String {
-        let count = "\(totalSetCount) \(totalSetCount == 1 ? "set" : "sets")"
+        let count = String(localized: "\(totalSetCount) sets")
+
 
         switch (focus ?? self.focus).summary {
         case .topSet:
@@ -214,11 +215,11 @@ final class WorkoutDay {
             let weight = unit.fromKilograms(best.weightKg)
             let weightText = weight == weight.rounded()
                 ? String(Int(weight)) : String(format: "%.1f", weight)
-            return "\(count) - top \(weightText) x \(best.reps)"
+            return String(localized: "\(count) - top \(weightText) x \(best.reps)")
 
         case .work:
             guard totalSeconds > 0 else { return count }
-            return "\(count) - \(SetMetrics.clock(totalSeconds)) working"
+            return String(localized: "\(count) - \(SetMetrics.clock(totalSeconds)) working")
 
         case .distance:
             var parts = [count]
@@ -229,7 +230,7 @@ final class WorkoutDay {
         case .volume:
             guard totalVolumeKg > 0 else { return count }
             let volume = Int(unit.fromKilograms(totalVolumeKg))
-            return "\(count) - \(volume) \(unit.abbreviation) volume"
+            return String(localized: "\(count) - \(String(volume)) \(unit.abbreviation) volume")
         }
     }
 }

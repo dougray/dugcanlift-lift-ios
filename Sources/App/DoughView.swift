@@ -68,7 +68,7 @@ struct DoughView: View {
 
     private var inputs: some View {
         VStack(alignment: .leading, spacing: 14) {
-            row("Style") {
+            row(String(localized: "Style")) {
                 Picker("Style", selection: Binding(
                     get: { calculator.style.id },
                     set: { id in DoughStyles.style(id: id).map { calculator.pick(style: $0) } })) {
@@ -82,7 +82,7 @@ struct DoughView: View {
                 .fixedSize()
             }
 
-            row("Pieces") {
+            row(String(localized: "Pieces")) {
                 Stepper(value: Binding(get: { calculator.pieces }, set: { calculator.setPieces($0) }),
                         in: DoughCalculator.pieceRange) {
                     Text("\(calculator.pieces)")
@@ -97,7 +97,7 @@ struct DoughView: View {
             // a tin's worth, typed or left at the style's.
             if calculator.style.isPizza {
                 VStack(alignment: .leading, spacing: 8) {
-                    label("Diameter")
+                    label(String(localized: "Diameter"))
                     Picker("Diameter", selection: Binding(
                         get: { calculator.diameter },
                         set: { if let d = $0 { calculator.pick(diameter: d) } })) {
@@ -108,7 +108,7 @@ struct DoughView: View {
             }
 
             VStack(alignment: .leading, spacing: 8) {
-                label("Piece weight")
+                label(String(localized: "Piece weight"))
                 HStack(spacing: 10) {
                     HStack {
                         TextField("0", text: Binding(
@@ -121,7 +121,8 @@ struct DoughView: View {
                             .focused($focus, equals: .weight)
                             .font(Theme.body)
                             .foregroundStyle(Theme.textPrimary)
-                            .accessibilityLabel("Piece weight in \(unit == .grams ? "grams" : "ounces")")
+                            .accessibilityLabel(unit == .grams ? "Piece weight in grams" : "Piece weight in ounces")
+
                         Text(unit.rawValue)
                             .font(Theme.body)
                             .foregroundStyle(Theme.textSecondary)
@@ -142,7 +143,7 @@ struct DoughView: View {
                 }
             }
 
-            row("Yeast") {
+            row(String(localized: "Yeast")) {
                 Picker("Yeast", selection: Binding(
                     get: { calculator.yeastType }, set: { calculator.pick(yeastType: $0) })) {
                     ForEach(DoughYeastType.allCases, id: \.self) { Text($0.name).tag($0) }
@@ -153,7 +154,7 @@ struct DoughView: View {
                 .fixedSize()
             }
 
-            row("Fermentation") {
+            row(String(localized: "Fermentation")) {
                 Picker("Fermentation", selection: Binding(
                     get: { calculator.fermentation }, set: { calculator.pick(fermentation: $0) })) {
                     ForEach(DoughFermentation.allCases, id: \.self) { Text($0.name).tag($0) }

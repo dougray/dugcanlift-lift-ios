@@ -19,18 +19,18 @@ enum MyEquipment {
     /// gym is usually described. `MyEquipmentTests` checks the data has no
     /// value missing from this list.
     static let kinds: [Kind] = [
-        Kind(id: "barbell", displayName: "Barbell"),
-        Kind(id: "e-z curl bar", displayName: "EZ bar"),
-        Kind(id: "dumbbell", displayName: "Dumbbells"),
-        Kind(id: "kettlebells", displayName: "Kettlebells"),
-        Kind(id: "cable", displayName: "Cable"),
-        Kind(id: "machine", displayName: "Machines"),
-        Kind(id: "bands", displayName: "Bands"),
-        Kind(id: "medicine ball", displayName: "Medicine ball"),
-        Kind(id: "exercise ball", displayName: "Exercise ball"),
-        Kind(id: "foam roll", displayName: "Foam roller"),
-        Kind(id: "body only", displayName: "Bodyweight"),
-        Kind(id: "other", displayName: "Other"),
+        Kind(id: "barbell", displayName: String(localized: "Barbell")),
+        Kind(id: "e-z curl bar", displayName: String(localized: "EZ bar")),
+        Kind(id: "dumbbell", displayName: String(localized: "Dumbbells")),
+        Kind(id: "kettlebells", displayName: String(localized: "Kettlebells")),
+        Kind(id: "cable", displayName: String(localized: "Cable")),
+        Kind(id: "machine", displayName: String(localized: "Machines")),
+        Kind(id: "bands", displayName: String(localized: "Bands")),
+        Kind(id: "medicine ball", displayName: String(localized: "Medicine ball")),
+        Kind(id: "exercise ball", displayName: String(localized: "Exercise ball")),
+        Kind(id: "foam roll", displayName: String(localized: "Foam roller")),
+        Kind(id: "body only", displayName: String(localized: "Bodyweight")),
+        Kind(id: "other", displayName: String(localized: "Other")),
     ]
 
     static func normalised(_ equipment: String?) -> String {

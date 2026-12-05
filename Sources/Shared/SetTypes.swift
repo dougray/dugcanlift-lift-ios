@@ -38,14 +38,14 @@ enum SetKind: String, Codable, CaseIterable, Identifiable {
 
     /// The word a set's text ends with, after its side: "30 x 12 L drop".
     /// Coach web's `kindLabel`.
-    var label: String { self == .drop ? "drop" : "rest-pause" }
+    var label: String { self == .drop ? String(localized: "drop") : String(localized: "rest-pause") }
 
     /// The editor's control: "Drop", "Rest-pause".
-    var displayName: String { self == .drop ? "Drop" : "Rest-pause" }
+    var displayName: String { self == .drop ? String(localized: "Drop") : String(localized: "Rest-pause") }
 
     /// What VoiceOver says for the editor's choice.
     var spokenName: String {
-        self == .drop ? "Drop set: no rest before it" : "Rest-pause: a short pause before it"
+        self == .drop ? String(localized: "Drop set: no rest before it") : String(localized: "Rest-pause: a short pause before it")
     }
 
     /// The kind bits 3-4 of a plan tuple's `flags` say, or nil for straight.
@@ -90,7 +90,7 @@ enum SetKind: String, Codable, CaseIterable, Identifiable {
 enum SetKindLine {
     static func text(_ kinds: [SetKind?]) -> String? {
         let named = kinds.enumerated().compactMap { index, kind in
-            SetKind.at(index, kind).map { "set \(index + 1) \($0.label)" }
+            SetKind.at(index, kind).map { String(localized: "set \(index + 1) \($0.label)") }
         }
         return named.isEmpty ? nil : named.joined(separator: ", ")
     }
@@ -217,7 +217,8 @@ enum ExerciseGrouping {
             let letter = letters(g - 1)
             seen[g, default: 0] += 1
             let size = sizes[g] ?? 0
-            return GroupLabel(group: (size >= 3 ? "Circuit " : "Superset ") + letter,
+            return GroupLabel(group: size >= 3 ? String(localized: "Circuit \(letter)") : String(localized: "Superset \(letter)"),
+
                               member: letter + String(seen[g] ?? 0),
                               first: seen[g] == 1, size: size)
         }

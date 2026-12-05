@@ -73,7 +73,7 @@ public struct WorkoutDraft: Identifiable, Codable, Equatable, Sendable {
     /// "12 of 15 sets · 17100 lb"
     public func summary(unit: WeightUnit) -> String {
         let volume = Int(unit.fromKilograms(totalVolumeKg).rounded())
-        return "\(completedSetCount) of \(totalSetCount) sets · \(volume) \(unit.abbreviation)"
+        return String(localized: "\(completedSetCount) of \(totalSetCount) sets · \(String(volume)) \(unit.abbreviation)")
     }
 
     // MARK: - Edits
@@ -337,10 +337,10 @@ public enum TrainingFocus: String, Codable, CaseIterable, Identifiable, Sendable
 
     public var displayName: String {
         switch self {
-        case .bodybuilding: return "Bodybuilding"
-        case .powerlifting: return "Powerlifting"
+        case .bodybuilding: return String(localized: "Bodybuilding")
+        case .powerlifting: return String(localized: "Powerlifting")
         case .crossfit:     return "CrossFit"
-        case .conditioning: return "Conditioning"
+        case .conditioning: return String(localized: "Conditioning")
         }
     }
 }

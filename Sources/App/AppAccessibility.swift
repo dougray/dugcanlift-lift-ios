@@ -125,7 +125,7 @@ final class UndoToastCenter {
         let toast = Toast(message: message, undo: undo)
         current = toast
         UIAccessibility.post(notification: .announcement,
-                             argument: "\(message). Undo available.")
+                             argument: String(localized: "\(message). Undo available."))
         expiry?.cancel()
         // Longer under VoiceOver: reaching the button takes several swipes.
         let seconds: Double = UIAccessibility.isVoiceOverRunning ? 12 : 5

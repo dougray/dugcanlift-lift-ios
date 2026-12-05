@@ -65,15 +65,14 @@ enum RoutineRemoval {
     /// same reason: a clause about nothing is noise in a sentence somebody has
     /// to read before tapping Delete.
     static func warning(_ summary: Summary) -> String {
-        var parts = ["Its exercises and target sets go with it. "
-                     + "Workouts you have already logged from it stay."]
+        var parts = [String(localized: "Its exercises and target sets go with it. Workouts you have already logged from it stay.")]
         switch summary.scheduledDays {
         case 0: break
-        case 1: parts.append("One day your coach scheduled it for goes too.")
-        case let count: parts.append("\(count) days your coach scheduled it for go too.")
+        case 1: parts.append(String(localized: "One day your coach scheduled it for goes too."))
+        case let count: parts.append(String(localized: "\(count) days your coach scheduled it for go too."))
         }
         if summary.isPinnedToWatch {
-            parts.append("It is today's watch plan, so that is cleared too.")
+            parts.append(String(localized: "It is today's watch plan, so that is cleared too."))
         }
         return parts.joined(separator: " ")
     }

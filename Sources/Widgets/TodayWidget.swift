@@ -89,9 +89,10 @@ struct TodayWidgetView: View {
             Spacer(minLength: 0)
 
             HStack(spacing: 10) {
-                stat("\(Int(entry.proteinG))g", "protein")
+                stat("\(Int(entry.proteinG))g", String(localized: "protein"))
                 if entry.workoutCount > 0 {
-                    stat("\(entry.workoutCount)", "workout")
+                    stat("\(entry.workoutCount)", String(localized: "workout"))
+
                 }
             }
         }

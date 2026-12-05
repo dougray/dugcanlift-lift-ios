@@ -253,7 +253,7 @@ enum RoadFoodRanking {
             .filter { $0.1 == nil }
             .map(\.0)
         guard !missing.isEmpty else { return nil }
-        return "Can't be logged: \(ListFormatter.localizedString(byJoining: missing)) not listed"
+        return String(localized: "Can't be logged: \(ListFormatter.localizedString(byJoining: missing)) not listed")
     }
 
     /// The `foodRefID` namespace. Stable item ids are what a coach's "road

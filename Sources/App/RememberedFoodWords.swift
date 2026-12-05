@@ -4,12 +4,12 @@ import SwiftUI
 /// editor's "Edit remembered food" and the scanner's amount step both offer to
 /// forget a code, and the question must read the same wherever it is asked.
 enum RememberedFoodWords {
-    static let editTitle = "Edit remembered food"
-    static let forgetButton = "Forget this barcode"
-    static let forgetTitle = "Forget this barcode?"
-    static let forgetMessage = "Foods you've already logged stay in your log."
-    static let forgetConfirm = "Forget"
-    static let cancel = "Cancel"
+    static let editTitle = String(localized: "Edit remembered food")
+    static let forgetButton = String(localized: "Forget this barcode")
+    static let forgetTitle = String(localized: "Forget this barcode?")
+    static let forgetMessage = String(localized: "Foods you've already logged stay in your log.")
+    static let forgetConfirm = String(localized: "Forget")
+    static let cancel = String(localized: "Cancel")
 }
 
 extension View {

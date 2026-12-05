@@ -353,7 +353,7 @@ public struct GuidedSession: Equatable, Sendable {
         if ticked.grouped {
             let waiting = steps.filter { $0.block == ticked.block && $0.row == ticked.row && !done($0) }
             if let next = waiting.first(where: { $0 == ticked }) ?? waiting.first {
-                return (next.exercise, .none(cue: "Next: \(plan.exercises[next.exercise].name)"))
+                return (next.exercise, .none(cue: String(localized: "Next: \(plan.exercises[next.exercise].name)")))
             }
         }
 
@@ -363,7 +363,7 @@ public struct GuidedSession: Equatable, Sendable {
         }
         let kind = nextPlanned(for: plan.exercises[next.exercise], logged: logged[next.exercise])?.kind
         switch kind {
-        case .drop?:      return (next.exercise, .none(cue: "Drop set next"))
+        case .drop?:      return (next.exercise, .none(cue: String(localized: "Drop set next")))
         case .restPause?: return (next.exercise, .short(seconds: restPauseSeconds))
         case nil:         return (next.exercise, .full)
         }

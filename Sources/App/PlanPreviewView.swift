@@ -19,7 +19,7 @@ struct PlanPreviewView: View {
 
     private var sentBy: String {
         let name = summary.coachName.trimmingCharacters(in: .whitespacesAndNewlines)
-        return name.isEmpty ? PlanAndLog.noCoachName : "From \(name)"
+        return name.isEmpty ? PlanAndLog.noCoachName : String(localized: "From \(name)")
     }
 
     var body: some View {
@@ -38,25 +38,25 @@ struct PlanPreviewView: View {
                 }
                 Section("This plan includes") {
                     if summary.recipeCount > 0 {
-                        Label("\(summary.recipeCount) recipe\(summary.recipeCount == 1 ? "" : "s")",
+                        Label("\(summary.recipeCount) recipes",
                               systemImage: "fork.knife")
                     }
                     if summary.mealCount > 0 {
-                        Label("\(summary.mealCount) planned meal\(summary.mealCount == 1 ? "" : "s")",
+                        Label("\(summary.mealCount) planned meals",
                               systemImage: "calendar")
                     }
                     if summary.workoutCount > 0 {
-                        Label("\(summary.workoutCount) workout\(summary.workoutCount == 1 ? "" : "s")",
+                        Label("\(summary.workoutCount) workouts",
                               systemImage: "dumbbell")
                     }
                     if summary.scheduledSessionCount > 0 {
-                        Label("Scheduled on \(summary.scheduledSessionCount) day\(summary.scheduledSessionCount == 1 ? "" : "s")",
+                        Label("Scheduled on \(summary.scheduledSessionCount) days",
                               systemImage: "clock")
                     }
                     // Named like the other halves, so a send that is only
                     // picks is not offered as a plan with nothing in it.
                     if summary.roadPickCount > 0 {
-                        Label("\(summary.roadPickCount) Road Food pick\(summary.roadPickCount == 1 ? "" : "s")",
+                        Label("\(summary.roadPickCount) Road Food picks",
                               systemImage: "car")
                     }
                 }
@@ -71,8 +71,7 @@ struct PlanPreviewView: View {
                         // the wrong place to push someone from, so this says
                         // it in words instead.
                         if summary.roadPickCount > 0 {
-                            Text("Your coach's picks are on Road Food, under Food. They sit at the "
-                                 + "top of each place's list; nothing else about the ranking changes.")
+                            Text("Your coach's picks are on Road Food, under Food. They sit at the top of each place's list; nothing else about the ranking changes.")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -113,7 +112,7 @@ struct PlanPreviewView: View {
             // No-op when the plan schedules nothing for today.
             WatchSyncReceiver.shared?.pushTodaysPlan()
         } catch {
-            importError = "This plan couldn't be added. Please try again."
+            importError = String(localized: "This plan couldn't be added. Please try again.")
         }
     }
 }

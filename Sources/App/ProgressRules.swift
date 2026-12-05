@@ -148,12 +148,15 @@ enum BodyWeightTrend {
         if let first = points.first, points.count > 1 {
             let change = latest.weightKg - first.weightKg
             let rounded = (unit.fromKilograms(abs(change)) * 10).rounded() / 10
-            parts.append(rounded == 0 ? "no change since \(day(first.date))"
-                         : "\(change > 0 ? "up" : "down") \(PlateMath.text(rounded)) since \(day(first.date))")
+            parts.append(rounded == 0 ? String(localized: "no change since \(day(first.date))")
+                         : change > 0
+                            ? String(localized: "up \(PlateMath.text(rounded)) since \(day(first.date))")
+                            : String(localized: "down \(PlateMath.text(rounded)) since \(day(first.date))"))
+
         }
         if let goalKg, goalKg > 0 {
             let gap = (unit.fromKilograms(abs(latest.weightKg - goalKg)) * 10).rounded() / 10
-            parts.append(gap == 0 ? "at your goal" : "\(PlateMath.text(gap)) from your goal of \(show(goalKg))")
+            parts.append(gap == 0 ? String(localized: "at your goal") : String(localized: "\(PlateMath.text(gap)) from your goal of \(show(goalKg))"))
         }
         return parts.joined(separator: " · ")
     }

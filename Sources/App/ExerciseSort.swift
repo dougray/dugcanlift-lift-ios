@@ -25,9 +25,9 @@ enum ExerciseSort: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .recent: "Recent"
-        case .most: "Most done"
-        case .az: "A to Z"
+        case .recent: String(localized: "Recent")
+        case .most: String(localized: "Most done")
+        case .az: String(localized: "A to Z")
         }
     }
 

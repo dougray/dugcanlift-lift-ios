@@ -39,6 +39,6 @@ struct RemainingMacros: Equatable {
     /// Home computed it before this type existed: exactly on goal reads
     /// "0 kcal over".
     var calorieHeadline: String {
-        calories > 0 ? "\(abs(wholeCalories)) kcal left" : "\(abs(wholeCalories)) kcal over"
+        calories > 0 ? String(localized: "\(String(abs(wholeCalories))) kcal left") : String(localized: "\(String(abs(wholeCalories))) kcal over")
     }
 }

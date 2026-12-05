@@ -40,7 +40,7 @@ struct ExercisePickerView: View {
             Group {
                 if loadFailed {
                     ContentUnavailableView(
-                        "Exercise data unavailable",
+                        String(localized: "Exercise data unavailable"),
                         systemImage: "exclamationmark.triangle",
                         description: Text("exercises.db is missing from the app bundle.")
                     )
@@ -138,16 +138,17 @@ struct ExercisePickerView: View {
     private var filtering: Bool { !notOwned.isEmpty && !showsEverything }
 
     private var leftOutText: String {
-        leftOut == 1 ? "1 exercise needs equipment you don't have."
-            : "\(leftOut) exercises need equipment you don't have."
+        leftOut == 1 ? String(localized: "1 exercise needs equipment you don't have.")
+            : String(localized: "\(leftOut) exercises need equipment you don't have.")
     }
 
     /// Says the list is narrowed, and by how much, with the way out.
     private var equipmentRow: some View {
         HStack {
             Text(filtering
-                 ? (leftOut > 0 ? "Your equipment · \(leftOut) left out" : "Your equipment")
-                 : "All equipment")
+                 ? (leftOut > 0 ? String(localized: "Your equipment · \(leftOut) left out")
+ : String(localized: "Your equipment"))
+                 : String(localized: "All equipment"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Spacer()

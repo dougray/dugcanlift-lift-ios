@@ -18,16 +18,16 @@ struct PrescribedSetFields: View {
                 .foregroundStyle(Theme.textSecondary)
                 .accessibilityHidden(true)
             HStack(alignment: .bottom, spacing: 8) {
-                field(unit.abbreviation, spoken: unit == .pounds ? "Weight, pounds" : "Weight, kilograms",
+                field(unit.abbreviation, spoken: unit == .pounds ? String(localized: "Weight, pounds") : String(localized: "Weight, kilograms"),
                       value: Binding(
                         get: { set.targetWeightKg.map { PrescribedSetFields.shown(unit.fromKilograms($0)) } },
                         set: { set.targetWeightKg = PrescribedSetFields.positive($0).map(unit.toKilograms) }),
                       decimal: true)
-                field("reps", spoken: "Reps", value: Binding(
+                field("reps", spoken: String(localized: "Reps"), value: Binding(
                     get: { set.targetReps.map(Double.init) },
                     set: { set.targetReps = PrescribedSetFields.positive($0).map { Int($0.rounded()) } }),
                       decimal: false)
-                field(Effort.label(effort), spoken: effort == .rir ? "RIR, reps in reserve" : "RPE",
+                field(Effort.label(effort), spoken: effort == .rir ? String(localized: "RIR, reps in reserve") : "RPE",
                       value: Binding(
                         get: { EffortSetting.fieldValue(rpe: set.targetRPE, scale: effort) },
                         set: { set.targetRPE = EffortSetting.rpe(fromField: $0, scale: effort) }),
@@ -42,7 +42,7 @@ struct PrescribedSetFields: View {
                         .modifier(FieldBox(width: 72))
                         .accessibilityLabel("Set \(number) time, minutes and seconds")
                 }
-                field("meters", spoken: "Distance, meters", value: Binding(
+                field("meters", spoken: String(localized: "Distance, meters"), value: Binding(
                     get: { set.targetDistanceMeters },
                     set: { set.targetDistanceMeters = PrescribedSetFields.positive($0) }),
                       decimal: true)

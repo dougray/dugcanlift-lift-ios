@@ -30,7 +30,7 @@ struct OutdoorActivityView: View {
             controlsPage
         }
         .tabViewStyle(.verticalPage)
-        .navigationTitle(recorder.activity?.activityType.displayName ?? "Activity")
+        .navigationTitle(recorder.activity?.activityType.displayName ?? String(localized: "Activity"))
         // Finish ends the recording for good: a run can't be resumed once
         // it is finished, so it asks too.
         .confirmationDialog("Finish this \(activityNoun)?", isPresented: $confirmingFinish,
@@ -50,7 +50,8 @@ struct OutdoorActivityView: View {
     }
 
     private var activityNoun: String {
-        recorder.activity?.activityType.displayName.lowercased() ?? "activity"
+        recorder.activity?.activityType.displayName.lowercased() ?? String(localized: "activity")
+
     }
 
     private var metricsPage: some View {
@@ -74,10 +75,10 @@ struct OutdoorActivityView: View {
                     .accessibilityLabel("Time")
                     .accessibilityValue(Self.formatElapsed(recorder.elapsedSeconds))
 
-                metric(formatDistance(recorder.distanceMeters), label: "Distance")
-                metric(formatPace(recorder.averagePaceSecondsPerKilometer), label: "Pace")
+                metric(formatDistance(recorder.distanceMeters), label: String(localized: "Distance"))
+                metric(formatPace(recorder.averagePaceSecondsPerKilometer), label: String(localized: "Pace"))
                 if recorder.elevationGainMeters > 0 {
-                    metric(formatElevation(recorder.elevationGainMeters), label: "Elevation Gain")
+                    metric(formatElevation(recorder.elevationGainMeters), label: String(localized: "Elevation Gain"))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

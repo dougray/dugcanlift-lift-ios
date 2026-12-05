@@ -43,7 +43,7 @@ struct RecipeImportView: View {
             _servings = State(initialValue: imported.servings ?? 1)
             _pageDidNotStateServings = State(initialValue: imported.servings == nil)
         } else {
-            _stage = State(initialValue: .failed("This recipe couldn't be read. Share the page again, or use Paste a recipe."))
+            _stage = State(initialValue: .failed(String(localized: "This recipe couldn't be read. Share the page again, or use Paste a recipe.")))
             _servings = State(initialValue: 1)
             _pageDidNotStateServings = State(initialValue: false)
         }
@@ -85,7 +85,7 @@ struct RecipeImportView: View {
     // MARK: - Failure
 
     private func failureCard(_ message: String) -> some View {
-        card("Could not import") {
+        card(String(localized: "Could not import")) {
             VStack(alignment: .leading, spacing: 12) {
                 Text(message)
                     .font(Theme.detail)
@@ -105,7 +105,7 @@ struct RecipeImportView: View {
         card(imported.name) {
             VStack(alignment: .leading, spacing: 10) {
                 if let author = imported.author {
-                    detail("By \(author)")
+                    detail(String(localized: "By \(author)"))
                 }
                 if let host = url.host() {
                     detail(host)
@@ -121,23 +121,23 @@ struct RecipeImportView: View {
                     // Not a warning about a bad import -- the page genuinely
                     // never said. Saying so is the honest version of the
                     // parser refusing to guess.
-                    detail("The page didn't say how many this serves. Set it before saving, or the macros below will be per whole dish.")
+                    detail(String(localized: "The page didn't say how many this serves. Set it before saving, or the macros below will be per whole dish."))
                 }
 
                 if let prep = imported.prepMinutes, let cook = imported.cookMinutes {
-                    detail("\(prep) min prep · \(cook) min cook")
+                    detail(String(localized: "\(prep) min prep · \(cook) min cook"))
                 } else if let prep = imported.prepMinutes {
-                    detail("\(prep) min prep")
+                    detail(String(localized: "\(prep) min prep"))
                 } else if let cook = imported.cookMinutes {
-                    detail("\(cook) min cook")
+                    detail(String(localized: "\(cook) min cook"))
                 }
             }
         }
 
-        card("Ingredients (\(imported.ingredientLines.count))") {
+        card(String(localized: "Ingredients (\(imported.ingredientLines.count))")) {
             VStack(alignment: .leading, spacing: 8) {
                 if imported.ingredientLines.isEmpty {
-                    detail("None found. Without ingredients this will not build a shopping list.")
+                    detail(String(localized: "None found. Without ingredients this will not build a shopping list."))
                 }
                 ForEach(Array(parsedIngredients(imported).enumerated()), id: \.offset) { _, parsed in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -158,7 +158,7 @@ struct RecipeImportView: View {
         }
 
         if !imported.steps.isEmpty {
-            card("Method (\(imported.steps.count))") {
+            card(String(localized: "Method (\(imported.steps.count))")) {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(Array(imported.steps.enumerated()), id: \.offset) { index, step in
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -175,7 +175,7 @@ struct RecipeImportView: View {
         }
 
         if let nutrition = imported.nutritionPerServing {
-            card("Macros per serving") {
+            card(String(localized: "Macros per serving")) {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 14) {
                         Text("\(Int(nutrition.calories)) kcal")
@@ -190,12 +190,12 @@ struct RecipeImportView: View {
                         detail(details)
                     }
 
-                    detail("The site's own figures, not resolved against the food database. Saved as an estimate.")
+                    detail(String(localized: "The site's own figures, not resolved against the food database. Saved as an estimate."))
                 }
             }
         }
 
-        card("Source") {
+        card(String(localized: "Source")) {
             VStack(alignment: .leading, spacing: 10) {
                 sourceAddress(url)
 

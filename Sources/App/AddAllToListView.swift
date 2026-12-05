@@ -12,12 +12,13 @@ import LiftCore
 /// has none.
 enum AddAllToList {
 
-    static let title = "Add all to the list"
-    static let noIngredients = "No ingredients"
+    static let title = String(localized: "Add all to the list")
+    static let noIngredients = String(localized: "No ingredients")
 
     /// "Thanksgiving · 5 recipes".
     static func header(tag: String, count: Int) -> String {
-        "\(tag) · \(count) \(count == 1 ? "recipe" : "recipes")"
+        "\(tag) · " + String(localized: "\(count) recipes")
+
     }
 
     /// The recipes the list shows: the search text AND the chip. The list

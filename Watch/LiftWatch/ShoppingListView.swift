@@ -71,7 +71,7 @@ struct ShoppingListView: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityValue(line.ticked ? "Checked" : "Not checked")
+        .accessibilityValue(line.ticked ? String(localized: "Checked") : String(localized: "Not checked"))
         .accessibilityAddTraits(.isToggle)
     }
 }

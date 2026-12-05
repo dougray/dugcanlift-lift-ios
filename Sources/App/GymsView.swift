@@ -20,7 +20,7 @@ struct GymsView: View {
                         GymView(gymID: gym.id)
                     } label: {
                         LabeledContent(gym.name,
-                                       value: state.gyms.count > 1 && gym.id == state.current ? "Current" : "")
+                                       value: state.gyms.count > 1 && gym.id == state.current ? String(localized: "Current") : "")
                     }
                 }
                 Button("Add a gym") {
@@ -118,7 +118,8 @@ struct DumbbellsView: View {
                 TextField("5, 10, 15", text: $text, axis: .vertical)
                     .keyboardType(.numbersAndPunctuation)
                     .onSubmit(store)
-                    .accessibilityLabel("Dumbbells you have, \(unit == .pounds ? "pounds" : "kilograms")")
+                    .accessibilityLabel(unit == .pounds ? "Dumbbells you have, pounds" : "Dumbbells you have, kilograms")
+
             } header: {
                 Text("Dumbbells you have (\(unit.abbreviation))")
                     .textCase(nil)

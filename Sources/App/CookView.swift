@@ -22,6 +22,16 @@ struct CookView: View {
         case dough = "Dough"
 
         var id: String { rawValue }
+
+        /// The section's name on screen. The raw value stays English: it is the id.
+        var title: String {
+            switch self {
+            case .recipes: String(localized: "Recipes")
+            case .plan: String(localized: "Plan")
+            case .shopping: String(localized: "Shopping")
+            case .dough: String(localized: "Dough")
+            }
+        }
     }
 
     @State private var section: Section = .recipes
@@ -31,7 +41,8 @@ struct CookView: View {
     var body: some View {
         VStack(spacing: 0) {
             Picker("Cook section", selection: $section) {
-                ForEach(Section.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(Section.allCases) { Text($0.title).tag($0) }
+
             }
             .pickerStyle(.segmented)
             .padding(.horizontal, 16)
@@ -439,7 +450,7 @@ struct RecipeListView: View {
 
             let count = recipe.ingredients?.count ?? 0
             if count > 0 {
-                Text("\(count) ingredient\(count == 1 ? "" : "s")")
+                Text("\(count) ingredients")
                     .font(Theme.detail)
                     .foregroundStyle(Theme.textSecondary)
             }
@@ -836,7 +847,7 @@ struct MealPlanView: View {
         let snapshot = PlannedMealSnapshot(meal)
         context.delete(meal)
         try? context.save()
-        UndoToastCenter.shared.show("Removed \(snapshot.recipeName)") { [context] in
+        UndoToastCenter.shared.show(String(localized: "Removed \(snapshot.recipeName)")) { [context] in
             context.insert(snapshot.restore())
             try? context.save()
         }

@@ -23,9 +23,9 @@ import LiftCore
 enum RoutineDuplication {
 
     /// The sheet's title.
-    static let title = "Duplicate routine"
+    static let title = String(localized: "Duplicate routine")
     /// The button, and the action's name on the row.
-    static let duplicate = "Duplicate"
+    static let duplicate = String(localized: "Duplicate")
 
     /// The name the sheet starts with: "Push A copy", then "Push A copy 2"
     /// (`CopyName`), against every routine in every folder.
@@ -36,7 +36,7 @@ enum RoutineDuplication {
     /// The folder sentence, only for a named folder: LIFT has no way to move a
     /// routine between folders, so the copy joins the original's rotation.
     static func folderSentence(_ folder: String) -> String? {
-        folder.isEmpty ? nil : "The copy joins the \(folder) folder, so it takes a turn in its rotation."
+        folder.isEmpty ? nil : String(localized: "The copy joins the \(folder) folder, so it takes a turn in its rotation.")
     }
 
     /// Duplicate is offered only for a name with something in it.

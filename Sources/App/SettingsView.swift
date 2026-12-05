@@ -180,19 +180,19 @@ struct SettingsView: View {
 
                 Section("Data sources") {
                     attribution(
-                        "Exercises",
-                        detail: "free-exercise-db (public domain) and wger (CC BY-SA 3.0)"
+                        String(localized: "Exercises"),
+                        detail: String(localized: "free-exercise-db (public domain) and wger (CC BY-SA 3.0)")
                     )
                     attribution(
-                        "Food",
-                        detail: "USDA FoodData Central (public domain) and Open Food Facts (ODbL)"
+                        String(localized: "Food"),
+                        detail: String(localized: "USDA FoodData Central (public domain) and Open Food Facts (ODbL)")
                     )
                     Text("These databases are distributed separately under their own licenses.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     attribution(
-                        "Street maps",
-                        detail: "© OpenStreetMap contributors (ODbL), vector tiles from OpenFreeMap. Drawn with MapLibre Native (BSD 2-Clause). Street names in Noto Sans (SIL Open Font License 1.1)."
+                        String(localized: "Street maps"),
+                        detail: String(localized: "© OpenStreetMap contributors (ODbL), vector tiles from OpenFreeMap. Drawn with MapLibre Native (BSD 2-Clause). Street names in Noto Sans (SIL Open Font License 1.1).")
                     )
                     NavigationLink("Map licenses") {
                         MapLicenseView()

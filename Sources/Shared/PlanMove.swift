@@ -43,7 +43,7 @@ enum PlanMove {
     /// What a screen reader hears after a move: "Moved Turkey chili to
     /// Tuesday, dinner." The day as the plan labels it, the meal lowercased.
     static func announcement(_ recipeName: String, dayLabel: String, mealType: MealType) -> String {
-        "Moved \(recipeName) to \(dayLabel), \(mealType.rawValue)."
+        String(localized: "Moved \(recipeName) to \(dayLabel), \(mealType.rawValue).")
     }
 }
 
@@ -64,5 +64,5 @@ struct PlanMoveChoice: Equatable {
 
     var canMove: Bool { dayKey != originalDayKey || mealType != originalMealType }
 
-    static func title(_ recipeName: String) -> String { "Move \(recipeName)" }
+    static func title(_ recipeName: String) -> String { String(localized: "Move \(recipeName)") }
 }

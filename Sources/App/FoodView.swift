@@ -261,7 +261,7 @@ struct FoodView: View {
         context.delete(entry)
         try? context.save()
         refreshDependents()
-        UndoToastCenter.shared.show("Deleted \(snapshot.displayName)") { [context] in
+        UndoToastCenter.shared.show(String(localized: "Deleted \(snapshot.displayName)")) { [context] in
             context.insert(snapshot.restore())
             try? context.save()
             refreshDependents()
@@ -280,10 +280,11 @@ struct FoodView: View {
         let n = entry.nutrition
         var parts = [FoodEntryDisplay.amountText(for: entry, preferredUnit: servingUnit),
                      "\(Int(n.calories)) kcal",
-                     "P \(Int(n.proteinG))",
-                     "F \(Int(n.fatG))",
-                     "C \(Int(n.carbsG))"]
-        if let fiber = n.fiberG { parts.append("Fib \(Int(fiber))") }
+                     String(localized: "P \(String(Int(n.proteinG)))"),
+                     String(localized: "F \(String(Int(n.fatG)))"),
+                     String(localized: "C \(String(Int(n.carbsG)))")]
+        if let fiber = n.fiberG { parts.append(String(localized: "Fib \(String(Int(fiber)))")) }
+
         return parts.joined(separator: " - ")
     }
 }

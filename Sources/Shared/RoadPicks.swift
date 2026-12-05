@@ -81,12 +81,26 @@ struct RoadPicks: Codable, Equatable {
     /// "Doug’s picks" when the coach named themselves, "Your coach’s picks"
     /// otherwise. One place, so a label and a heading cannot drift apart --
     /// LIFT web's `roadPicksLabel`, word for word, curly apostrophe included.
+    /// `suffix` is "picks" or "pick"; each pair is one string so another
+    /// language can put the name where its grammar wants it.
     func label(_ suffix: String) -> String {
-        from.isEmpty ? "Your coach’s \(suffix)" : "\(from)’s \(suffix)"
+        Self.label(suffix, coach: from)
     }
 
     /// The same sentence with no picks stored, for a caller that has none.
     static func label(_ suffix: String, from picks: RoadPicks?) -> String {
-        picks?.label(suffix) ?? "Your coach’s \(suffix)"
+        picks?.label(suffix) ?? label(suffix, coach: "")
     }
+
+    private static func label(_ suffix: String, coach: String) -> String {
+        switch (suffix, coach.isEmpty) {
+        case ("picks", true): String(localized: "Your coach’s picks")
+        case ("pick", true): String(localized: "Your coach’s pick")
+        case ("picks", false): String(localized: "\(coach)’s picks")
+        case ("pick", false): String(localized: "\(coach)’s pick")
+        case (_, true): "Your coach’s \(suffix)"
+        case (_, false): "\(coach)’s \(suffix)"
+        }
+    }
+
 }

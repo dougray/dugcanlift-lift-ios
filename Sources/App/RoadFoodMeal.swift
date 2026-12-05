@@ -66,14 +66,14 @@ struct RoadFoodMeal: Equatable {
     func line(from menu: [RoadFoodItem], remaining: RemainingMacros?) -> String {
         let total = total(from: menu)
         let count = itemCount
-        var parts = [count == 1 ? "1 item" : "\(count) items",
-                     "\(Int(total.kcal)) kcal", "\(Int(total.proteinG)) g protein"]
+        var parts = [count == 1 ? String(localized: "1 item") : "\(count) items",
+                     "\(Int(total.kcal)) kcal", String(localized: "\(String(Int(total.proteinG))) g protein")]
         if let remaining {
             let left = Double(remaining.wholeCalories) - total.kcal
             if left >= 0 {
-                parts.append(left == 0 ? "uses exactly what is left" : "fits, \(Int(left)) kcal to spare")
+                parts.append(left == 0 ? String(localized: "uses exactly what is left") : String(localized: "fits, \(String(Int(left))) kcal to spare"))
             } else {
-                parts.append("\(Int(-left)) kcal over what is left")
+                parts.append(String(localized: "\(String(Int(-left))) kcal over what is left"))
             }
         }
         return parts.joined(separator: " · ")

@@ -53,7 +53,7 @@ struct RestBanner: View {
 
             Spacer(minLength: 0)
 
-            button("Done", label: "Done") { timer.skip() }
+            button(String(localized: "Done"), label: String(localized: "Done")) { timer.skip() }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -86,10 +86,10 @@ struct RestBanner: View {
             Spacer(minLength: 0)
 
             if !over {
-                button("−15", label: "Fifteen seconds less") { timer.adjust(by: -RestTimer.step) }
-                button("+15", label: "Fifteen seconds more") { timer.adjust(by: RestTimer.step) }
+                button("−15", label: String(localized: "Fifteen seconds less")) { timer.adjust(by: -RestTimer.step) }
+                button("+15", label: String(localized: "Fifteen seconds more")) { timer.adjust(by: RestTimer.step) }
             }
-            button(over ? "Done" : "Skip", label: over ? "Done" : "Skip rest") { timer.skip() }
+            button(over ? String(localized: "Done") : String(localized: "Skip"), label: over ? String(localized: "Done") : String(localized: "Skip rest")) { timer.skip() }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)

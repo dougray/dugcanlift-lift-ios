@@ -22,18 +22,18 @@ struct WorkoutCSVSection: View {
         }
         .fileImporter(isPresented: $importing,
                       allowedContentTypes: [.commaSeparatedText, .plainText, .text, .data]) { result in
-            guard let url = try? result.get() else { message = "Could not read that file."; return }
+            guard let url = try? result.get() else { message = String(localized: "Could not read that file."); return }
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             guard let data = try? Data(contentsOf: url),
                   let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
-                message = "Could not read that file."
+                message = String(localized: "Could not read that file.")
                 return
             }
             do {
                 reading = PendingImport(reading: try WorkoutCSV.read(text))
             } catch {
-                message = "That doesn't look like an export from Strong, Hevy or FitNotes."
+                message = String(localized: "That doesn't look like an export from Strong, Hevy or FitNotes.")
             }
         }
         .sheet(item: $reading) { pending in
@@ -51,7 +51,7 @@ struct WorkoutCSVSection: View {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("lift-training-\(BackupStore.todayKey()).csv")
         do { try Data(text.utf8).write(to: url, options: .atomic) } catch {
-            message = "Could not write the file."
+            message = String(localized: "Could not write the file.")
             return nil
         }
         return CSVExportFile(url: url)
@@ -59,12 +59,13 @@ struct WorkoutCSVSection: View {
 
     static func summary(_ outcome: WorkoutCSV.Outcome) -> String {
         var parts: [String] = []
-        parts.append(outcome.daysAdded == 1 ? "Added 1 day" : "Added \(outcome.daysAdded) days")
-        parts[0] += outcome.setsAdded == 1 ? " (1 set)." : " (\(outcome.setsAdded) sets)."
+        parts.append(outcome.daysAdded == 1 ? String(localized: "Added 1 day") : String(localized: "Added \(String(outcome.daysAdded)) days"))
+        parts[0] += outcome.setsAdded == 1 ? String(localized: " (1 set).") : String(localized: " (\(String(outcome.setsAdded)) sets).")
+
         if outcome.daysSkipped > 0 {
             parts.append(outcome.daysSkipped == 1
-                         ? "1 day you already had training on was left as it was."
-                         : "\(outcome.daysSkipped) days you already had training on were left as they were.")
+                         ? String(localized: "1 day you already had training on was left as it was.")
+                         : String(localized: "\(String(outcome.daysSkipped)) days you already had training on were left as they were."))
         }
         return parts.joined(separator: " ")
     }
@@ -137,13 +138,14 @@ struct WorkoutCSVImportSheet: View {
 
     static func describe(_ workouts: [WorkoutCSV.ImportedWorkout]) -> String {
         guard let first = workouts.first?.date, let last = workouts.last?.date else {
-            return "No sets found in this file."
+            return String(localized: "No sets found in this file.")
         }
         let sets = workouts.reduce(0) { $0 + $1.exercises.reduce(0) { $0 + $1.sets.count } }
-        let span = first.formatted(date: .abbreviated, time: .omitted) + " to "
-            + last.formatted(date: .abbreviated, time: .omitted)
-        return "\(workouts.count == 1 ? "1 workout" : "\(workouts.count) workouts"), "
-            + "\(sets == 1 ? "1 set" : "\(sets) sets"), \(span)."
+        let span = String(localized: "\(first.formatted(date: .abbreviated, time: .omitted)) to \(last.formatted(date: .abbreviated, time: .omitted))")
+        let workoutText = workouts.count == 1 ? String(localized: "1 workout") : String(localized: "\(String(workouts.count)) workouts")
+        let setText = sets == 1 ? String(localized: "1 set") : String(localized: "\(String(sets)) sets")
+        return String(localized: "\(workoutText), \(setText), \(span).")
+
     }
 }
 

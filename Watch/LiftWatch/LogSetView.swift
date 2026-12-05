@@ -51,13 +51,13 @@ struct LogSetView: View {
                     // 82.5 kg seeds this field exactly, and truncating it to
                     // "82" would show a number nobody prescribed and nobody
                     // is about to lift.
-                    LabeledValue("Weight", "\(Self.weightText(weight)) \(session.unit.abbreviation)")
+                    LabeledValue(String(localized: "Weight"), "\(Self.weightText(weight)) \(session.unit.abbreviation)")
                 }
                 .focusable()
                 .digitalCrownRotation($weight, from: 0, through: 1500, by: step)
 
                 Stepper(value: $reps, in: 1...50) {
-                    LabeledValue("Reps", "\(reps)")
+                    LabeledValue(String(localized: "Reps"), "\(reps)")
                 }
 
                 // RPE 6...10 is stored either way. With "Show effort as RIR"
@@ -88,7 +88,7 @@ struct LogSetView: View {
                 }
             }
         }
-        .navigationTitle(exercise?.name ?? "Set")
+        .navigationTitle(exercise?.name ?? String(localized: "Set"))
         .onAppear(perform: seed)
     }
 

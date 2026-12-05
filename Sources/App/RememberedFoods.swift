@@ -50,7 +50,7 @@ enum BarcodeLookup {
 
     /// A code that read cleanly and that nothing knows: said the same way
     /// after a scan and under a typed code.
-    nonisolated static let notFoundMessage = "LIFT doesn't know this barcode yet. Enter it once and LIFT will remember it."
+    nonisolated static let notFoundMessage = String(localized: "LIFT doesn't know this barcode yet. Enter it once and LIFT will remember it.")
 
     /// Remembered foods first; the barcode bundle (project 2) becomes a second
     /// source behind this same call, after them.

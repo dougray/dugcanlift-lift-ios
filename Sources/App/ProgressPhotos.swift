@@ -215,9 +215,9 @@ struct PhotoCompareView: View {
                 }
 
                 HStack {
-                    picker("Before", selection: $before)
+                    picker(String(localized: "Before"), selection: $before)
                     Spacer()
-                    picker("After", selection: $after)
+                    picker(String(localized: "After"), selection: $after)
                 }
             }
             .padding(16)

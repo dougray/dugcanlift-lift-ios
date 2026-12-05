@@ -17,10 +17,10 @@ struct PhotoImport: Equatable {
         case nothingRead
     }
 
-    static let row = "Import from a photo"
-    static let reading = "Reading the photo…"
-    static let nothingRead = "Couldn't read any text in that photo. Try a clearer or closer one."
-    static let checkNumbers = "Check the numbers. A photo can misread them."
+    static let row = String(localized: "Import from a photo")
+    static let reading = String(localized: "Reading the photo…")
+    static let nothingRead = String(localized: "Couldn't read any text in that photo. Try a clearer or closer one.")
+    static let checkNumbers = String(localized: "Check the numbers. A photo can misread them.")
 
     private(set) var phase: Phase = .idle
 

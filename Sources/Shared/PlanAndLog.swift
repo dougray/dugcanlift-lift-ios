@@ -109,8 +109,7 @@ enum PlanAndLog {
     /// produced them. A day nothing was logged against may have been a day you
     /// trained and did not log, a day you were ill, or a day you were told to
     /// rest, and the only person who can tell those apart is reading it.
-    static let footer = "Your coach’s plan beside your own log. What else the week "
-        + "held, only you know."
+    static let footer = String(localized: "Your coach’s plan beside your own log. What else the week held, only you know.")
 
     /// Monday. A coach writes weeks, so a rolling seven days would move a
     /// booked Tuesday from "this week" to "last week" overnight and describe
@@ -476,7 +475,7 @@ enum PlanAndLog {
             // amount is one serving rather than a dish of none.
             let servings = meal.servings.isFinite && meal.servings > 0 ? meal.servings : 1
             return mealRow(date: meal.date, slot: slot,
-                           name: name.isEmpty ? "Recipe" : name, servings: servings)
+                           name: name.isEmpty ? String(localized: "Recipe") : name, servings: servings)
         // Sorted by hand on the original order as the tie-break, because
         // `sorted(by:)` is not documented as stable and two dishes at one dinner
         // are read in the order the coach booked them.
@@ -632,7 +631,7 @@ enum PlanAndLog {
             let name = booking.name.isEmpty && !booksTraining && trained
                 ? day?.name ?? "" : booking.name
             let mealsClause = dayMeals.isEmpty
-                ? "" : plural(dayMeals.count, "meal booked", "meals booked")
+                ? "" : String(localized: "\(dayMeals.count) meals booked")
             // The training word hugs the session it judges; the meal clause
             // follows it. A day that booked no session has no session for it to
             // hug, so what is left -- `to do`, or nothing -- goes last instead.
@@ -765,7 +764,8 @@ enum PlanAndLog {
         return (
             exercises: pairs.map {
                 pairRow(asked: $0.asked, logged: $0.logged, substituted: $0.substituted,
-                        unit: unit, absentWord: "not logged", recite: false)
+                        unit: unit, absentWord: word(for: .notLogged), recite: false)
+
             },
             // Working sets are the claim everywhere else here, so a lift
             // nobody asked for that was all warmups is not "0 sets" on screen.
@@ -775,7 +775,7 @@ enum PlanAndLog {
     private static func alsoLoggedRow(_ exercise: Exercise) -> AlsoLoggedRow {
         AlsoLoggedRow(key: exercise.key, title: title(exercise),
                       text: title(exercise) + " · "
-                          + plural(exercise.sets.count, "set", "sets"))
+                          + String(localized: "\(exercise.sets.count) sets"))
     }
 
     /// One lift's two rows.
@@ -792,32 +792,30 @@ enum PlanAndLog {
         let side = sideLine(asked: asked, logged: logged)
         let askedSets = asked.sets
         let loggedSets = logged?.sets ?? []
-        let lift = title(asked) + (asked.eachSide ? " · each side" : "")
+        let lift = title(asked) + (asked.eachSide ? String(localized: " · each side") : "")
 
         var row = ExerciseRow(
             key: asked.key, lift: lift, title: lift,
             state: logged != nil ? .logged : (recite ? .toDo : .notLogged),
             substitution: substituted && logged != nil
-                ? "Asked \(equipmentWord(asked.equipment)) · logged "
-                    + equipmentWord(logged?.equipment ?? "")
+                ? String(localized: "Asked \(equipmentWord(asked.equipment)) · logged \(equipmentWord(logged?.equipment ?? ""))")
                 : nil,
             sideLine: side ?? (recite ? askLine(asked) : nil),
             spokenSideLine: spokenSideLine(asked: asked, logged: logged)
                 ?? (recite ? spokenAskLine(asked) : nil),
             countLine: nil,
             asked: (logged != nil || recite) && !askedSets.isEmpty
-                ? setRow(label: "Asked", sets: askedSets, unit: unit,
-                         suffix: asked.eachSide ? " each side" : "")
+                ? setRow(label: String(localized: "Asked"), sets: askedSets, unit: unit,
+                         suffix: asked.eachSide ? String(localized: " each side") : "")
                 : nil,
             logged: logged != nil
-                ? setRow(label: "Logged", sets: loggedSets, unit: unit, suffix: "")
+                ? setRow(label: String(localized: "Logged"), sets: loggedSets, unit: unit, suffix: "")
                 : nil)
 
         // How many were asked for and how many came back, when they differ and
         // there is no side line already saying it per side.
         if logged != nil, side == nil, askedSets.count != loggedSets.count {
-            row.countLine = "Asked \(plural(askedSets.count, "set", "sets"))"
-                + " · logged \(loggedSets.count)"
+            row.countLine = String(localized: "Asked \(String(localized: "\(askedSets.count) sets")) · logged \(loggedSets.count)")
         }
         if logged == nil, !absentWord.isEmpty { row.title += " · " + absentWord }
         return row
@@ -871,14 +869,14 @@ enum PlanAndLog {
     private static func askLine(_ asked: Exercise) -> String? {
         guard asked.eachSide else { return nil }
         let targets = prescription(of: asked).targets
-        return "Each side · L \(targets.left) · R \(targets.right)"
+        return String(localized: "Each side · L \(targets.left) · R \(targets.right)")
     }
 
     /// `askLine`, said.
     private static func spokenAskLine(_ asked: Exercise) -> String? {
         guard asked.eachSide else { return nil }
         let targets = prescription(of: asked).targets
-        return "Each side, left \(targets.left), right \(targets.right)"
+        return String(localized: "Each side, left \(targets.left), right \(targets.right)")
     }
 
     /// The ask as the session header reads one. Only the sides are read from
@@ -909,7 +907,7 @@ enum PlanAndLog {
             let mine = sets.filter { $0.side == side }
             guard !mine.isEmpty else { continue }
             groups.append(SetGroup(
-                label: side?.shortLabel ?? "Both",
+                label: side?.shortLabel ?? String(localized: "Both"),
                 text: mine.map { setText($0, unit: unit) }.joined(separator: " · "),
                 spoken: mine.map { spokenSetText($0, unit: unit) }.joined(separator: ", ")))
         }
@@ -955,11 +953,11 @@ enum PlanAndLog {
             $0 == $0.rounded() ? String(Int($0)) : String(format: "%.1f", $0)
         }
         if let weightText, let reps = set.reps {
-            parts.append("\(weightText) x \(reps)")
+            parts.append(String(localized: "\(weightText) x \(reps)"))
         } else if let weightText {
             parts.append("\(weightText) \(unit.abbreviation)")
         } else if let reps = set.reps {
-            parts.append("\(reps) reps")
+            parts.append(String(localized: "\(reps) reps"))
         }
         // "@8", or "RIR 2" with Show effort as RIR on (`Effort`).
         if let rpe = set.rpe { parts.append(Effort.inline(rpe: rpe, scale: effort)) }
@@ -967,7 +965,7 @@ enum PlanAndLog {
         if let distanceMeters = set.distanceMeters {
             parts.append(SetMetrics.distance(distanceMeters))
         }
-        return parts.isEmpty ? "as written" : parts.joined(separator: " ")
+        return parts.isEmpty ? String(localized: "as written") : parts.joined(separator: " ")
     }
 
     /// The same set, said. The ` x ` is the only difference that matters: it
@@ -980,11 +978,11 @@ enum PlanAndLog {
             $0 == $0.rounded() ? String(Int($0)) : String(format: "%.1f", $0)
         }
         if let weightText, let reps = set.reps {
-            parts.append("\(weightText) by \(reps)")
+            parts.append(String(localized: "\(weightText) by \(reps)"))
         } else if let weightText {
             parts.append("\(weightText) \(unit.abbreviation)")
         } else if let reps = set.reps {
-            parts.append("\(reps) reps")
+            parts.append(String(localized: "\(reps) reps"))
         }
         // "@8", or "RIR 2" with Show effort as RIR on (`Effort`).
         if let rpe = set.rpe { parts.append(Effort.inline(rpe: rpe, scale: effort)) }
@@ -992,7 +990,7 @@ enum PlanAndLog {
         if let distanceMeters = set.distanceMeters {
             parts.append(SetMetrics.distance(distanceMeters))
         }
-        return parts.isEmpty ? "as written" : parts.joined(separator: " ")
+        return parts.isEmpty ? String(localized: "as written") : parts.joined(separator: " ")
     }
 
     // MARK: - Words
@@ -1002,8 +1000,8 @@ enum PlanAndLog {
     /// week the same way; `to do` is this side's own, because only the person
     /// living the week has a day that has not happened yet.
     static let words: [DayState: String] = [
-        .logged: "logged", .toDo: "to do",
-        .notLogged: "not logged", .notBooked: "not booked",
+        .logged: String(localized: "logged"), .toDo: String(localized: "to do"),
+        .notLogged: String(localized: "not logged"), .notBooked: String(localized: "not booked"),
     ]
 
     static func word(for state: DayState) -> String { words[state] ?? "" }
@@ -1016,11 +1014,11 @@ enum PlanAndLog {
     /// because by then it is a count of a finished thing and the same sentence
     /// a coach reads.
     static func headLine(range: String, counts: Counts) -> String {
-        var head = "Booked \(plural(counts.booked, "day", "days")), \(range)"
+        var head = String(localized: "Booked \(String(localized: "\(counts.booked) days")), \(range)")
         // What a coach booked, which is a count of their own writing. There is no
         // figure beside it for meals eaten, in this line or anywhere else.
         if counts.meals > 0 {
-            head += " · " + plural(counts.meals, "meal booked", "meals booked")
+            head += " · " + String(localized: "\(counts.meals) meals booked")
         }
         if counts.logged > 0 || counts.notLogged > 0 {
             // `logged 1` under `Booked 5 days` would read as one day of five when
@@ -1028,13 +1026,12 @@ enum PlanAndLog {
             // line the figure says what it counts. Coach's sentence, for the same
             // reason.
             head += counts.meals > 0
-                ? " · " + plural(counts.training, "training day", "training days")
-                    + ", \(counts.logged) logged"
-                : " · logged \(counts.logged)"
+                ? " · " + String(localized: "\(String(localized: "\(counts.training) training days")), \(counts.logged) logged")
+                : " · " + String(localized: "logged \(counts.logged)")
         }
-        if counts.toDo > 0 { head += " · \(counts.toDo) to do" }
+        if counts.toDo > 0 { head += " · " + String(localized: "\(counts.toDo) to do") }
         if counts.other > 0 {
-            head += " · " + plural(counts.other, "other day logged", "other days logged")
+            head += " · " + String(localized: "\(counts.other) other days logged")
         }
         return head
     }
@@ -1082,12 +1079,12 @@ enum PlanAndLog {
         where meal.fromCoach && meal.date >= result.from && meal.date <= result.to {
             add(meal.coachName)
         }
-        return names.isEmpty ? noCoachName : "From " + names.joined(separator: " · ")
+        return names.isEmpty ? noCoachName : String(localized: "From \(names.joined(separator: " · "))")
     }
 
     /// What a week whose plans named nobody reads as -- and what every week
     /// booked before a booking kept a name reads as, unchanged.
-    static let noCoachName = "From your coach"
+    static let noCoachName = String(localized: "From your coach")
 
     /// A name as it can be printed, or nil when there is nothing to print.
     private static func coachName(_ raw: String?) -> String? {
@@ -1102,11 +1099,7 @@ enum PlanAndLog {
     }
 
     private static func equipmentWord(_ equipment: String) -> String {
-        equipment.isEmpty ? "no equipment" : equipment
-    }
-
-    private static func plural(_ count: Int, _ one: String, _ many: String) -> String {
-        "\(count) \(count == 1 ? one : many)"
+        equipment.isEmpty ? String(localized: "no equipment") : equipment
     }
 
     // MARK: - How a line reads aloud
@@ -1158,16 +1151,16 @@ enum PlanAndLog {
         else { return rangeText(from: from, to: to, locale: locale) }
         if from == to { return "\(left.day) \(leftMonth)" }
         if left.year == right.year, left.month == right.month {
-            return "\(left.day) to \(right.day) \(rightMonth)"
+            return String(localized: "\(String(left.day)) to \(String(right.day)) \(rightMonth)")
         }
-        return "\(left.day) \(leftMonth) to \(right.day) \(rightMonth)"
+        return String(localized: "\(String(left.day)) \(leftMonth) to \(String(right.day)) \(rightMonth)")
     }
 
     /// "L" and "R" are a column heading, not a word.
     private static func sideWord(_ label: String) -> String {
         switch label {
-        case "L": return SetSide.left.spokenLabel
-        case "R": return SetSide.right.spokenLabel
+        case SetSide.left.shortLabel: return SetSide.left.spokenLabel
+        case SetSide.right.shortLabel: return SetSide.right.spokenLabel
         default: return label.lowercased()
         }
     }
@@ -1298,13 +1291,14 @@ enum PlanAndLog {
                 if let substitution = exercise.substitution { out.append(substitution) }
             }
             if !day.alsoLogged.isEmpty {
-                out.append("Also logged")
+                out.append(String(localized: "Also logged"))
                 out.append(contentsOf: day.alsoLogged.map(\.text))
             }
             // Meals last, under the training they sit beside. One line each, and
             // nothing under them: there is no second row about the food log.
             if !day.meals.isEmpty {
-                out.append("Meals")
+                out.append(String(localized: "Meals"))
+
                 out.append(contentsOf: day.meals.map(\.title))
             }
         }
@@ -1326,14 +1320,15 @@ enum PlanAndLog {
             out.append(day.spoken)
             out.append(contentsOf: day.exercises.map(\.spoken))
             if !day.alsoLogged.isEmpty {
-                out.append("Also logged")
+                out.append(String(localized: "Also logged"))
                 out.append(contentsOf: day.alsoLogged.map(\.spoken))
             }
             // Meals last, exactly where `lines` puts them. A meal row is
             // composed by the time a screen asks for it, so `plainly` is what
             // says it -- the case that helper exists for.
             if !day.meals.isEmpty {
-                out.append("Meals")
+                out.append(String(localized: "Meals"))
+
                 out.append(contentsOf: day.meals.map { plainly($0.title) })
             }
         }

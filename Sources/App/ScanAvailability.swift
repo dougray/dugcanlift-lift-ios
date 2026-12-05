@@ -24,7 +24,7 @@ enum ScanAvailability: Equatable {
         }
     }
 
-    static let unavailableMessage = "LIFT can't use the camera right now. You can allow it in Settings."
+    static let unavailableMessage = String(localized: "LIFT can't use the camera right now. You can allow it in Settings.")
 
     /// VisionKit reports the scanner unavailable until the camera has been
     /// allowed, so a phone that was never asked would otherwise be sent to a

@@ -98,10 +98,10 @@ enum LighterWeek {
 
     /// "Lighter week until Tue, Dec 9", in the reader's own locale.
     static func untilText(_ week: Week, locale: Locale = .current) -> String {
-        guard let date = DayKey.date(from: week.to) else { return "Lighter week until \(week.to)" }
+        guard let date = DayKey.date(from: week.to) else { return String(localized: "Lighter week until \(week.to)") }
         var style = Date.FormatStyle.dateTime.weekday(.abbreviated).month(.abbreviated).day()
         style.locale = locale
-        return "Lighter week until \(date.formatted(style))"
+        return String(localized: "Lighter week until \(date.formatted(style))")
     }
 
     // MARK: - The log, read

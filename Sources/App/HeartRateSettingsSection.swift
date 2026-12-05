@@ -25,8 +25,8 @@ struct HeartRateSettingsSection: View {
 
     var body: some View {
         Section {
-            choice("Automatic", is: .automatic)
-            choice("Off", is: .off)
+            choice(String(localized: "Automatic"), is: .automatic)
+            choice(String(localized: "Off"), is: .off)
             ForEach(devices) { device in
                 choice(device.name, is: .device(device.id))
                     .swipeActions {
@@ -34,7 +34,7 @@ struct HeartRateSettingsSection: View {
                     }
             }
             if offersWatch {
-                choice("Apple Watch", is: .watch)
+                choice(String(localized: "Apple Watch"), is: .watch)
             }
             Button("Add a Bluetooth heart rate device") { isAdding = true }
                 .sheet(isPresented: $isAdding) {

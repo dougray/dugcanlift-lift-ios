@@ -58,8 +58,7 @@ struct RoadFoodView: View {
         let ordered = RoadFoodRanking.orderChains(catalog.chains,
                                                   recent: RoadFoodRanking.decodeRecent(recentRaw))
         return VStack(alignment: .leading, spacing: Theme.cardSpacing) {
-            Text("Pick where you are stopping. The list is ranked against what is left of today, "
-                 + "and works with no signal.")
+            Text("Pick where you are stopping. The list is ranked against what is left of today, and works with no signal.")
                 .font(Theme.body)
                 .foregroundStyle(Theme.textSecondary)
 
@@ -69,7 +68,7 @@ struct RoadFoodView: View {
 
             if !catalog.snacks.isEmpty {
                 AdaptiveGrid(columns: columns) {
-                    placeTile(title: "Gas station",
+                    placeTile(title: String(localized: "Gas station"),
                               detail: appendingPicked(
                                 to: catalog.snackCategories.map(RoadFoodRanking.categoryLabel)
                                     .joined(separator: ", "),
@@ -79,21 +78,19 @@ struct RoadFoodView: View {
             }
 
             if !ordered.recent.isEmpty {
-                sectionTitle("Recent")
+                sectionTitle(String(localized: "Recent"))
                 AdaptiveGrid(columns: columns) {
                     ForEach(ordered.recent) { chainTile($0) }
                 }
             }
             if !ordered.rest.isEmpty {
-                sectionTitle(ordered.recent.isEmpty ? "Chains" : "All chains")
+                sectionTitle(ordered.recent.isEmpty ? String(localized: "Chains") : String(localized: "All chains"))
                 AdaptiveGrid(columns: columns) {
                     ForEach(ordered.rest) { chainTile($0) }
                 }
             }
 
-            Text("Numbers come from each chain's own published nutrition, checked by hand, and each "
-                 + "place shows when the chain published them and when they were checked. LIFT "
-                 + "never asks where you are.")
+            Text("Numbers come from each chain's own published nutrition, checked by hand, and each place shows when the chain published them and when they were checked. LIFT never asks where you are.")
                 .font(Theme.detail)
                 .foregroundStyle(Theme.textSecondary)
                 .padding(.top, 4)
@@ -115,9 +112,7 @@ struct RoadFoodView: View {
                     Text(RoadPicks.label("picks", from: picks))
                         .font(.system(size: 18, weight: .bold))
                         .foregroundStyle(Theme.textPrimary)
-                    Text("\(total) \(total == 1 ? "item" : "items") at \(places) "
-                         + "\(places == 1 ? "place" : "places"), at the top of those lists. "
-                         + "The ranking underneath them is unchanged.")
+                    Text(String(localized: "\(String(localized: "\(total) items")) at \(String(localized: "\(places) places")), at the top of those lists. The ranking underneath them is unchanged."))
                         .font(Theme.detail)
                         .foregroundStyle(Theme.textSecondary)
                     // Clearing is this phone's own action: a plan that carries
@@ -135,7 +130,7 @@ struct RoadFoodView: View {
     /// "22 items · 3 picked for you", web's own wording and order.
     private func appendingPicked(to detail: String, count: Int) -> String {
         guard count > 0 else { return detail }
-        return detail.isEmpty ? "\(count) picked for you" : "\(detail) · \(count) picked for you"
+        return detail.isEmpty ? String(localized: "\(count) picked for you") : String(localized: "\(detail) · \(count) picked for you")
     }
 
     private func sectionTitle(_ text: String) -> some View {
@@ -147,10 +142,10 @@ struct RoadFoodView: View {
 
     private func chainTile(_ chain: RoadFoodChain) -> some View {
         let count = chain.items.count
-        var detail = appendingPicked(to: "\(count) \(count == 1 ? "item" : "items")",
+        var detail = appendingPicked(to: String(localized: "\(count) items"),
                                      count: RoadFoodRanking.pickCount(chain.items, ids: pickIDs))
-        if let published = RoadFoodRanking.publishedText(chain.publishedOn) { detail += " · published \(published)" }
-        if let date = RoadFoodRanking.dateText(chain.checkedOn) { detail += " · checked \(date)" }
+        if let published = RoadFoodRanking.publishedText(chain.publishedOn) { detail += String(localized: " · published \(published)") }
+        if let date = RoadFoodRanking.dateText(chain.checkedOn) { detail += String(localized: " · checked \(date)") }
         return placeTile(title: chain.name, detail: detail, place: .chain(chain.id))
     }
 
@@ -221,8 +216,7 @@ private struct RoadFoodPage<Content: View>: View {
 /// made-up sample rather than the curated file. A release build never has it.
 private struct RoadFoodSampleNotice: View {
     var body: some View {
-        Text("Development sample: made-up places and numbers. The curated list replaces them "
-             + "once Resources/road-food.json is in the app.")
+        Text("Development sample: made-up places and numbers. The curated list replaces them once Resources/road-food.json is in the app.")
             .font(Theme.detail)
             .foregroundStyle(Theme.textPrimary)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -388,7 +382,7 @@ struct RoadFoodPlaceView: View {
         }
         .animation(.easeOut(duration: 0.2), value: note)
         .animation(.easeOut(duration: 0.2), value: plate)
-        .navigationTitle(chain?.name ?? "Gas station")
+        .navigationTitle(chain?.name ?? String(localized: "Gas station"))
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -396,7 +390,7 @@ struct RoadFoodPlaceView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(chain?.name ?? "Gas station")
+            Text(chain?.name ?? String(localized: "Gas station"))
                 .font(Theme.figure)
                 .foregroundStyle(Theme.textPrimary)
 
@@ -425,13 +419,11 @@ struct RoadFoodPlaceView: View {
 
             if RoadFoodRanking.isStale(checkedOn: ageDate, today: DayKey.today) == true {
                 if let published = RoadFoodRanking.publishedText(publishedOn) {
-                    Text("These numbers are from the chain's chart dated \(published). Menus "
-                         + "change, so check them against the board before you count on them.")
+                    Text("These numbers are from the chain's chart dated \(published). Menus change, so check them against the board before you count on them.")
                         .font(Theme.body)
                         .foregroundStyle(Theme.textPrimary)
                 } else {
-                    Text("These numbers are more than six months old. Menus change, so check them "
-                         + "against the board before you count on them.")
+                    Text("These numbers are more than six months old. Menus change, so check them against the board before you count on them.")
                         .font(Theme.body)
                         .foregroundStyle(Theme.textPrimary)
                 }
@@ -442,7 +434,7 @@ struct RoadFoodPlaceView: View {
     private var categoryChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                LiftChip(label: "All", isSelected: category == nil) { category = nil }
+                LiftChip(label: String(localized: "All"), isSelected: category == nil) { category = nil }
                 ForEach(catalog.snackCategories, id: \.self) { c in
                     LiftChip(label: RoadFoodRanking.categoryLabel(c), isSelected: category == c) {
                         category = c
@@ -471,10 +463,10 @@ struct RoadFoodPlaceView: View {
             }
             if !avoiding.isEmpty {
                 let hidden = allergenFiltered.hiddenCount
-                Text((hidden == 0 ? "Nothing here is listed as containing what you avoid. "
-                      : hidden == 1 ? "1 item is hidden because its chart says it contains something you avoid. "
-                      : "\(hidden) items are hidden because their chart says they contain something you avoid. ")
-                     + RoadFoodAllergens.sourceNote(chainName: chain?.name, hasChart: chain?.allergenSource != nil,
+                Text((hidden == 0 ? String(localized: "Nothing here is listed as containing what you avoid.")
+                      : hidden == 1 ? String(localized: "1 item is hidden because its chart says it contains something you avoid.")
+                      : String(localized: "\(hidden) items are hidden because their chart says they contain something you avoid."))
+                     + " " + RoadFoodAllergens.sourceNote(chainName: chain?.name, hasChart: chain?.allergenSource != nil,
                                                     statesCoverage: !covered.isEmpty))
                     .font(Theme.detail)
                     .foregroundStyle(Theme.textSecondary)
@@ -492,21 +484,21 @@ struct RoadFoodPlaceView: View {
                 if let remaining {
                     let kcal = max(0, remaining.wholeCalories)
                     let protein = remaining.wholeProteinG > 0
-                        ? " · \(remaining.wholeProteinG) g protein"
-                        : " · protein goal met"
+                        ? String(localized: " · \(String(remaining.wholeProteinG)) g protein")
+                        : String(localized: " · protein goal met")
                     // Verbatim, so "1502" reads as Home and the logged note
-                    // write it, not as a localized "1,502" beside them.
-                    Text(verbatim: "Fits your remaining \(kcal) kcal\(protein)")
+                    // write it, not as a localized "1,502" beside them. The
+                    // numbers go in as text for the same reason.
+                    Text(verbatim: String(localized: "Fits your remaining \(String(kcal)) kcal\(protein)"))
                         .scaledFont(size: 18, weight: .bold)
                         .foregroundStyle(Theme.textPrimary)
-                    Text("Most protein per 100 kcal first; lower sodium breaks a tie. Anything more "
-                         + "than 10% over what is left is not shown.")
+                    Text("Most protein per 100 kcal first; lower sodium breaks a tie. Anything more than 10% over what is left is not shown.")
                         .font(Theme.detail)
                         .foregroundStyle(Theme.textSecondary)
                     if ranked.fits.isEmpty && ranked.over.isEmpty {
                         Text(remaining.calories <= 0
-                             ? "Today's calories are used, so nothing here fits what is left."
-                             : "Nothing here fits what is left today.")
+                             ? String(localized: "Today's calories are used, so nothing here fits what is left.")
+                             : String(localized: "Nothing here fits what is left today."))
                             .font(Theme.body)
                             .foregroundStyle(Theme.textPrimary)
                     }
@@ -514,8 +506,7 @@ struct RoadFoodPlaceView: View {
                     Text("No goal set")
                         .scaledFont(size: 18, weight: .bold)
                         .foregroundStyle(Theme.textPrimary)
-                    Text("So this is ranked by protein per 100 kcal alone, with nothing left out. "
-                         + "Set a goal on Home and it will rank against what is left of your day.")
+                    Text("So this is ranked by protein per 100 kcal alone, with nothing left out. Set a goal on Home and it will rank against what is left of your day.")
                         .font(Theme.detail)
                         .foregroundStyle(Theme.textSecondary)
                 }
@@ -523,8 +514,7 @@ struct RoadFoodPlaceView: View {
                 // scored: nothing here or anywhere judges what was eaten
                 // against what a coach marked.
                 if !ranked.picked.isEmpty {
-                    Text("\(RoadPicks.label("picks", from: picks)) are first, marked. "
-                         + "Nothing else is moved, and nothing that fits is hidden.")
+                    Text("\(RoadPicks.label("picks", from: picks)) are first, marked. Nothing else is moved, and nothing that fits is hidden.")
                         .font(Theme.detail)
                         .foregroundStyle(Theme.textSecondary)
                 }
@@ -536,7 +526,7 @@ struct RoadFoodPlaceView: View {
 
     /// Right after a menu changes, when the numbers are not.
     private var rulesCard: some View {
-        LiftCard(title: "Ordering") {
+        LiftCard(title: String(localized: "Ordering")) {
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(rules, id: \.self) { rule in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -653,11 +643,12 @@ struct RoadFoodPlaceView: View {
     /// "370 kcal - P 34 - F 10 - C 37 - Fib 2", Food's own macro line, with
     /// what is not listed said in words rather than drawn as a zero.
     private func macroLine(_ item: RoadFoodItem) -> String {
-        var parts = [item.kcal.map { "\(Int($0.rounded())) kcal" } ?? "kcal not listed",
-                     item.proteinG.map { "P \(Int($0.rounded()))" } ?? "protein not listed"]
-        if let fat = item.fatG { parts.append("F \(Int(fat.rounded()))") }
-        if let carbs = item.carbsG { parts.append("C \(Int(carbs.rounded()))") }
-        if let fiber = item.fiberG { parts.append("Fib \(Int(fiber.rounded()))") }
+        var parts = [item.kcal.map { "\(Int($0.rounded())) kcal" } ?? String(localized: "kcal not listed"),
+                     item.proteinG.map { String(localized: "P \(String(Int($0.rounded())))") } ?? String(localized: "protein not listed")]
+        if let fat = item.fatG { parts.append(String(localized: "F \(String(Int(fat.rounded())))")) }
+        if let carbs = item.carbsG { parts.append(String(localized: "C \(String(Int(carbs.rounded())))")) }
+        if let fiber = item.fiberG { parts.append(String(localized: "Fib \(String(Int(fiber.rounded())))"))
+ }
         return parts.joined(separator: " - ")
     }
 
@@ -665,7 +656,7 @@ struct RoadFoodPlaceView: View {
     private func aboutLine(_ item: RoadFoodItem) -> String? {
         var parts: [String] = []
         if let density = RoadFoodRanking.proteinPer100(item), density.isFinite, (item.kcal ?? 0) > 0 {
-            parts.append("\(density.formatted(.number.precision(.fractionLength(0...1)))) g protein per 100 kcal")
+            parts.append(String(localized: "\(density.formatted(.number.precision(.fractionLength(0...1)))) g protein per 100 kcal"))
         }
         if let serving = item.serving { parts.append(serving) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
@@ -737,11 +728,12 @@ struct RoadFoodPlaceView: View {
         try? context.save()
         WidgetCenter.shared.reloadAllTimelines()
         WatchSyncReceiver.shared?.pushRecentFoodsSnapshot()
-        var text = "Logged \(entries.count == 1 ? "1 item" : "\(entries.count) items") to \(meal.displayName)."
+        var text = String(localized: "Logged \(String(localized: "\(entries.count) items")) to \(meal.displayName).")
         let eaten = entries.reduce(before) { $0 + $1.nutrition }
         if let left = RemainingMacros.forDay(goalIsSet: goalIsSet, goalCalories: goalCalories,
                                              goalProteinG: goalProtein, eaten: eaten) {
-            text += " \(left.calorieHeadline) today."
+            text += String(localized: " \(left.calorieHeadline) today.")
+
         }
         plate.clear()
         note = text
@@ -757,10 +749,11 @@ struct RoadFoodPlaceView: View {
         WidgetCenter.shared.reloadAllTimelines()
         WatchSyncReceiver.shared?.pushRecentFoodsSnapshot()
 
-        var text = "Logged \(item.displayName) to \(meal.displayName)."
+        var text = String(localized: "Logged \(item.displayName) to \(meal.displayName).")
         if let left = RemainingMacros.forDay(goalIsSet: goalIsSet, goalCalories: goalCalories,
                                              goalProteinG: goalProtein, eaten: before + entry.nutrition) {
-            text += " \(left.calorieHeadline) today."
+            text += String(localized: " \(left.calorieHeadline) today.")
+
         }
         note = text
     }

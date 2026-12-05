@@ -44,7 +44,8 @@ struct LibraryFoodAmountView: View {
                 // The Crown too, as the other amount screens have: 500 g by
                 // the Stepper alone was 80 taps.
                 Stepper(value: $grams, in: AmountLimits.minGrams...AmountLimits.maxGrams, step: 5) {
-                    LabeledValue("Amount", "\(Int(grams)) g")
+                    LabeledValue(String(localized: "Amount"), "\(Int(grams)) g")
+
                 }
                 .focusable()
                 .digitalCrownRotation($grams, from: AmountLimits.minGrams,

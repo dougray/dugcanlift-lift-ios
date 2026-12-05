@@ -71,14 +71,12 @@ enum OutdoorRemoval {
     /// never saved to Health" — the distinction `RoutineRemoval`'s own
     /// confirmation makes, and Coach's.
     static func warning(_ summary: Summary) -> String {
-        var parts = ["Its route goes with it."]
+        var parts = [String(localized: "Its route goes with it.")]
         if summary.holdsABest {
-            parts.append("It holds one of your \(summary.typeName.lowercased()) bests, "
-                         + "so that figure is worked out again without it.")
+            parts.append(String(localized: "It holds one of your \(summary.typeName.lowercased()) bests, so that figure is worked out again without it."))
         }
         if summary.isInHealth {
-            parts.append("The workout LIFT saved to Apple Health stays there. "
-                         + "Delete it in the Health app if you want it gone.")
+            parts.append(String(localized: "The workout LIFT saved to Apple Health stays there. Delete it in the Health app if you want it gone."))
         }
         return parts.joined(separator: " ")
     }

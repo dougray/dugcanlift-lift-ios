@@ -134,7 +134,7 @@ enum SessionRest {
         if ticked.grouped, let other = steps.first(where: {
             $0.block == ticked.block && $0.round == ticked.round && waiting($0)
         }) {
-            return .noRest(cue: "Next: \(exercises[other.exercise].name)")
+            return .noRest(cue: String(localized: "Next: \(exercises[other.exercise].name)"))
         }
 
         guard let next = steps[(position + 1)...].first(where: waiting) else {
@@ -142,7 +142,7 @@ enum SessionRest {
         }
         switch set(next).kind {
         case .drop?:
-            return .noRest(cue: "Drop set next")
+            return .noRest(cue: String(localized: "Drop set next"))
         case .restPause?:
             return .rest(seconds: restPauseSeconds, before: exercises[next.exercise].restName)
         case nil:

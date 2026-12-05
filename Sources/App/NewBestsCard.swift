@@ -56,8 +56,8 @@ enum NewBests {
     /// "One-Arm Dumbbell Row (Dumbbell) · Left".
     static func title(_ exercise: ExerciseEntry, _ side: SetSide?) -> String {
         switch side {
-        case .left: "\(exercise.displayName) · Left"
-        case .right: "\(exercise.displayName) · Right"
+        case .left: String(localized: "\(exercise.displayName) · Left")
+        case .right: String(localized: "\(exercise.displayName) · Right")
         case nil: exercise.displayName
         }
     }
@@ -96,7 +96,7 @@ struct NewBestsCard: View {
         if let day = days.first {
             let results = NewBests.results(on: day, earlier: earlier, unit: unit)
             if !results.isEmpty {
-                LiftCard(title: "New bests") {
+                LiftCard(title: String(localized: "New bests")) {
                     VStack(alignment: .leading, spacing: 10) {
                         ForEach(results, id: \.title) { result in
                             VStack(alignment: .leading, spacing: 2) {

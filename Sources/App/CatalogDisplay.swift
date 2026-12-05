@@ -42,17 +42,17 @@ enum CatalogDisplay {
     /// The list row's macro line.
     static func listSummary(_ recipe: CatalogRecipe) -> String {
         if let calories = recipe.caloriesPerServing {
-            return "\(whole(calories)) kcal per serving"
+            return String(localized: "\(whole(calories)) kcal per serving")
         }
         // Said in the list, not only the detail, so a browsing eye never reads
         // a whole-dish figure as a portion.
-        if recipe.needsServings { return "Macros for the whole dish" }
-        return "No macros"
+        if recipe.needsServings { return String(localized: "Macros for the whole dish") }
+        return String(localized: "No macros")
     }
 
     /// The detail's per-serving macro line.
     static func macroLine(_ facts: NutritionFacts) -> String {
-        "\(whole(facts.calories)) kcal · P \(whole(facts.proteinG)) · C \(whole(facts.carbsG)) · F \(whole(facts.fatG))"
+        String(localized: "\(whole(facts.calories)) kcal · P \(whole(facts.proteinG)) · C \(whole(facts.carbsG)) · F \(whole(facts.fatG))")
     }
 
     /// True whenever the source stated no yield. Wider than the kit's
@@ -69,8 +69,8 @@ enum CatalogDisplay {
     /// builds or in neither.
     static func servingsNote(_ recipe: CatalogRecipe) -> String {
         recipe.needsServings
-            ? "This book states no yield, so the macros below are for the whole dish. Set how many it serves and they divide."
-            : "This book states no yield. Set how many it serves."
+            ? String(localized: "This book states no yield, so the macros below are for the whole dish. Set how many it serves and they divide.")
+            : String(localized: "This book states no yield. Set how many it serves.")
     }
 
     /// Where the stepper starts: the stated yield, or the default.

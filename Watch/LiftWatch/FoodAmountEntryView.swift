@@ -29,7 +29,7 @@ struct FoodAmountEntryView: View {
         List {
             Section {
                 Stepper(value: $amount, in: minAmount...maxAmount, step: step) {
-                    LabeledValue("Amount", "\(formattedAmount) \(unit.abbreviation)")
+                    LabeledValue(String(localized: "Amount"), "\(formattedAmount) \(unit.abbreviation)")
                 }
                 .focusable()
                 .digitalCrownRotation($amount, from: minAmount, through: maxAmount, by: step)

@@ -5,7 +5,7 @@ import LiftReference
 /// Anything food search can log at an amount: a library record or a food the
 /// person remembered against a barcode. One amount step serves both.
 struct LoggableFood: Identifiable, Equatable {
-    static let rememberedLine = "A food you entered."
+    static let rememberedLine = String(localized: "A food you entered.")
 
     /// The `foodRefID` an entry logged from this food carries.
     let id: String

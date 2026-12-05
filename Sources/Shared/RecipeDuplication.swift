@@ -16,10 +16,10 @@ import LiftCore
 /// Delete removes it.
 enum RecipeDuplication {
 
-    static let duplicate = "Duplicate"
+    static let duplicate = String(localized: "Duplicate")
 
     /// "Duplicate Turkey chili", the action's accessible name.
-    static func accessibilityName(_ recipeName: String) -> String { "Duplicate \(recipeName)" }
+    static func accessibilityName(_ recipeName: String) -> String { String(localized: "Duplicate \(recipeName)") }
 
     @discardableResult
     static func duplicate(_ recipe: Recipe, among recipes: [Recipe], in context: ModelContext,

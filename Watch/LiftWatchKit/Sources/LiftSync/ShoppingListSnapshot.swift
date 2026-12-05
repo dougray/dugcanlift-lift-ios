@@ -146,8 +146,8 @@ extension ShoppingListSnapshot {
 
 /// The words the watch's Shopping screen says, shared with Wear OS.
 public enum ShoppingWatchWords {
-    public static let title = "Shopping"
-    public static let noList = "Open LIFT on your phone to load the list."
+    public static let title = String(localized: "Shopping")
+    public static let noList = String(localized: "Open LIFT on your phone to load the list.")
     /// The phone's own words for an empty list.
-    public static let empty = "Nothing planned for the next week, so there is nothing to buy yet."
+    public static let empty = String(localized: "Nothing planned for the next week, so there is nothing to buy yet.")
 }

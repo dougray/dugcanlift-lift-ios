@@ -198,11 +198,11 @@ struct Prescription: Codable, Equatable {
         let both = logged.filter { $0 == nil }.count
         var parts: [String] = []
         for (side, asked, have) in [(SetSide.left, t.left, left), (.right, t.right, right)] {
-            if asked > 0 { parts.append("\(side.spokenLabel) \(have) of \(asked)") }
+            if asked > 0 { parts.append(String(localized: "\(side.spokenLabel) \(have) of \(asked)")) }
             else if have > 0 { parts.append("\(side.spokenLabel) \(have)") }
         }
-        if t.both > 0 { parts.append("\(both) of \(t.both) both") }
-        else if both > 0 { parts.append("\(both) both") }
+        if t.both > 0 { parts.append(String(localized: "\(both) of \(t.both) both")) }
+        else if both > 0 { parts.append(String(localized: "\(both) both")) }
         return parts.joined(separator: ", ")
     }
 
@@ -217,8 +217,9 @@ struct Prescription: Codable, Equatable {
             if asked > 0 { parts.append("\(side.shortLabel) \(have)/\(asked)") }
             else if have > 0 { parts.append("\(side.shortLabel) \(have)") }
         }
-        if t.both > 0 { parts.append("\(both)/\(t.both) both") }
-        else if both > 0 { parts.append("\(both) both") }
+        if t.both > 0 { parts.append(String(localized: "\(both)/\(t.both) both")) }
+        else if both > 0 { parts.append(String(localized: "\(both) both")) }
         return parts.joined(separator: " · ")
+
     }
 }

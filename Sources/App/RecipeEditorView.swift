@@ -59,12 +59,12 @@ struct RecipeEditorView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    field("Name") {
+                    field(String(localized: "Name")) {
                         TextField("Overnight oats", text: $name)
                             .textInputAutocapitalization(.sentences)
                     }
 
-                    field("Servings") {
+                    field(String(localized: "Servings")) {
                         Stepper(value: $servings, in: 1...24, step: 1) {
                             Text(CookFormat.servingsLabel(servings))
                                 .foregroundStyle(Theme.textSecondary)
@@ -72,8 +72,8 @@ struct RecipeEditorView: View {
                     }
 
                     field(
-                        "Total weight",
-                        hint: "Optional. Set this along with macros below to enable gram-based logging when planning this recipe."
+                        String(localized: "Total weight"),
+                        hint: String(localized: "Optional. Set this along with macros below to enable gram-based logging when planning this recipe.")
                     ) {
                         VStack(alignment: .leading, spacing: 10) {
                             Picker("Weigh in", selection: $weightUnitRaw) {
@@ -94,13 +94,13 @@ struct RecipeEditorView: View {
                         }
                     }
 
-                    field("Ingredients", hint: "One per line, as you'd say them — \"2 tbsp olive oil\".") {
+                    field(String(localized: "Ingredients"), hint: String(localized: "One per line, as you'd say them — \"2 tbsp olive oil\".")) {
                         TextEditor(text: $ingredientText)
                             .frame(minHeight: 130)
                             .scrollContentBackground(.hidden)
                     }
 
-                    field("Method", hint: "One step per line. Optional.") {
+                    field(String(localized: "Method"), hint: String(localized: "One step per line. Optional.")) {
                         TextEditor(text: $stepText)
                             .frame(minHeight: 100)
                             .scrollContentBackground(.hidden)
@@ -119,7 +119,8 @@ struct RecipeEditorView: View {
                             .frame(minHeight: 44)
                             .padding(.top, 4)
                             .confirmationDialog(
-                                "Delete \(name.isEmpty ? "this recipe" : name)?",
+                                name.isEmpty ? String(localized: "Delete this recipe?") : String(localized: "Delete \(name)?"),
+
                                 isPresented: $confirmingDelete,
                                 titleVisibility: .visible
                             ) {
@@ -175,13 +176,13 @@ struct RecipeEditorView: View {
             // across one row crushes each to about 70pt at iPhone width, and
             // "P / C / F" only fits because it says almost nothing -- a person
             // reading their own recipe should not have to decode initials.
-            macroField("Calories", unit: "kcal", text: $calories)
+            macroField(String(localized: "Calories"), unit: "kcal", text: $calories)
 
             HStack(spacing: 10) {
-                macroField("Protein", unit: "g", text: $protein)
-                macroField("Carbs", unit: "g", text: $carbs)
-                macroField("Fat", unit: "g", text: $fat)
-                macroField("Fiber", unit: "g", text: $fiber)
+                macroField(String(localized: "Protein"), unit: "g", text: $protein)
+                macroField(String(localized: "Carbs"), unit: "g", text: $carbs)
+                macroField(String(localized: "Fat"), unit: "g", text: $fat)
+                macroField(String(localized: "Fiber"), unit: "g", text: $fiber)
             }
 
             moreNutrients
@@ -219,9 +220,9 @@ struct RecipeEditorView: View {
                     .font(Theme.detail)
                     .foregroundStyle(Theme.textSecondary)
                 HStack(alignment: .top, spacing: 10) {
-                    macroField("Saturated fat", unit: "g", text: $saturatedFat)
-                    macroField("Sugar", unit: "g", text: $sugar)
-                    macroField("Sodium", unit: "mg", text: $sodium)
+                    macroField(String(localized: "Saturated fat"), unit: "g", text: $saturatedFat)
+                    macroField(String(localized: "Sugar"), unit: "g", text: $sugar)
+                    macroField(String(localized: "Sodium"), unit: "mg", text: $sodium)
                 }
             }
         }

@@ -12,7 +12,7 @@ struct DiscoveredDevice: Identifiable, Equatable {
 }
 
 enum HeartRateScan {
-    static let unnamed = "Heart rate device"
+    static let unnamed = String(localized: "Heart rate device")
 
     /// A peripheral that advertises no name still gets a row.
     static func displayName(_ raw: String?) -> String {
@@ -111,16 +111,16 @@ enum HeartRateStorage {
 enum HeartRateRadioState: Equatable {
     case unknown, resetting, poweredOn, poweredOff, unauthorized, unsupported
 
-    static let lookingMessage = "Looking for heart rate devices…"
+    static let lookingMessage = String(localized: "Looking for heart rate devices…")
 
     /// What the add sheet says while it has nothing to list. Only "not allowed"
     /// and "switched off" are things the person can fix, so only they get their
     /// own words; an unsettled radio or a working one is still looking.
     var emptyListMessage: String {
         switch self {
-        case .unauthorized: "Bluetooth is off for LIFT. Turn it on in the Settings app."
-        case .poweredOff: "Bluetooth is turned off. Turn it on to look for heart rate devices."
-        case .unsupported: "This device can't look for Bluetooth heart rate devices."
+        case .unauthorized: String(localized: "Bluetooth is off for LIFT. Turn it on in the Settings app.")
+        case .poweredOff: String(localized: "Bluetooth is turned off. Turn it on to look for heart rate devices.")
+        case .unsupported: String(localized: "This device can't look for Bluetooth heart rate devices.")
         case .unknown, .resetting, .poweredOn: Self.lookingMessage
         }
     }

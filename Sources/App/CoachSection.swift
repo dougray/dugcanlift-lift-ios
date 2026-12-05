@@ -69,8 +69,7 @@ struct CoachSection: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
 
-                Text("Put their email in once and you can send them your training "
-                     + "and eating with one tap.")
+                Text("Put their email in once and you can send them your training and eating with one tap.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
@@ -92,9 +91,7 @@ struct CoachSection: View {
                     Text("Send, trimmed").tag(true)
                 }
 
-                Text("Runs, walks and hikes always go as times, distances and bests. "
-                     + "The map of your newest one goes only if you turn it on, with the "
-                     + "first and last 200 m cut off so it never shows where you start from.")
+                Text("Runs, walks and hikes always go as times, distances and bests. The map of your newest one goes only if you turn it on, with the first and last 200 m cut off so it never shows where you start from.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
@@ -106,8 +103,7 @@ struct CoachSection: View {
                         .foregroundStyle(.secondary)
                 }
 
-                Text("Your log travels inside the link itself. It is never uploaded "
-                     + "anywhere, and there is no account.")
+                Text("Your log travels inside the link itself. It is never uploaded anywhere, and there is no account.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
@@ -129,8 +125,7 @@ struct CoachSection: View {
                 Label("Paste a Plan Link", systemImage: "square.and.arrow.down")
             }
 
-            Text("A plan your coach sends comes as a link. Tap it if it opens LIFT, "
-                 + "share it to LIFT from the message it arrived in, or paste it here.")
+            Text("A plan your coach sends comes as a link. Tap it if it opens LIFT, share it to LIFT from the message it arrived in, or paste it here.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -157,9 +152,10 @@ struct CoachSection: View {
             return
         }
         let kb = Double(link.count) / 1024
-        linkSize = String(format: "About %.1f KB of email.", kb)
+        linkSize = String(format: String(localized: "About %.1f KB of email."), kb)
             + (CoachShare.linkIsRisky(link)
-               ? " That is long enough that some mail apps will break it — send a shorter window."
+               ? " " + String(localized: "That is long enough that some mail apps will break it — send a shorter window.")
+
                : "")
     }
 
@@ -180,7 +176,7 @@ struct CoachSection: View {
                 if let url = components?.url {
                     UIApplication.shared.open(url)
                 } else {
-                    problem = "No email account is set up on this device."
+                    problem = String(localized: "No email account is set up on this device.")
                 }
                 return
             }

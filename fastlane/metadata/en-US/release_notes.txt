@@ -14,3 +14,13 @@
 - Apple Watch: the highest heart rate around each set, shown under the set on the watch and in Train, and the session's average and highest on the day. No zones, no targets
 - Apple Watch: a run or hike shows time, distance, pace and elevation in bigger type, and asks before it finishes
 - A run you're recording on iPhone keeps going if the phone switches between light and dark
+- Street maps behind every run route, downloaded once and drawn without a connection
+- A run keeps recording when you leave its screen, and the Train card shows it live
+- Run heart rate from a Bluetooth strap, your Apple Watch or Apple Health, and your VO2 max from Health
+- Road Food: Jimmy John's and Casey's, and newer charts
+- Meal plans show each day's totals against your goal
+- Recipes: search, Share and Print, and a dough calculator
+- Cook mode a step at a time, recipe tags, and import a recipe from a photo, read on your iPhone
+- Shopping list: add your own items and notes, add a recipe's ingredients, scan, share or print. It groups by aisle and shows on your Apple Watch
+- Fill my week from your own recipes, move or drag planned meals, add a tag's recipes to the list, and duplicate recipes and routines
+- Train: warm-up sets, a lighter week, more than one gym, new bests, tape measurements, effort as RIR, a routine editor and ready-made splits

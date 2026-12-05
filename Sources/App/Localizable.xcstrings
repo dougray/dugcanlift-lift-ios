@@ -128,7 +128,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%1$@ %2$@ a %3$@ %4$@"
+            "value" : "del %1$@ de %2$@ al %3$@ de %4$@"
           }
         }
       }
@@ -195,7 +195,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%1$@ - máx. %2$@ x %3$lld"
+            "value" : "%1$@ - máximo %2$@ x %3$lld"
           }
         }
       }
@@ -325,7 +325,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ g de proteína por 100 kcal"
+            "value" : "%@ g de proteína por cada 100 kcal"
           }
         }
       }
@@ -335,7 +335,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ kcal restantes"
+            "value" : "Quedan %@ kcal"
           }
         }
       }
@@ -443,7 +443,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%1$@ a %2$@ %3$@"
+            "value" : "del %1$@ al %2$@ de %3$@"
           }
         }
       }
@@ -2579,7 +2579,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "% del panadero"
+            "value" : "% de panadero"
           }
         }
       }
@@ -2589,7 +2589,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Bandas elásticas"
+            "value" : "Bandas"
           }
         }
       }
@@ -2735,7 +2735,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Agrega cualquier página a marcadores."
+            "value" : "Guarda cualquier página como marcador."
           }
         }
       }
@@ -2921,7 +2921,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Cambiar estos detalles"
+            "value" : "Cambiar estos datos"
           }
         }
       }
@@ -3484,7 +3484,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Los días en los que ya tienes entrenamiento en LIFT se dejan exactamente como están, así que importar el mismo archivo dos veces no agrega nada la segunda vez."
+            "value" : "Los días que ya tienen entrenamiento en LIFT se quedan exactamente como están, así que importar el mismo archivo dos veces no agrega nada la segunda vez."
           }
         }
       }
@@ -3734,7 +3734,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Se hace por rondas con el siguiente ejercicio, luego el resto"
+            "value" : "Se hace ronda por ronda con el siguiente ejercicio, y luego el resto"
           }
         }
       }
@@ -3764,7 +3764,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Se dibuja como una línea en el gráfico. Déjalo en blanco si no quieres ninguna."
+            "value" : "Se dibuja como una línea en la gráfica. Déjalo en blanco para no tener ninguno."
           }
         }
       }
@@ -5340,7 +5340,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Semana más ligera hasta %@"
+            "value" : "Semana más ligera hasta el %@"
           }
         }
       }
@@ -5420,7 +5420,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Registrarla"
+            "value" : "Registrarlo"
           }
         }
       }
@@ -5566,7 +5566,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Macros del platillo completo"
+            "value" : "Macros del plato completo"
           }
         }
       }
@@ -5576,7 +5576,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Macros sin establecer"
+            "value" : "Macros sin definir"
           }
         }
       }
@@ -5636,7 +5636,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Marca una serie como descendente o descanso-pausa"
+            "value" : "Marcar una serie como descendente o descanso-pausa"
           }
         }
       }
@@ -6406,7 +6406,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Nada de aquí figura como que contenga lo que evitas."
+            "value" : "Nada aquí aparece como que contiene lo que evitas."
           }
         }
       }
@@ -6487,7 +6487,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Nada ya preparado encaja con eso."
+            "value" : "Nada prediseñado encaja con eso."
           }
         }
       }
@@ -6938,7 +6938,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Por porción en %@."
+            "value" : "Por porción con %@."
           }
         }
       }
@@ -7375,7 +7375,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Registrando · %@"
+            "value" : "Grabando · %@"
           }
         }
       }
@@ -7455,7 +7455,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Repeticiones"
+            "value" : "Reps"
           }
         }
       }
@@ -7515,7 +7515,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Fin del descanso"
+            "value" : "Descanso terminado"
           }
         }
       }
@@ -7906,7 +7906,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Send to Coach"
+            "value" : "Enviar al entrenador"
           }
         }
       }
@@ -8088,7 +8088,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Establecer mi objetivo"
+            "value" : "Fijar mi objetivo"
           }
         }
       }
@@ -8258,7 +8258,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Así que esto se ordena solo por proteína por 100 kcal, sin dejar nada fuera. Establece un objetivo en Inicio y se ordenará según lo que te queda del día."
+            "value" : "Así que se ordena solo por proteína por cada 100 kcal, sin dejar nada fuera. Fija un objetivo en Inicio y se ordenará según lo que te queda del día."
           }
         }
       }
@@ -9452,7 +9452,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Dentro del 10% de lo que te queda."
+            "value" : "Dentro del 10% de lo que queda."
           }
         }
       }
@@ -9658,7 +9658,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "como está escrito"
+            "value" : "tal como está escrito"
           }
         }
       }
@@ -9735,7 +9735,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "encaja, sobran %@ kcal"
+            "value" : "cabe, sobran %@ kcal"
           }
         }
       }
@@ -9841,7 +9841,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "kcal no indicadas"
+            "value" : "kcal sin indicar"
           }
         }
       }
@@ -9979,7 +9979,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "proteína no indicada"
+            "value" : "proteína sin indicar"
           }
         }
       }

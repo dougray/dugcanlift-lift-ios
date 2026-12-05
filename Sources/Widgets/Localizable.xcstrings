@@ -32,7 +32,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%1$@ %2$@ a %3$@ %4$@"
+            "value" : "del %1$@ de %2$@ al %3$@ de %4$@"
           }
         }
       }
@@ -96,7 +96,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%1$@ - máx. %2$@ x %3$lld"
+            "value" : "%1$@ - máximo %2$@ x %3$lld"
           }
         }
       }
@@ -144,7 +144,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%1$@ a %2$@ %3$@"
+            "value" : "del %1$@ al %2$@ de %3$@"
           }
         }
       }
@@ -1484,7 +1484,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Fin del descanso"
+            "value" : "Descanso terminado"
           }
         }
       }
@@ -1860,7 +1860,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "como está escrito"
+            "value" : "tal como está escrito"
           }
         }
       }

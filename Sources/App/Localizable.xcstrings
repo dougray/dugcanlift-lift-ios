@@ -7876,7 +7876,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Sedentario"
+            "value" : "Sedentaria"
           }
         }
       }
@@ -9282,7 +9282,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Muy activo"
+            "value" : "Muy activa"
           }
         }
       }

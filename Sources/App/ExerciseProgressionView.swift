@@ -118,13 +118,7 @@ struct ExerciseProgressionView: View {
                 .id(colorScheme)
 
                 ForEach(series) { line in
-                    Text("\(label(for: line.side)) · " + String(localized: "\(line.sessionCount) sessions")
-
-                         + (line.bestOneRepMaxKg.map { String(localized: " · best \(weightText($0))") } ?? "")
-                         + (line.sessionCount >= LiftProgression.minimumSessionsPerSide
-                            ? (line.recentMeanOneRepMaxKg.map { String(localized: " · last 3 average \(weightText($0))") } ?? "")
-                            : ""))
-
+                    Text(seriesLine(line))
                         .font(Theme.detail)
                         .foregroundStyle(Theme.textSecondary)
                 }
@@ -150,6 +144,19 @@ struct ExerciseProgressionView: View {
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    /// "Left · 4 sessions · best 102 kg · last 3 average 99 kg", built in
+    /// steps: as one expression it took the compiler too long to type-check.
+    private func seriesLine(_ line: LiftSeries) -> String {
+        var text = "\(label(for: line.side)) · " + String(localized: "\(line.sessionCount) sessions")
+        if let best = line.bestOneRepMaxKg {
+            text += String(localized: " · best \(weightText(best))")
+        }
+        if line.sessionCount >= LiftProgression.minimumSessionsPerSide, let mean = line.recentMeanOneRepMaxKg {
+            text += String(localized: " · last 3 average \(weightText(mean))")
+        }
+        return text
     }
 
     private func label(for side: SetSide?) -> String {

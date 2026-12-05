@@ -63,10 +63,11 @@ packages:
   # this line, never something that happens on a `swift package update`.
   LiftKit:
     url: https://github.com/dougray/dugcanlift-kit
-    # 1.22.0 is the release that carries Cook's week tools (Fill my week,
-    # Duplicate, Add all) and the Train tools (warm-ups, lighter weeks,
-    # records, tape, RIR, starter splits).
-    exactVersion: 1.22.0
+    # 1.23.0 is the Spanish release: LiftCore's and LiftMap's own words
+    # (meal types, dough, day totals, lighter weeks, shopping and recipe
+    # text, the map sheet) read from the kit's String Catalogs, in the
+    # app's language.
+    exactVersion: 1.23.0
   # The watch app's own domain package, in this repo (Watch/LiftWatchKit).
   # Its package is named LiftWatchKit, not LiftKit, so Xcode does not take it
   # for a local override of dugcanlift-kit above, whose package is also named

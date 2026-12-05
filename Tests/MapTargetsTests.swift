@@ -87,9 +87,9 @@ final class MapTargetsTests: XCTestCase {
         let yml = try String(contentsOf: root.appendingPathComponent("project.yml"), encoding: .utf8)
         // Exactly one kit, never a range or a branch: a tag, or (while a kit
         // release is being built, as for 1.22.0) a commit.
-        let pinned = yml.contains("exactVersion: 1.22.0")
+        let pinned = yml.contains("exactVersion: 1.23.0")
             || yml.range(of: #"revision: [0-9a-f]{40}\n"#, options: .regularExpression) != nil
-        XCTAssertTrue(pinned, "LiftKit must be pinned to 1.22.0 or to one commit")
+        XCTAssertTrue(pinned, "LiftKit must be pinned to 1.23.0 or to one commit")
         XCTAssertFalse(yml.contains("branch: "), "never a branch")
     }
 

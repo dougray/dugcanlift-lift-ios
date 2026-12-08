@@ -49,3 +49,7 @@ data/
 *.env
 !.env.example
 !.env.template
+
+# The barcode database `make foods` unpacks (47 MB; Resources/branded-foods.json
+# names it)
+Resources/BrandedFoods/

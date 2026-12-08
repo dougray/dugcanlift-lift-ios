@@ -32,6 +32,23 @@ jobs:
       - name: Install xcodegen and xcbeautify
         run: brew install xcodegen xcbeautify
 
+      # The barcode database (Resources/branded-foods.json names it): a 21 MB
+      # release asset of dugcanlift-kit, in no git repository. Fetched before
+      # anything builds the app, checked against both hashes, and kept between
+      # runs. The cache is keyed on the gzip's own hash.
+      - name: Read the barcode database manifest
+        id: foods
+        run: echo "gz=$(plutil -extract gz.sha256 raw -o - Resources/branded-foods.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the barcode database
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/branded-foods
+          key: branded-foods-${{ steps.foods.outputs.gz }}
+
+      - name: Fetch the barcode database
+        run: make foods
+
       # The watch app's domain package (Watch/LiftWatchKit): swift test, no
       # simulator. The trailing swift-testing "0 tests in 0 suites" line is
       # expected; the XCTest "Executed N tests" line above it is the real

@@ -62,6 +62,23 @@ enum FoodRefResolver {
         return (record.name, record.nutrition(grams: grams))
     }
 
+    /// A `barcode:` ref in the bundled database, scaled to `grams`. nil for a
+    /// drink, whose figures are per 100 ml and cannot be asked for by weight,
+    /// and for any other ref. Asked after the person's remembered food and
+    /// after what they last logged, so a food they corrected and then forgot
+    /// is logged as the watch's list showed it.
+    static func brandedNutrition(
+        for foodRefID: String,
+        grams: Double,
+        foods: BrandedFoods? = BrandedFoods.bundled
+    ) -> (name: String, nutrition: NutritionFacts)? {
+        guard foodRefID.hasPrefix("barcode:"),
+              case .success(let code) = Barcode.stored(String(foodRefID.dropFirst("barcode:".count))),
+              let product = foods?.find(code), !product.perMilliliter
+        else { return nil }
+        return (product.name, product.per100.scaled(by: grams / 100))
+    }
+
     /// What a ref resolves to when nothing else knows it: the newest entry
     /// already logged against it, scaled to `grams`. A remembered food that
     /// was forgotten leaves its entries (and so Recent, and the watch's list)

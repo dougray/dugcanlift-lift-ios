@@ -210,9 +210,15 @@ struct FoodEntryEdit: Equatable {
     /// What LIFT remembers about a barcode: its name and per-100 g values,
     /// an unknown one blank. The meal is a placeholder nothing reads.
     init(remembering food: RememberedFood, preferredUnit: ServingUnit) {
-        self.init(per100gNamed: food.name, mealType: .snack, preferredUnit: preferredUnit,
+        self.init(rememberingNamed: food.name, per100g: food.per100g, preferredUnit: preferredUnit)
+    }
+
+    /// The same form over figures not remembered yet: correcting a product
+    /// from the bundled barcode database.
+    init(rememberingNamed name: String, per100g: NutritionFacts, preferredUnit: ServingUnit) {
+        self.init(per100gNamed: name, mealType: .snack, preferredUnit: preferredUnit,
                   rememberedFoodOnly: true)
-        base = Self.values(of: food.per100g)
+        base = Self.values(of: per100g)
     }
 
     private init(per100gNamed name: String, mealType: MealType, preferredUnit: ServingUnit,

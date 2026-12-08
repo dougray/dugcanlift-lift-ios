@@ -344,6 +344,7 @@ final class WatchSyncReceiver: NSObject, WCSessionDelegate {
         var resolved = await FoodRefResolver.nutrition(for: payload.foodRefID, grams: payload.amountGrams, context: context)
         if resolved == nil, payload.foodRefID.hasPrefix("barcode:") {
             resolved = FoodRefResolver.storedNutrition(for: payload.foodRefID, grams: payload.amountGrams, context: context)
+                ?? FoodRefResolver.brandedNutrition(for: payload.foodRefID, grams: payload.amountGrams)
         }
         guard let resolved else { return false }
 
@@ -425,8 +426,11 @@ final class WatchSyncReceiver: NSObject, WCSessionDelegate {
         // A Road Food item has a stable id but nothing the watch can resolve
         // to grams and nutrition (`FoodRefResolver` knows reference foods,
         // recipes and remembered foods), so offering it there would be a tap that logs nothing.
+        // The same for a drink from the barcode database: it was logged by
+        // volume, and the watch only asks for grams.
         let items = entries
             .filter { !$0.foodRefID.isEmpty && !$0.foodRefID.hasPrefix(RoadFoodRanking.foodRefPrefix) }
+            .filter { !($0.foodRefID.hasPrefix("barcode:") && $0.amountGrams == nil) }
             .map {
                 RecentFoodsSnapshot.Item(foodRefID: $0.foodRefID, displayName: $0.displayName,
                                          lastAmountGrams: $0.amountGrams,

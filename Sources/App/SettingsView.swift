@@ -187,6 +187,10 @@ struct SettingsView: View {
                         String(localized: "Food"),
                         detail: String(localized: "USDA FoodData Central (public domain) and Open Food Facts (ODbL)")
                     )
+                    attribution(
+                        String(localized: "Barcodes"),
+                        detail: BrandedFoodWords.citation
+                    )
                     Text("These databases are distributed separately under their own licenses.")
                         .font(.caption)
                         .foregroundStyle(.secondary)

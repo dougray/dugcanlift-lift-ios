@@ -86,6 +86,28 @@ targets:
       - path: Sources/Shared      # compiled into BOTH targets
       - path: Resources
         buildPhase: resources
+        excludes:
+          - BrandedFoods
+      # USDA's branded foods, for barcode lookup (BrandedFoods.swift): 47 MB,
+      # in no git repository, unpacked here by `make foods`. This app target
+      # only -- never the widgets, the share extension, the watch or the test
+      # bundle (BrandedFoodsBundleTests).
+      - path: Resources/BrandedFoods/branded-foods.db
+        buildPhase: resources
+    # A build or an archive from Xcode itself, without `make foods`, must fail
+    # rather than ship with no database or a stale one. Checks only: user
+    # script sandboxing is on, and nothing is downloaded from a build phase.
+    preBuildScripts:
+      - name: Check the barcode database
+        # One line: the phase's status is its last command's.
+        script: |
+          "$SRCROOT/Scripts/branded-foods.sh" verify && touch "$SCRIPT_OUTPUT_FILE_0"
+        inputFiles:
+          - $(SRCROOT)/Scripts/branded-foods.sh
+          - $(SRCROOT)/Resources/branded-foods.json
+          - $(SRCROOT)/Resources/BrandedFoods/branded-foods.db
+        outputFiles:
+          - $(DERIVED_FILE_DIR)/branded-foods.checked
     dependencies:
       - package: LiftKit
         product: LiftCore
@@ -489,6 +511,8 @@ targets:
       # test bundle needs the same copy the app ships rather than a fixture.
       - path: Resources
         buildPhase: resources
+        excludes:
+          - BrandedFoods
     dependencies:
       - target: Lift
       - package: LiftKit

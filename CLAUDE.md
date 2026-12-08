@@ -7,6 +7,7 @@ serverless, all user data on device.
 
 ```bash
 make doctor     # verify tooling
+make foods      # fetch the barcode database (build, test and run do it for you)
 make project    # regenerate Lift.xcodeproj from project.yml
 make build      # build for simulator
 make test       # run unit tests
@@ -17,6 +18,10 @@ make logs       # tail app logs
 Never edit `Lift.xcodeproj` — it is generated and gitignored. To change targets,
 entitlements, Info.plist keys or capabilities, edit `project.yml` and run
 `make project`.
+
+**The app bundles a 47 MB database that is not in git** (see "Barcodes"):
+`make foods` fetches it, and a build from Xcode's own Run button needs it run
+once. Without it the build fails.
 
 ## Architecture
 
@@ -320,8 +325,9 @@ at least), one line per line of the kit's `ShoppingList.build(recipe:servings:)`
 worded by `addedItemText`, so it says what a meal planned at those servings
 would; no meal is booked, and adding twice adds twice. **Scan** sits beside Add
 where food search would offer one, and asks `BarcodeLookup`, the same lookup
-food search uses: a hit is "{name}, {brand}", a miss says "Not in the offline
-food list. Type it instead." and adds nothing. **Share and Print** send
+food search uses, bundled USDA products included: a hit is "{name}, {brand}", a
+miss says "Not in the offline food list. Type it instead." and adds nothing.
+**Share and Print** send
 `ShoppingRows.text`, the kit's `ShoppingListText`, grouped by aisle when "Group
 by aisle" is on (see "Aisles" below), the screen's rows in the screen's order;
 `Tests/Fixtures/shopping-text-cases.json` and its `.sha256` are the kit's pair.
@@ -1106,26 +1112,64 @@ moves `updatedAt`, which is what a backup's newest-wins merge compares.
 defeat the newest-wins merge, and `BackupStore` lives in `Sources/Shared` (the
 widget compiles it) and cannot see `Sources/App`. Don't route backups through
 `remember()`.
-`BarcodeLookup.look` asks remembered foods first. **The barcode bundle (project
-2) slots in behind that same call, after them**, so a food the person entered
-always wins over a bundled one.
+**`BarcodeLookup.look` is the order of answers**: the person's remembered food,
+then the bundled USDA database (`BrandedFoods`), then unknown, which is "enter
+it once". So a food the person entered always wins over a bundled one. A typed
+code, a scanned one and the shopping list's Scan all ask it. **A barcode is
+never sent anywhere**, and was not before the database either.
+
+### The bundled database
+
+USDA FoodData Central's branded foods (CC0), built by dugcanlift-kit (LIFT
+superproject, `2026-10-29-in-house-project-2-design.md`).
+
+- **It is in no git repository.** `Resources/branded-foods.json` is the kit's
+  manifest, copied verbatim; `make foods` (`Scripts/branded-foods.sh`) downloads
+  the release asset it names, checks `gz.sha256` then `db.sha256`, and unpacks it
+  into the gitignored `Resources/BrandedFoods/`. A refresh is copying the new
+  manifest over. Never edit it or a hash. The download is cached by file name in
+  `~/Library/Caches/branded-foods`.
+- **The `Lift` target only**, never the widgets, the share extension, the watch
+  or the test bundle, and never `LiftReference`, so Coach carries none of it. A
+  build phase verifies it (it cannot fetch: user script sandboxing is on), so a
+  build or archive without it fails. `BrandedFoodsBundleTests` hashes what the
+  bundle holds.
+- **Opened in place, read-only, `immutable=1`**, with the system's SQLite. A
+  file whose `application_id` is not "LIFT" or whose `user_version` is not 1,
+  or that cannot be read, answers nothing: the code reads as unknown. Never a
+  crash.
+- **Figures are tenths, and NULL is unknown, never zero.**
+- **`ml = 1` is a drink, per 100 ml.** It is asked for in ml or fl oz (following
+  the g / oz setting), logged with `quantity` and `servingUnit` and **no
+  `amountGrams`**, offered no Edit (a remembered food is per 100 g), and left out
+  of the watch's recent foods (the watch only asks for grams).
+- **Edit on a bundled food** opens the per-100 g form; saving remembers the
+  correction, with the product's brand and serving, and logs nothing.
+- The amount step starts at one serving when the file states one.
+- **The source line**, "USDA branded foods, October 2026", is the file's own
+  `meta.released` in the reader's locale, and is on every bundled product. LIFT
+  Android says the same words. No warning about age.
+- **Name search does not read it** (`search`, FTS5): a later decision. Search by
+  name stays on `food.db`.
 
 **Logged entries stand alone.** An entry snapshots its own name and nutrition
 (the first rule under "Conventions"), so forgetting a remembered food leaves
 every entry already logged exactly as it was. The ref a barcode-found entry
-carries is `barcode:<normalised code>`. `FoodRefResolver` resolves it through
-`RememberedFoods`, and a **forgotten code resolves to nothing**. Recent and the
-watch's list are built from entries, so a forgotten food can still be offered
+carries is `barcode:<normalised code>`, for a remembered and a bundled food
+alike. `FoodRefResolver.nutrition` resolves it through `RememberedFoods` only.
+Recent and the watch's list are built from entries, so a forgotten food can still be offered
 there: the watch's food-logged path falls back to the newest entry's own stored
-values for a `barcode:` ref only (`FoodRefResolver.storedNutrition`). A deleted
-recipe or an unknown id stays a food this phone declines.
+values for a `barcode:` ref only (`FoodRefResolver.storedNutrition`), and then
+to the bundled database by weight (`brandedNutrition`). A deleted recipe or an
+unknown id stays a food this phone declines.
 A `barcode:` entry is corrected like any food you typed, and correcting it never
 changes the remembered food.
 
 **The wording is shared by three builds.** These strings are the same on iPhone,
 Android and web, so they change in all three or in none:
 "That barcode didn't scan cleanly. Try again.", "LIFT doesn't know this barcode
-yet. Enter it once and LIFT will remember it.", "A food you entered." and
+yet. Enter it once and LIFT will remember it.", "A food you entered.", "USDA
+branded foods, {month year}" and
 the camera usage string in `project.yml`. "LIFT can't use the camera right now.
 You can allow it in Settings." is this build's own wording, not one of them.
 Edit and Forget (with its confirmation) read from `RememberedFoodWords`, so the

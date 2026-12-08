@@ -15,7 +15,9 @@ import LiftCore
 /// `init(remembering:...)`, it edits only what LIFT remembers — name and
 /// per-100 g values, no meal, no amount — and never touches a `FoodEntry`;
 /// "Forget this barcode" removes the remembered food, and anything already
-/// logged keeps its own name and numbers.
+/// logged keeps its own name and numbers. Opened with `init(correcting:...)`
+/// it is the same form over a product from the bundled barcode database:
+/// saving remembers the correction, which then wins over the database.
 ///
 /// **Apple Health.** LIFT for iOS does not write food to Health: nothing in
 /// `HealthKitManager` saves a dietary sample, so an entry logged on this phone
@@ -33,6 +35,9 @@ struct FoodEntryEditorView: View {
     private var onSaved: () -> Void = {}
     /// The code of the remembered food being edited; nil in every other mode.
     private var rememberedCode: String?
+    /// The bundled product being corrected; nothing is remembered for it yet,
+    /// so there is nothing to forget.
+    private var correcting: LoggableFood?
     /// The digits a new entry's barcode was read as, leading zeros kept, for
     /// showing only; `edit.barcode` holds the normalised code it is saved under.
     private var printedBarcode: String?
@@ -82,6 +87,18 @@ struct FoodEntryEditorView: View {
         _edit = State(initialValue: FoodEntryEdit(remembering: food, preferredUnit: preferredUnit))
     }
 
+    /// A bundled product the person is correcting. Its brand and serving are
+    /// kept with what is remembered.
+    init(correcting food: LoggableFood, preferredUnit: ServingUnit,
+         onSaved: @escaping () -> Void = {}) {
+        self.entry = nil
+        self.onSaved = onSaved
+        self.rememberedCode = food.barcode
+        self.correcting = food
+        _edit = State(initialValue: FoodEntryEdit(rememberingNamed: food.name, per100g: food.per100g,
+                                                  preferredUnit: preferredUnit))
+    }
+
     private var title: String {
         if edit.editsRememberedFoodOnly { return RememberedFoodWords.editTitle }
         return edit.isNew ? String(localized: "Add food") : String(localized: "Edit food")
@@ -113,7 +130,7 @@ struct FoodEntryEditorView: View {
                                 .foregroundStyle(Theme.textSecondary)
                         }
 
-                        if rememberedCode != nil {
+                        if rememberedCode != nil && correcting == nil {
                             Button(RememberedFoodWords.forgetButton, role: .destructive) {
                                 confirmingForget = true
                             }
@@ -515,7 +532,8 @@ struct FoodEntryEditorView: View {
     /// keep their own numbers.
     private func saveRemembered(code: String) {
         guard let result = edit.result, let per100g = edit.per100g else { return }
-        RememberedFoods.remember(code: code, name: result.name, per100g: per100g, in: context)
+        RememberedFoods.remember(code: code, name: result.name, brand: correcting?.brand,
+                                 per100g: per100g, servingGrams: correcting?.serving, in: context)
         onSaved()
         dismiss()
     }

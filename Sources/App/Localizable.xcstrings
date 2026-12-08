@@ -2624,6 +2624,16 @@
         }
       }
     },
+    "Barcodes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Códigos de barras"
+          }
+        }
+      }
+    },
     "Bars" : {
       "localizations" : {
         "es" : {
@@ -9165,6 +9175,16 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Tipo de la serie %lld"
+          }
+        }
+      }
+    },
+    "USDA branded foods, %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Alimentos de marca del USDA, %@"
           }
         }
       }

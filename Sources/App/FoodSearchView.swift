@@ -23,15 +23,17 @@ import LiftReference
 /// `FoodEntryEdit`'s, and logging it closes this sheet as logging a database
 /// food does.
 ///
-/// The amount step serves a `LoggableFood`: a library record, or a food the
-/// person remembered against a barcode. A remembered food says so under its
-/// name and offers Edit and Forget; nothing else about the step differs.
+/// The amount step serves a `LoggableFood`: a library record, a food the
+/// person remembered against a barcode, or a product from the bundled barcode
+/// database. A food a code found says whose numbers they are under its name; a
+/// remembered one offers Edit and Forget, a bundled one Edit (which remembers
+/// the correction), and a drink listed per 100 ml is asked for by volume.
 ///
 /// **A barcode** arrives two ways and is looked up one way
 /// (`BarcodeLookup`): "Scan a barcode", above "Add food by hand" on a phone
 /// that can scan, or the digits typed into the search field
-/// (`BarcodeQuery`). A remembered code opens the amount step; an unknown one
-/// says so and offers to enter it once, which opens the by-hand form with the
+/// (`BarcodeQuery`). A remembered or bundled code opens the amount step; an
+/// unknown one says so and offers to enter it once, which opens the by-hand form with the
 /// code attached; a code that fails its check digit didn't scan cleanly. One
 /// presentation at a time: the scanner's cover is gone before its alert, the
 /// amount step or the form appears, because SwiftUI drops a presentation
@@ -91,6 +93,8 @@ struct FoodSearchView: View {
         case byHand(name: String)
         /// The editor for a remembered food, by its code.
         case remembered(code: String)
+        /// The same form over a bundled product, to remember a correction.
+        case correcting(LoggableFood)
         /// A food typed in by hand against a barcode nothing knows yet; saving
         /// logs it and remembers it under the normalised code, and the form
         /// shows the digits as read.
@@ -100,6 +104,7 @@ struct FoodSearchView: View {
             switch self {
             case .byHand(let name): return "hand:" + name
             case .remembered(let code): return "remembered:" + code
+            case .correcting(let food): return "correcting:" + food.id
             case .byBarcode(let code): return "barcode:" + code.normalised
             }
         }
@@ -128,15 +133,15 @@ struct FoodSearchView: View {
         }
     }
 
-    /// A typed query that reads as a barcode: remembered, or not known yet.
+    /// A typed query that reads as a barcode: a food it found, or not known.
     private enum TypedCode: Equatable {
-        case remembered(LoggableFood)
+        case found(LoggableFood)
         case unknown(Barcode)
 
         /// The code it answers for, normalised.
         var normalised: String? {
             switch self {
-            case .remembered(let food): return food.rememberedCode
+            case .found(let food): return food.barcode
             case .unknown(let code): return code.normalised
             }
         }
@@ -173,6 +178,11 @@ struct FoodSearchView: View {
                     }
                     .liftAppearance()
                 }
+            case .correcting(let food):
+                FoodEntryEditorView(correcting: food, preferredUnit: servingUnit) {
+                    editedRememberedCode = food.barcode
+                }
+                .liftAppearance()
             case .byBarcode(let code):
                 FoodEntryEditorView(newNamed: "", mealType: meal, preferredUnit: servingUnit,
                                     barcode: code) { loggedNewFood = true }
@@ -267,14 +277,19 @@ struct FoodSearchView: View {
         guard let outcome = scanOutcome else { return }
         scanOutcome = nil
         switch outcome {
-        case .remembered(let food):
-            amountText = ""
-            selected = food
+        case .remembered(let food), .branded(let food):
+            open(food)
         case .unknown(let code):
             scanMessage = .unknown(code)
         case .didNotScanCleanly:
             scanMessage = .didNotScanCleanly
         }
+    }
+
+    /// The amount step, starting at one serving when the food states one.
+    private func open(_ food: LoggableFood) {
+        amountText = food.startingAmountText(servingUnit)
+        selected = food
     }
 
     /// The by-hand form, with the code attached and no name yet.
@@ -414,25 +429,31 @@ struct FoodSearchView: View {
         }
     }
 
-    /// A typed barcode: the remembered food as the only row, or that nothing
+    /// A typed barcode: the food it found as the only row, or that nothing
     /// knows it yet. Never the "Add … by hand" offer, which would name the
     /// food after its digits.
     @ViewBuilder
     private func typedCodeResults(_ typed: TypedCode) -> some View {
         switch typed {
-        case .remembered(let food):
+        case .found(let food):
             List {
                 Button {
-                    amountText = ""
-                    selected = food
+                    open(food)
                 } label: {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(food.name)
                             .font(Theme.body)
                             .foregroundStyle(Theme.textPrimary)
-                        Text(LoggableFood.rememberedLine)
-                            .font(Theme.detail)
-                            .foregroundStyle(Theme.textSecondary)
+                        if let brand = food.brand, !brand.isEmpty {
+                            Text(brand)
+                                .font(Theme.detail)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        if let source = food.sourceLine {
+                            Text(source)
+                                .font(Theme.detail)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
                     }
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .contentShape(Rectangle())
@@ -535,9 +556,8 @@ struct FoodSearchView: View {
     // MARK: Amount entry
 
     private func amountEntry(for food: LoggableFood) -> some View {
-        let enteredAmount = Double(amountText)
-        let grams = enteredAmount.map { servingUnit.toGrams($0) }
-        let preview = grams.map { food.nutrition(grams: $0) }
+        let amount = food.amount(typed: amountText, unit: servingUnit)
+        let preview = amount.map { food.nutrition(amount: $0) }
 
         return ScrollView {
             VStack(alignment: .leading, spacing: 18) {
@@ -550,8 +570,8 @@ struct FoodSearchView: View {
                             .font(Theme.detail)
                             .foregroundStyle(Theme.textSecondary)
                     }
-                    if let code = food.rememberedCode {
-                        rememberedLines(code: code)
+                    if food.sourceLine != nil {
+                        barcodeLines(food)
                     }
                 }
 
@@ -580,7 +600,7 @@ struct FoodSearchView: View {
                             .keyboardType(.decimalPad)
                             .font(Theme.body)
                             .foregroundStyle(Theme.textPrimary)
-                        Text(servingUnit.abbreviation)
+                        Text(food.amountUnit(servingUnit).abbreviation)
                             .font(Theme.body)
                             .foregroundStyle(Theme.textSecondary)
                     }
@@ -610,28 +630,34 @@ struct FoodSearchView: View {
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Log") { log(food) }
-                    .disabled(!(enteredAmount.map { $0 > 0 } ?? false))
+                    .disabled(amount == nil)
             }
         }
     }
 
-    /// What a remembered food adds under its name: that the figures are the
-    /// person's own, and the two things they can do about it.
-    private func rememberedLines(code: String) -> some View {
+    /// What a food a code found adds under its name: whose figures these are,
+    /// and what can be done about them.
+    private func barcodeLines(_ food: LoggableFood) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(LoggableFood.rememberedLine)
-                .font(Theme.detail)
-                .foregroundStyle(Theme.textSecondary)
-            LiftButton(String(localized: "Edit"), isGhost: true) { sheet = .remembered(code: code) }
-                .accessibilityLabel(RememberedFoodWords.editTitle)
-            Button(RememberedFoodWords.forgetButton, role: .destructive) {
-                confirmingForget = true
+            if let source = food.sourceLine {
+                Text(source)
+                    .font(Theme.detail)
+                    .foregroundStyle(Theme.textSecondary)
             }
-            .font(Theme.body)
-            .frame(minHeight: 44)
-            .forgetBarcodeConfirmation(isPresented: $confirmingForget) {
-                RememberedFoods.forget(code: code, in: context)
-                backToSearch()
+            if let code = food.rememberedCode {
+                LiftButton(String(localized: "Edit"), isGhost: true) { sheet = .remembered(code: code) }
+                    .accessibilityLabel(RememberedFoodWords.editTitle)
+                Button(RememberedFoodWords.forgetButton, role: .destructive) {
+                    confirmingForget = true
+                }
+                .font(Theme.body)
+                .frame(minHeight: 44)
+                .forgetBarcodeConfirmation(isPresented: $confirmingForget) {
+                    RememberedFoods.forget(code: code, in: context)
+                    backToSearch()
+                }
+            } else if food.canCorrect {
+                LiftButton(String(localized: "Edit"), isGhost: true) { sheet = .correcting(food) }
             }
         }
         .padding(.top, 4)
@@ -661,7 +687,7 @@ struct FoodSearchView: View {
             return
         }
         switch BarcodeLookup.look(up: digits, symbology: nil, in: context) {
-        case .remembered(let food): typedCode = .remembered(food)
+        case .remembered(let food), .branded(let food): typedCode = .found(food)
         case .unknown(let code): typedCode = .unknown(code)
         case .didNotScanCleanly: typedCode = nil
         }
@@ -697,18 +723,7 @@ struct FoodSearchView: View {
     }
 
     private func log(_ food: LoggableFood) {
-        guard let enteredAmount = Double(amountText), enteredAmount > 0 else { return }
-        let grams = servingUnit.toGrams(enteredAmount)
-        let entry = FoodEntry(
-            foodRefID: food.id,
-            name: food.name,
-            brand: food.brand,
-            quantity: enteredAmount,
-            servingUnit: servingUnit.abbreviation,
-            amountGrams: grams,
-            nutrition: food.nutrition(grams: grams),
-            mealType: meal
-        )
+        guard let entry = food.makeEntry(typed: amountText, unit: servingUnit, meal: meal) else { return }
         context.insert(entry)
         try? context.save()
         WidgetCenter.shared.reloadAllTimelines()

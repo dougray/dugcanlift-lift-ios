@@ -3,6 +3,10 @@ Copyright 2026 DugCanLift
 
 Licensed under the Apache License, Version 2.0 (see LICENSE).
 
-The bundled reference databases (food.db, exercises.db) are separate works
-under their own licenses (public domain, ODbL, CC BY-SA 3.0); the Apache
-License does not cover them. See ATTRIBUTION.md.
+The bundled reference databases (food.db, exercises.db, branded-foods.db) are
+separate works under their own licenses (public domain, CC0, ODbL, CC BY-SA
+3.0); the Apache License does not cover them. See ATTRIBUTION.md.
+
+branded-foods.db is USDA FoodData Central, Branded Foods (CC0 1.0): U.S.
+Department of Agriculture, Agricultural Research Service. FoodData Central,
+2026. fdc.nal.usda.gov.

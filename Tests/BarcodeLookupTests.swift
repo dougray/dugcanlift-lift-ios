@@ -56,8 +56,8 @@ final class BarcodeLookupTests: XCTestCase {
 
     func testALoggableFoodScalesPer100g() {
         let food = LoggableFood(remembered: RememberedFood(code: "1", name: "x", per100g: flakes))
-        XCTAssertEqual(food.nutrition(grams: 30).calories, 107.1, accuracy: 0.001)
-        XCTAssertNil(food.nutrition(grams: 30).fiberG, "blank stays blank")
+        XCTAssertEqual(food.nutrition(amount: 30).calories, 107.1, accuracy: 0.001)
+        XCTAssertNil(food.nutrition(amount: 30).fiberG, "blank stays blank")
         XCTAssertEqual(LoggableFood.rememberedLine, "A food you entered.")
     }
 }

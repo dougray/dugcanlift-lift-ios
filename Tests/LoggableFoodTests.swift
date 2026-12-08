@@ -37,12 +37,12 @@ final class LoggableFoodTests: XCTestCase {
         let record = record()
         let food = LoggableFood(record: record)
         XCTAssertEqual(food.per100g, record.nutrition(grams: 100))
-        XCTAssertEqual(food.nutrition(grams: 30), record.nutrition(grams: 30))
+        XCTAssertEqual(food.nutrition(amount: 30), record.nutrition(grams: 30))
     }
 
     func testAnUnrecordedNutrientStaysNilRatherThanBecomingZero() {
         let food = LoggableFood(record: record())
-        let thirty = food.nutrition(grams: 30)
+        let thirty = food.nutrition(amount: 30)
         XCTAssertNil(thirty.sugarG)
         XCTAssertNil(thirty.sodiumMg)
         XCTAssertNil(thirty.saturatedFatG)

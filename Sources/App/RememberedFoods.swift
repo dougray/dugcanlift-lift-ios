@@ -14,17 +14,23 @@ enum RememberedFoods {
 
     /// Upserts. A correction keeps when it was first remembered and moves
     /// `updatedAt`, which is what a backup's newest-wins merge compares.
+    /// `brand` and `servingGrams` come with a bundled product being corrected;
+    /// nil leaves what is already remembered.
     @discardableResult
-    static func remember(code: String, name: String, per100g: NutritionFacts,
+    static func remember(code: String, name: String, brand: String? = nil, per100g: NutritionFacts,
+                         servingGrams: Double? = nil,
                          in context: ModelContext, now: Date = .now) -> RememberedFood {
         if let existing = find(code: code, in: context) {
             existing.name = name
+            if let brand { existing.brand = brand }
+            if let servingGrams { existing.servingGrams = servingGrams }
             existing.per100g = per100g
             existing.updatedAt = now
             try? context.save()
             return existing
         }
-        let food = RememberedFood(code: code, name: name, per100g: per100g, rememberedAt: now, updatedAt: now)
+        let food = RememberedFood(code: code, name: name, brand: brand, per100g: per100g,
+                                  servingGrams: servingGrams, rememberedAt: now, updatedAt: now)
         context.insert(food)
         try? context.save()
         return food
@@ -44,6 +50,8 @@ enum RememberedFoods {
 enum BarcodeLookup {
     enum Outcome: Equatable {
         case remembered(LoggableFood)
+        /// From the bundled USDA database.
+        case branded(LoggableFood)
         case unknown(Barcode)
         case didNotScanCleanly
     }
@@ -52,14 +60,19 @@ enum BarcodeLookup {
     /// after a scan and under a typed code.
     nonisolated static let notFoundMessage = String(localized: "LIFT doesn't know this barcode yet. Enter it once and LIFT will remember it.")
 
-    /// Remembered foods first; the barcode bundle (project 2) becomes a second
-    /// source behind this same call, after them.
-    static func look(up raw: String, symbology: BarcodeSymbology?, in context: ModelContext) -> Outcome {
+    /// The person's remembered food first, then the bundled USDA database,
+    /// then unknown ("enter it once"). Everything is on the phone: a barcode
+    /// is never sent anywhere.
+    static func look(up raw: String, symbology: BarcodeSymbology?, in context: ModelContext,
+                     branded: BrandedFoods? = BrandedFoods.bundled) -> Outcome {
         switch Barcode.read(raw, symbology: symbology) {
         case .failure: return .didNotScanCleanly
         case .success(let code):
             if let food = RememberedFoods.find(code: code.normalised, in: context) {
                 return .remembered(LoggableFood(remembered: food))
+            }
+            if let branded, let product = branded.find(code) {
+                return .branded(LoggableFood(branded: product, barcode: code, released: branded.released))
             }
             return .unknown(code)
         }

@@ -25,6 +25,15 @@ A new `food.db` reaches this app as a LiftKit release: tag the kit, then bump
 `exactVersion` in `project.yml`. If the release changes a `@Model` type, or a
 struct one stores, read `Sources/Shared/LiftSchemaVersions.swift` first.
 
+## The barcode database
+
+A third database, USDA's branded foods (about 47 MB), is what a barcode is
+looked up in. It is in no git repository: `make foods` downloads the release
+asset of dugcanlift-kit that `Resources/branded-foods.json` names (21 MB), checks
+both hashes and unpacks it into `Resources/BrandedFoods/`. `make build`, `make
+test`, `make run` and `make device-build` do this themselves; a build from Xcode
+needs `make foods` once. The builder is `dugcanlift-kit/Tools/build_branded_foods.py`.
+
 ## Licensing
 
 `food.db` is USDA FoodData Central (public domain) today. If Open Food Facts

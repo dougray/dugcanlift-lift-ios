@@ -44,6 +44,13 @@ struct Barcode: Equatable, Hashable {
         return checked(digits, printed: printedDigits(payload: digits, symbology: symbology))
     }
 
+    /// A code as LIFT stores it: `normalised`, whose leading zeros are gone,
+    /// so it may be a length `read` refuses (an 11-digit UPC-A). Padding to 14
+    /// gives it a length without changing its check sum.
+    static func stored(_ normalised: String) -> Result<Barcode, BarcodeProblem> {
+        read(String(repeating: "0", count: max(0, 14 - normalised.count)) + normalised)
+    }
+
     /// What to show for a payload. Vision reports a UPC-A as EAN-13 with a
     /// leading "0", so when the scanner says EAN-13 and the payload is thirteen
     /// digits starting "0", the packet's own twelve are the last twelve. Typed

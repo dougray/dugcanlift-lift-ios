@@ -1,7 +1,22 @@
 # Data attribution
 
-Lift bundles two independent reference databases. They are distributed together
+Lift bundles three independent reference databases. They are distributed together
 but are **not merged** — each remains under its own license.
+
+---
+
+## branded-foods.db (barcode lookup)
+
+### USDA FoodData Central, Branded Foods
+**CC0 1.0 Universal** (public domain). Brand names remain their owners'.
+
+> U.S. Department of Agriculture, Agricultural Research Service. FoodData
+> Central, 2026. fdc.nal.usda.gov.
+
+The release in use is the one `Resources/branded-foods.json` names; the file is
+built by dugcanlift-kit and is not in this repository. A barcode, scanned or
+typed, is looked up in it and in the foods you entered yourself, on the phone,
+and is never sent anywhere. Search by name uses `food.db` below.
 
 ---
 
@@ -44,7 +59,7 @@ https://wger.de · https://creativecommons.org/licenses/by-sa/3.0/
 
 ---
 
-## Why two files
+## Why separate files
 
 ODbL and CC-BY-SA 3.0 both carry share-alike obligations, and they are not
 compatible with one another. Merging Open Food Facts and wger data into a

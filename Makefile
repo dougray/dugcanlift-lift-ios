@@ -118,13 +118,20 @@ FREE_ENTITLEMENTS := CODE_SIGN_ENTITLEMENTS='$$(FREE_TEAM_ENTITLEMENTS:default=$
 # Falls back to raw output if it isn't installed.
 PRETTY := $(shell command -v xcbeautify 2>/dev/null || echo cat)
 
-.PHONY: help project build test app-test watch-test run clean sim logs reset-sim doctor devices device device-build signing watch watch-sim watch-run watch-device
+.PHONY: help foods project build test app-test watch-test run clean sim logs reset-sim doctor devices device device-build signing watch watch-sim watch-run watch-device
 
 help:
 	@grep -E '^[a-z-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
 		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
 
-project: ## Regenerate Lift.xcodeproj from project.yml
+# USDA's branded foods, bundled for barcode lookup. Not in git: the manifest
+# (Resources/branded-foods.json) names a release asset of dugcanlift-kit and
+# both its hashes. Every target that generates the project fetches it first,
+# so build, test, run and a device build all have it.
+foods: ## Fetch the barcode database the manifest names, and check its hashes
+	@Scripts/branded-foods.sh fetch
+
+project: foods ## Regenerate Lift.xcodeproj from project.yml
 	xcodegen generate
 
 build: project ## Build for the simulator

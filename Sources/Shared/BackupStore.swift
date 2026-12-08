@@ -58,9 +58,12 @@ enum BackupStore {
             let facts = entry.nutrition
             let key = entry.id.uuidString
 
+            // The amount as typed ("140" of "g") is this app's own. The common
+            // `servings` beside it means something else -- see below.
             var extras: [String: Any] = [
                 "servingUnit": entry.servingUnit,
-                "foodRefID": entry.foodRefID
+                "foodRefID": entry.foodRefID,
+                "quantity": entry.quantity
             ]
             entry.brand.map { extras["brand"] = $0 }
             entry.servingGrams.map { extras["servingGrams"] = $0 }
@@ -83,7 +86,9 @@ enum BackupStore {
             var common: [String: Any] = [
                 "id": key,
                 "name": entry.name,
-                "servings": entry.quantity,
+                // Android and the browser multiply the figures by `servings`,
+                // and this app's are already totals: one serving of them.
+                "servings": 1,
                 "calories": Int(facts.calories.rounded()),
                 "proteinG": Int(facts.proteinG.rounded()),
                 "fatG": Int(facts.fatG.rounded()),
@@ -482,11 +487,20 @@ enum BackupStore {
             guard let id = recordID(raw["id"]), !existingFood.contains(id) else { continue }
             let extras = iosFood[raw["id"] as? String ?? ""] as? [String: Any] ?? [:]
 
+            // The file's figures are for one serving and `servings` multiplies
+            // them (BACKUP-FORMAT `food[]`). The exception is an iPhone record
+            // with no `quantity`: an older build wrote the typed amount as
+            // `servings`, beside figures that were already totals.
+            let stated = double(raw["servings"]).flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? 1
+            let alreadyTotals = !extras.isEmpty && extras["quantity"] == nil
+            let times = alreadyTotals ? 1 : stated
+            let quantity = alreadyTotals ? stated : (double(extras["quantity"]) ?? 1) * stated
+
             let entry = FoodEntry(
                 foodRefID: extras["foodRefID"] as? String ?? "",
                 name: raw["name"] as? String ?? "",
                 brand: extras["brand"] as? String,
-                quantity: double(raw["servings"]) ?? 1,
+                quantity: quantity,
                 servingUnit: extras["servingUnit"] as? String ?? "serving",
                 servingGrams: double(extras["servingGrams"]),
                 amountGrams: double(raw["amountGrams"]),
@@ -501,7 +515,7 @@ enum BackupStore {
                     sugarG: double(raw["sugarG"]) ?? double(extras["sugarG"]),
                     sodiumMg: double(raw["sodiumMg"]) ?? double(extras["sodiumMg"]),
                     saturatedFatG: double(raw["saturatedFatG"])
-                ),
+                ).scaled(by: times),
                 mealType: MealType(rawValue: (raw["meal"] as? String ?? "snack").lowercased()) ?? .snack,
                 loggedAt: date(raw["loggedAt"]) ?? .now
             )

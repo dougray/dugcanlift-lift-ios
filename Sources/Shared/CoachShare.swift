@@ -80,13 +80,19 @@ enum CoachShare {
 
     // MARK: - Building the link
 
+    /// `now` is the moment the link says it was made (`z`, in whole seconds, and
+    /// the `r`/`t` day range). It is a parameter so a test can hold it still:
+    /// two links built a moment apart from the same data differ by that second
+    /// whenever the clock ticks between them.
     static func buildLink(from snapshot: Snapshot, weeks: Int? = nil,
-                          itemised: Bool? = nil, lastRoute: Bool? = nil) throws -> String {
+                          itemised: Bool? = nil, lastRoute: Bool? = nil,
+                          now: Date = .now) throws -> String {
         let payload = buildPayload(
             from: snapshot,
             weeks: weeks ?? Settings.weeks,
             itemised: itemised ?? Settings.itemisedFood,
-            lastRoute: lastRoute ?? Settings.lastRoute
+            lastRoute: lastRoute ?? Settings.lastRoute,
+            now: now
         )
         let json = try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys])
         guard let packed = CompactEncoding.deflateRaw(json) else {
@@ -100,8 +106,9 @@ enum CoachShare {
     /// Internal rather than private so a test can read the dictionary before
     /// it is deflated, for the same reason `setTuple` is.
     static func buildPayload(from snapshot: Snapshot, weeks: Int,
-                             itemised: Bool, lastRoute: Bool) -> [String: Any] {
-        let keys = lastDayKeys(count: weeks * 7)
+                             itemised: Bool, lastRoute: Bool,
+                             now: Date = .now) -> [String: Any] {
+        let keys = lastDayKeys(count: weeks * 7, now: now)
         let offsets = Dictionary(uniqueKeysWithValues: keys.enumerated().map { ($1, $0) })
 
         var exerciseDict: [String] = []
@@ -247,9 +254,9 @@ enum CoachShare {
         var payload: [String: Any] = [
             "v": 1,
             "c": client,
-            "r": keys.first ?? DayKey.make(from: .now),
-            "t": DayKey.make(from: .now),
-            "z": Int(Date.now.timeIntervalSince1970),
+            "r": keys.first ?? DayKey.make(from: now),
+            "t": DayKey.make(from: now),
+            "z": Int(now.timeIntervalSince1970),
             "x": exerciseDict,
             "d": dayArray,
         ]
@@ -514,9 +521,8 @@ enum CoachShare {
 
     private static let lbPerKg = 2.2046226218
 
-    private static func lastDayKeys(count: Int) -> [String] {
+    private static func lastDayKeys(count: Int, now today: Date = .now) -> [String] {
         let calendar = Calendar.current
-        let today = Date.now
         return (0..<count).reversed().compactMap { back in
             calendar.date(byAdding: .day, value: -back, to: today).map { DayKey.make(from: $0) }
         }

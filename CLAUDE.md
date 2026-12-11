@@ -1141,16 +1141,60 @@ superproject, `2026-10-29-in-house-project-2-design.md`).
 - **Figures are tenths, and NULL is unknown, never zero.**
 - **`ml = 1` is a drink, per 100 ml.** It is asked for in ml or fl oz (following
   the g / oz setting), logged with `quantity` and `servingUnit` and **no
-  `amountGrams`**, offered no Edit (a remembered food is per 100 g), and left out
-  of the watch's recent foods (the watch only asks for grams).
+  `amountGrams`**, offered no *product* Edit (a remembered food is per 100 g),
+  and left out of the watch's recent foods (the watch only asks for grams). **A
+  logged drink's amount can be corrected** (see "A drink's amount" below).
 - **Edit on a bundled food** opens the per-100 g form; saving remembers the
   correction, with the product's brand and serving, and logs nothing.
 - The amount step starts at one serving when the file states one.
 - **The source line**, "USDA branded foods, October 2026", is the file's own
   `meta.released` in the reader's locale, and is on every bundled product. LIFT
   Android says the same words. No warning about age.
-- **Name search does not read it** (`search`, FTS5): a later decision. Search by
-  name stays on `food.db`.
+- **Name search reads it, beside `food.db`** (`BrandedFoods.search`, the file's
+  FTS5 `search` table: contentless, `detail=none`, `unicode61 remove_diacritics
+  2`, `rowid` = the product's code, text = name + brand, so it answers only
+  "which codes"; names and figures come from `products`). Additive: food.db's
+  results stay, `FoodSearchView` shows **remembered foods, then food.db, then
+  the products** (when food.db had no food with every word, the products that do
+  come before its closest guesses). Every word typed must match, the **last as a
+  prefix**, ranked `bm25` then the shorter name then the code, **30 at most**
+  (`BrandedFoods.searchLimit`), off the main thread. A result is a
+  `LoggableFood` built exactly like a barcode hit (`barcode:<code>` ref, name and
+  brand, per-100 g / per-100 ml figures, the source line, drink handling), so
+  opening it is the same amount step. A remembered food whose name or brand has
+  the words ranks first, and a product the person remembered is listed once, as
+  theirs (`FoodNameSearch`). **What is typed never reaches FTS5 as syntax**:
+  `FoodNameQuery` cuts it into words the way `unicode61` does and sends each as
+  a quoted string, because a `detail=none` table refuses phrases (a quoted
+  string of two tokens, like "m&m's") and `AND` / `NEAR` / `*` / `"` must be
+  words or nothing; a single character, or nothing, asks nothing, and a
+  statement SQLite refuses is an empty list, never a throw. **A name typed is
+  never a request.**
+
+### A drink's amount
+
+An entry for a drink is `amountGrams == nil` with a `servingUnit` of "ml" or
+"fl oz" -- nothing else logs in either, so that pair is the mark (`DrinkAmount`,
+`Sources/Shared`; no flag on the model). **`FoodEntryEdit` edits one by volume**
+(`AmountMode.volume`) in the g / oz setting's unit, ml or fl oz, **whatever it
+was logged in**; milliliters are the amount underneath, every figure is
+rescaled by new ÷ old as a weighed entry's is, the typed figure and its unit are
+written back, and **a drink is never given an `amountGrams`**. An untouched
+amount changes nothing, not even by rounding (354.9 ml on screen is not a
+rewrite of 12 fl oz).
+
+**In a backup** it is `food[].amountMl` (BACKUP-FORMAT.md): a number above 0,
+**milliliters always**, written only for a drink, never beside `amountGrams`,
+omitted otherwise (never 0 or null), rounded to hundredths. `servings` stays 1
+and the figures are the totals for that volume, so a reader does **not**
+multiply them by `servings` when `amountMl` is there. The typed amount still
+travels under `ext.ios.food[id]` (`quantity`, `servingUnit`), and on restore
+those are kept **only when they say the same volume** (within 0.5 ml, for
+rounding); otherwise `amountMl` is the amount, as milliliters
+(`DrinkAmount.restoredAmount`) -- a drink corrected on Android or the browser
+beats this phone's older copy. A file with no `amountMl` restores as it always
+did (the entry is still a drink by its unit); a value that is not a positive
+number, or one beside an `amountGrams`, is ignored.
 
 **Logged entries stand alone.** An entry snapshots its own name and nutrition
 (the first rule under "Conventions"), so forgetting a remembered food leaves
@@ -1194,6 +1238,14 @@ itemised share, the one that lists each food, where a leaked ref would show. If
 the share ever starts to carry a ref, remove it for `barcode:` refs. A
 remembered food is the person's own library, and a barcode is a fact about a
 product on their shelf, not something a coach asked for.
+
+**A link says the second it was made in, and tests hold that still.**
+`CoachShare.buildLink` / `buildPayload` take `now:` (default `.now`), which
+decides `z` (whole seconds), `t` and the `r`..`t` window. A test that builds the
+same link twice and compares must pass one `now`: two reads of the clock
+straddle a second boundary about two runs in a hundred and differ in `z` alone.
+That was the intermittent `testPlanLinkByteIdenticalWithNotesAndItems` (and its
+twin in `PlanDayTotalsTests`); `CoachShareClockTests` pins it.
 
 ## The coach's week, beside your own log
 

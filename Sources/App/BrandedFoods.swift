@@ -12,6 +12,13 @@ struct BrandedProduct: Equatable {
     let perMilliliter: Bool
 }
 
+/// A name search's answer: the product and the code it is filed under, which is
+/// `Barcode.normalised`, so a result and a scan of the same product are one food.
+struct BrandedHit: Equatable {
+    let code: String
+    let product: BrandedProduct
+}
+
 /// USDA's branded foods, bundled with the app (dugcanlift-kit data/README.md,
 /// "Branded foods", format 1). The barcode is the primary key, figures are
 /// stored in tenths, and NULL is "not stated", never zero.
@@ -24,12 +31,16 @@ struct BrandedProduct: Equatable {
 /// Anything wrong with the file -- missing, not this database, a newer format,
 /// damaged -- answers nil, and the code then reads as one LIFT does not know.
 ///
-/// Only `products`, `brands` and `meta` are read. The file's `search` table is
-/// for name search, which is not built.
+/// `products`, `brands` and `meta` answer a barcode. The file's `search` table
+/// (FTS5, contentless, `detail=none`) answers a name: it says which codes match
+/// and nothing else, so `search` reads figures from `products` like `find` does.
 ///
 /// The system's SQLite, and this app's own file: not LiftKit's `LiftReference`,
 /// so Coach carries none of it.
-final class BrandedFoods {
+///
+/// Safe to call from any thread: the handle is opened `SQLITE_OPEN_FULLMUTEX`
+/// and every statement lives and dies inside one call.
+final class BrandedFoods: @unchecked Sendable {
     /// The database in the app bundle; nil if it cannot be read.
     static let bundled: BrandedFoods? = Bundle.main
         .url(forResource: "branded-foods", withExtension: "db")
@@ -61,28 +72,72 @@ final class BrandedFoods {
 
     deinit { sqlite3_close(db) }
 
+    /// The columns of a product, in the order `product(_:from:)` reads them.
+    private static let productColumns = """
+    p.name, b.name, p.kcal, p.protein, p.carbs, p.fat, p.fiber, p.satfat, p.sugar,
+    p.sodium, p.serving, p.ml
+    """
+
     func find(_ barcode: Barcode) -> BrandedProduct? {
         guard let code = Int64(barcode.normalised) else { return nil }
         let sql = """
-        SELECT p.name, b.name, p.kcal, p.protein, p.carbs, p.fat, p.fiber, p.satfat, p.sugar,
-               p.sodium, p.serving, p.ml
+        SELECT \(Self.productColumns)
         FROM products p LEFT JOIN brands b ON b.id = p.brand WHERE p.code = ?
         """
-        return Self.first(db, sql, bind: code) { row -> BrandedProduct? in
-            guard let name = Self.text(row, 0),
-                  let calories = Self.tenths(row, 2), let protein = Self.tenths(row, 3),
-                  let carbs = Self.tenths(row, 4), let fat = Self.tenths(row, 5)
-            else { return nil }
-            return BrandedProduct(
-                name: name,
-                brand: Self.text(row, 1),
-                per100: NutritionFacts(calories: calories, proteinG: protein, carbsG: carbs, fatG: fat,
-                                       fiberG: Self.tenths(row, 6), sugarG: Self.tenths(row, 8),
-                                       sodiumMg: Self.tenths(row, 9), saturatedFatG: Self.tenths(row, 7)),
-                serving: Self.tenths(row, 10),
-                perMilliliter: sqlite3_column_int(row, 11) == 1
-            )
-        } ?? nil
+        return Self.first(db, sql, bind: code) { Self.product($0, from: 0) } ?? nil
+    }
+
+    /// The most products a name search returns.
+    static let searchLimit = 30
+
+    /// Products whose name or brand has every word typed, the last as a
+    /// prefix: "greek yog" finds "Greek yogurt". Best match first (`bm25`),
+    /// then the shorter name, then the code, so the same text always gives the
+    /// same list. Nothing typed that FTS5 can use, or anything SQLite refuses,
+    /// is an empty list and never a throw: this runs on whatever a person
+    /// types. See `FoodNameQuery` for what reaches the engine.
+    func search(_ typed: String, limit: Int = BrandedFoods.searchLimit) -> [BrandedHit] {
+        guard limit > 0, let match = FoodNameQuery.ftsMatch(typed) else { return [] }
+        let sql = """
+        SELECT s.rowid, \(Self.productColumns)
+        FROM search s
+        JOIN products p ON p.code = s.rowid
+        LEFT JOIN brands b ON b.id = p.brand
+        WHERE search MATCH ?
+        ORDER BY bm25(search), length(p.name), p.code
+        LIMIT ?
+        """
+        var statement: OpaquePointer?
+        defer { sqlite3_finalize(statement) }
+        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK, let statement,
+              sqlite3_bind_text(statement, 1, match, -1, Self.transient) == SQLITE_OK,
+              sqlite3_bind_int64(statement, 2, Int64(limit)) == SQLITE_OK
+        else { return [] }
+        var hits: [BrandedHit] = []
+        while sqlite3_step(statement) == SQLITE_ROW {
+            guard let product = Self.product(statement, from: 1) else { continue }
+            hits.append(BrandedHit(code: String(sqlite3_column_int64(statement, 0)), product: product))
+        }
+        return hits
+    }
+
+    /// A product from the row's columns starting at `first`; nil when its name
+    /// or one of the four figures every product has is missing.
+    private static func product(_ row: OpaquePointer, from first: Int32) -> BrandedProduct? {
+        func at(_ offset: Int32) -> Int32 { first + offset }
+        guard let name = text(row, at(0)),
+              let calories = tenths(row, at(2)), let protein = tenths(row, at(3)),
+              let carbs = tenths(row, at(4)), let fat = tenths(row, at(5))
+        else { return nil }
+        return BrandedProduct(
+            name: name,
+            brand: text(row, at(1)),
+            per100: NutritionFacts(calories: calories, proteinG: protein, carbsG: carbs, fatG: fat,
+                                   fiberG: tenths(row, at(6)), sugarG: tenths(row, at(8)),
+                                   sodiumMg: tenths(row, at(9)), saturatedFatG: tenths(row, at(7))),
+            serving: tenths(row, at(10)),
+            perMilliliter: sqlite3_column_int(row, at(11)) == 1
+        )
     }
 
     // MARK: SQLite
@@ -97,6 +152,9 @@ final class BrandedFoods {
         guard sqlite3_step(statement) == SQLITE_ROW else { return nil }
         return read(statement)
     }
+
+    /// SQLite copies the bound text before `sqlite3_bind_text` returns.
+    private static let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
     private static func text(_ row: OpaquePointer, _ column: Int32) -> String? {
         sqlite3_column_text(row, column).map { String(cString: $0) }

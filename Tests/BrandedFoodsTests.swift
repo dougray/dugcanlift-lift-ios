@@ -213,12 +213,14 @@ final class BrandedFoodsTests: XCTestCase {
         context.insert(entry)
         FoodEntryGramMigration.run(context: context)
         XCTAssertNil(entry.amountGrams)
-        // And editing it rescales in what was poured.
-        var edit = FoodEntryEdit(entry: entry, preferredUnit: .grams)
+        // And editing it is by volume, in the g / oz setting's unit (see
+        // DrinkAmountTests), still with no weight.
+        var edit = FoodEntryEdit(entry: entry, preferredUnit: .ounces)
         XCTAssertEqual(edit.amountUnitLabel, "fl oz")
         edit.amountText = "6"
         XCTAssertNil(edit.result?.amountGrams)
         XCTAssertEqual(edit.result?.quantity, 6)
+        XCTAssertEqual(FoodEntryEdit(entry: entry, preferredUnit: .grams).amountUnitLabel, "ml")
     }
 
     // MARK: Correcting a product

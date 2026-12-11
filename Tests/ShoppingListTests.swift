@@ -307,6 +307,10 @@ final class ShoppingListTests: XCTestCase {
                                  mealType: .breakfast))
         try context.save()
 
+        // The link is stamped with the second it was made in (`z`) and the day
+        // (`t`); built twice from one clock reading, two links of the same data
+        // are the same link, however long the test takes between them.
+        let madeAt = Date.now
         func link() throws -> String {
             let snapshot = CoachShare.Snapshot(
                 days: try context.fetch(FetchDescriptor<WorkoutDay>()),
@@ -314,7 +318,8 @@ final class ShoppingListTests: XCTestCase {
                 measurements: try context.fetch(FetchDescriptor<BodyMeasurement>()),
                 outdoor: try context.fetch(FetchDescriptor<OutdoorActivity>()),
                 goal: nil, unit: .pounds)
-            return try CoachShare.buildLink(from: snapshot, weeks: 2, itemised: true, lastRoute: false)
+            return try CoachShare.buildLink(from: snapshot, weeks: 2, itemised: true, lastRoute: false,
+                                            now: madeAt)
         }
         let before = try link()
 

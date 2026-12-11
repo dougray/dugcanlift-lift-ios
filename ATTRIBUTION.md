@@ -16,31 +16,29 @@ but are **not merged** — each remains under its own license.
 The release in use is the one `Resources/branded-foods.json` names; the file is
 built by dugcanlift-kit and is not in this repository. A barcode, scanned or
 typed, is looked up in it and in the foods you entered yourself, on the phone,
-and is never sent anywhere. Search by name uses `food.db` below.
+and is never sent anywhere. A food name typed into search is read against it
+too (its `search` table), alongside `food.db` below, and goes nowhere either.
 
 ---
 
 ## food.db
-
-Contains data from two sources:
 
 ### USDA FoodData Central
 U.S. Department of Agriculture, Agricultural Research Service.
 Work of the U.S. federal government — **public domain**.
 https://fdc.nal.usda.gov
 
-### Open Food Facts
-© Open Food Facts contributors.
-Licensed under the **Open Database License (ODbL) v1.0**.
-https://openfoodfacts.org · https://opendatacommons.org/licenses/odbl/
+This is the whole of `food.db`: 7,928 foods, every row `source = 'usda'`, from
+an SR Legacy and Foundation Foods extract of FoodData Central. It holds **no
+Open Food Facts data**. The build script
+(`Tools/build_reference.py` in dugcanlift-kit, which also writes
+`exercises.db`) can read an Open Food Facts export, but none was ever supplied,
+so none is in the shipped file. See `SETUP.md`.
 
-The portion of `food.db` derived from Open Food Facts is made available under
-the same ODbL terms. A machine-readable copy of the adapted database is
-available free of charge at:
-
-**https://dugcanlift.com/data/food.db**  ← publish this before release
-
-Individual database contents are available under the Database Contents License.
+If Open Food Facts rows are ever added (© Open Food Facts contributors,
+**Open Database License (ODbL) v1.0**, https://openfoodfacts.org), `food.db`
+becomes an ODbL work and this section must say so, with the adapted database
+published free of charge at a stable public URL, before that build ships.
 
 ---
 
@@ -62,7 +60,8 @@ https://wger.de · https://creativecommons.org/licenses/by-sa/3.0/
 ## Why separate files
 
 ODbL and CC-BY-SA 3.0 both carry share-alike obligations, and they are not
-compatible with one another. Merging Open Food Facts and wger data into a
+compatible with one another. `food.db` has no ODbL data today, but the files
+stay separate so that it could: merging Open Food Facts and wger data into a
 single database would mean each license required the combined result be
 released under itself — which cannot be satisfied simultaneously.
 
@@ -79,7 +78,8 @@ records to exercise records.
 ## Release checklist
 
 - [ ] Surface these notices in the app (Settings → About → Data sources)
-- [ ] Publish `food.db` under ODbL at a stable public URL
+- [x] `food.db` is USDA only (public domain): nothing to publish under ODbL.
+      Do it only if Open Food Facts rows are ever added.
 - [ ] Publish `exercises.db` under CC-BY-SA 3.0
 - [ ] Re-publish both whenever the bundled databases are updated
 - [ ] Have a lawyer confirm before App Store submission

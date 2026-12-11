@@ -99,6 +99,12 @@ enum BackupStore {
                 "meal": entry.mealType.rawValue.uppercased()
             ]
             entry.amountGrams.map { common["amountGrams"] = $0 }
+            // A drink logged from a per-100 ml product has no weight; its
+            // volume is `amountMl` -- milliliters whatever the person sees,
+            // never beside `amountGrams` (BACKUP-FORMAT food[]). `servings`
+            // stays 1 and the figures are the totals for that volume. The
+            // typed amount ("12" "fl oz") still travels under ext.ios.
+            DrinkAmount.backupMilliliters(of: entry).map { common["amountMl"] = $0 }
             // Saturated fat, sugar and sodium under the names every LIFT client
             // reads (BACKUP-FORMAT food[]), on the same basis as the macros
             // beside them. Unrounded, and absent when unknown — never 0.
@@ -493,17 +499,34 @@ enum BackupStore {
             // `servings`, beside figures that were already totals.
             let stated = double(raw["servings"]).flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? 1
             let alreadyTotals = !extras.isEmpty && extras["quantity"] == nil
-            let times = alreadyTotals ? 1 : stated
-            let quantity = alreadyTotals ? stated : (double(extras["quantity"]) ?? 1) * stated
+            var times = alreadyTotals ? 1 : stated
+            var quantity = alreadyTotals ? stated : (double(extras["quantity"]) ?? 1) * stated
+            var servingUnit = extras["servingUnit"] as? String ?? "serving"
+            let amountGrams = double(raw["amountGrams"])
+
+            // A drink's volume (BACKUP-FORMAT food[].amountMl): a number above
+            // zero, milliliters, and never beside a weight -- if both are
+            // there the weight is the amount and this is ignored. Its figures
+            // are the totals for that volume, so `servings` (1) is not a
+            // count of anything. This phone's own typed amount is kept when
+            // it says the same volume; otherwise the milliliters are it.
+            if amountGrams == nil, let ml = double(raw["amountMl"]), ml.isFinite, ml > 0 {
+                (quantity, servingUnit) = DrinkAmount.restoredAmount(
+                    amountMl: ml,
+                    quantity: alreadyTotals ? 0 : (double(extras["quantity"]) ?? 0),
+                    servingUnit: servingUnit)
+                // Totals for that volume, whatever `servings` says.
+                times = 1
+            }
 
             let entry = FoodEntry(
                 foodRefID: extras["foodRefID"] as? String ?? "",
                 name: raw["name"] as? String ?? "",
                 brand: extras["brand"] as? String,
                 quantity: quantity,
-                servingUnit: extras["servingUnit"] as? String ?? "serving",
+                servingUnit: servingUnit,
                 servingGrams: double(extras["servingGrams"]),
-                amountGrams: double(raw["amountGrams"]),
+                amountGrams: amountGrams,
                 nutrition: NutritionFacts(
                     calories: double(raw["calories"]) ?? 0,
                     proteinG: double(raw["proteinG"]) ?? 0,

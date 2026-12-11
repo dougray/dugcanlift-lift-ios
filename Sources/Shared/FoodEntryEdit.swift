@@ -20,6 +20,14 @@ import LiftCore
 /// new ÷ old. That includes saturated fat, sugar and sodium, and it keeps a nil
 /// nil: a food whose source never recorded sodium has none to scale.
 ///
+/// A drink from the bundled barcode database (`DrinkAmount`: `amountGrams` nil
+/// and a unit of "ml" or "fl oz") is edited by volume instead, in the person's
+/// own g / oz choice -- milliliters or fluid ounces -- whatever it was logged
+/// in. Milliliters are the amount underneath, so a new volume rescales every
+/// figure by new ÷ old exactly as a weight does, and a saved edit writes the
+/// typed figure with its unit, still with no `amountGrams`: a drink is never
+/// given a weight.
+///
 /// **Macros.** Only editable for a *manual* entry — one whose `foodRefID` is
 /// empty, which is what a restore from LIFT web or Android produces, since
 /// those files carry no reference id, or `barcode:<code>`, whose numbers the
@@ -102,6 +110,8 @@ struct FoodEntryEdit: Equatable {
     enum AmountMode: Equatable {
         /// Typed in this unit, stored as grams.
         case weight(ServingUnit)
+        /// A drink's volume, typed in this unit, stored as milliliters.
+        case volume(AmountUnit)
         /// A count, labelled with the entry's own unit ("serving", "slice").
         case servings
     }
@@ -185,6 +195,12 @@ struct FoodEntryEdit: Equatable {
             mode = .weight(preferredUnit)
             originalAmount = amountGrams
             originalAmountText = Self.format(preferredUnit.fromGrams(amountGrams))
+        } else if let milliliters = DrinkAmount.milliliters(quantity: quantity, servingUnit: servingUnit,
+                                                             amountGrams: nil) {
+            let unit = AmountUnit.of(preferredUnit, perMilliliter: true)
+            mode = .volume(unit)
+            originalAmount = milliliters
+            originalAmountText = Self.format(unit.fromBase(milliliters))
         } else {
             mode = .servings
             originalAmount = quantity
@@ -249,6 +265,7 @@ struct FoodEntryEdit: Equatable {
     var amountUnitLabel: String {
         switch mode {
         case .weight(let unit): return unit.abbreviation
+        case .volume(let unit): return unit.abbreviation
         case .servings:
             // "serving" / "servings" follows the count; any other unit is the
             // entry's own and is left alone.
@@ -271,10 +288,12 @@ struct FoodEntryEdit: Equatable {
             // Exactly the stored value, not the rounded text: 4.9 oz displayed
             // must not rescale a 140 g entry to 138.9 g on an untouched save.
             if inDisplayUnits, case .weight(let unit) = mode { return unit.fromGrams(originalAmount) }
+            if inDisplayUnits, case .volume(let unit) = mode { return unit.fromBase(originalAmount) }
             return originalAmount
         }
         guard let typed = Self.parse(amountText), typed > 0 else { return nil }
         if !inDisplayUnits, case .weight(let unit) = mode { return unit.toGrams(typed) }
+        if !inDisplayUnits, case .volume(let unit) = mode { return unit.toBase(typed) }
         return typed
     }
 
@@ -348,6 +367,7 @@ struct FoodEntryEdit: Equatable {
     var spokenAmountLabel: String {
         switch mode {
         case .weight(let unit): return unit == .grams ? String(localized: "Amount, grams") : String(localized: "Amount, ounces")
+        case .volume(let unit): return unit.abbreviation == "ml" ? String(localized: "Amount, milliliters") : String(localized: "Amount, fluid ounces")
 
         case .servings:         return String(localized: "Amount, \(amountUnitLabel)")
         }
@@ -422,6 +442,11 @@ struct FoodEntryEdit: Equatable {
                 // unit, with grams as the authority.
                 out.amountGrams = amount
                 out.quantity = Self.parse(amountText) ?? unit.fromGrams(amount)
+                out.servingUnit = unit.abbreviation
+            case .volume(let unit):
+                // The typed figure and its unit, and no weight: milliliters
+                // are what the figures were scaled by, and what a backup says.
+                out.quantity = Self.parse(amountText) ?? unit.fromBase(amount)
                 out.servingUnit = unit.abbreviation
             case .servings:
                 out.quantity = amount

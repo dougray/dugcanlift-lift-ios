@@ -29,6 +29,12 @@ import LiftReference
 /// remembered one offers Edit and Forget, a bundled one Edit (which remembers
 /// the correction), and a drink listed per 100 ml is asked for by volume.
 ///
+/// **A name** is searched in three places, one list: the foods the person
+/// remembered, then `food.db`, then USDA's branded products from the bundled
+/// barcode database (`FoodNameSearch`). A product is the same food its barcode
+/// gives, so opening it is the same amount step. When `food.db` had no food
+/// with every word, the products come before its closest guesses.
+///
 /// **A barcode** arrives two ways and is looked up one way
 /// (`BarcodeLookup`): "Scan a barcode", above "Add food by hand" on a phone
 /// that can scan, or the digits typed into the search field
@@ -59,6 +65,10 @@ struct FoodSearchView: View {
     /// What the last search found. Its foods are the closest ones, not
     /// matches, when no food had every word typed.
     @State private var found = Self.nothingFound
+    /// What the same words found beside it, by name: foods the person
+    /// remembered first, then the bundled USDA branded products (`FoodNameSearch`).
+    /// Each is the food a barcode would have given.
+    @State private var nameFoods: [LoggableFood] = []
     @State private var loadFailed = false
     /// True from a keystroke until its search has answered, so "No Results"
     /// (and its button) appears only once a search has really found nothing,
@@ -369,7 +379,7 @@ struct FoodSearchView: View {
 
     @ViewBuilder
     private var searchResults: some View {
-        if loadFailed {
+        if loadFailed && nameFoods.isEmpty {
             ContentUnavailableView {
                 Label("Food data unavailable", systemImage: "exclamationmark.triangle")
             } description: {
@@ -385,7 +395,7 @@ struct FoodSearchView: View {
             }
         } else if let typedCode {
             typedCodeResults(typedCode)
-        } else if !searching && results.isEmpty && trimmedQuery.count >= 2 {
+        } else if !searching && results.isEmpty && nameFoods.isEmpty && trimmedQuery.count >= 2 {
             ContentUnavailableView {
                 Label("No Results for \u{201C}\(trimmedQuery)\u{201D}", systemImage: "magnifyingglass")
             } description: {
@@ -395,21 +405,24 @@ struct FoodSearchView: View {
             }
         } else {
             List {
+                // Remembered foods are the person's own and come first.
+                ForEach(remembered) { food in foodButton(food) }
                 // The closest foods are not answers, so they say so, and the
-                // food can still be added under the name that was typed.
-                if !found.matchesEveryWord {
-                    Text("No food has every word you typed. These are the closest.")
-                        .font(Theme.detail)
-                        .foregroundStyle(Theme.textSecondary)
-                        .listRowSeparator(.hidden)
-                }
-                ForEach(results) { record in
-                    Button {
-                        selected = LoggableFood(record: record)
-                    } label: {
-                        row(record)
+                // food can still be added under the name that was typed. When
+                // food.db had every word its foods lead; when it had only
+                // guesses, the products that do have every word come first.
+                if found.matchesEveryWord {
+                    ForEach(results) { record in recordButton(record) }
+                    ForEach(packaged) { food in foodButton(food) }
+                } else {
+                    ForEach(packaged) { food in foodButton(food) }
+                    if !results.isEmpty {
+                        Text("No food has every word you typed. These are the closest.")
+                            .font(Theme.detail)
+                            .foregroundStyle(Theme.textSecondary)
+                            .listRowSeparator(.hidden)
                     }
-                    .buttonStyle(.plain)
+                    ForEach(results) { record in recordButton(record) }
                 }
                 if !found.matchesEveryWord && !results.isEmpty {
                     Button {
@@ -437,28 +450,7 @@ struct FoodSearchView: View {
         switch typed {
         case .found(let food):
             List {
-                Button {
-                    open(food)
-                } label: {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(food.name)
-                            .font(Theme.body)
-                            .foregroundStyle(Theme.textPrimary)
-                        if let brand = food.brand, !brand.isEmpty {
-                            Text(brand)
-                                .font(Theme.detail)
-                                .foregroundStyle(Theme.textSecondary)
-                        }
-                        if let source = food.sourceLine {
-                            Text(source)
-                                .font(Theme.detail)
-                                .foregroundStyle(Theme.textSecondary)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+                foodButton(food)
             }
             .listStyle(.plain)
             .readableListMargins()
@@ -478,12 +470,50 @@ struct FoodSearchView: View {
     private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private var results: [FoodRecord] { found.foods }
+    private var remembered: [LoggableFood] { nameFoods.filter { $0.rememberedCode != nil } }
+    private var packaged: [LoggableFood] { nameFoods.filter { $0.rememberedCode == nil } }
 
     private static let nothingFound = FoodSearchResults(foods: [], matchesEveryWord: true)
 
     private func addByHand(named name: String = "") {
         loggedNewFood = false
         sheet = .byHand(name: name)
+    }
+
+    private func recordButton(_ record: FoodRecord) -> some View {
+        Button {
+            selected = LoggableFood(record: record)
+        } label: {
+            row(record)
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// A food a code or a name found: its name, brand and whose numbers they
+    /// are, opening the amount step.
+    private func foodButton(_ food: LoggableFood) -> some View {
+        Button {
+            open(food)
+        } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(food.name)
+                    .font(Theme.body)
+                    .foregroundStyle(Theme.textPrimary)
+                if let brand = food.brand, !brand.isEmpty {
+                    Text(brand)
+                        .font(Theme.detail)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                if let source = food.sourceLine {
+                    Text(source)
+                        .font(Theme.detail)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private func row(_ record: FoodRecord) -> some View {
@@ -516,12 +546,14 @@ struct FoodSearchView: View {
         } else {
             lookUpTypedCode()
             found = Self.nothingFound
+            nameFoods = []
             loadFailed = false
             searching = false
             return
         }
         guard code != nil || trimmed.count >= 2 else {
             found = Self.nothingFound
+            nameFoods = []
             loadFailed = false
             searching = false
             return
@@ -535,21 +567,24 @@ struct FoodSearchView: View {
             lookUpTypedCode()
             if typedCode != nil {
                 found = Self.nothingFound
+                nameFoods = []
                 loadFailed = false
                 searching = false
                 return
             }
         }
 
-        do {
-            let answer = try await ReferenceDatabase.shared.findFoods(trimmed)
-            guard !Task.isCancelled else { return }
-            found = answer
-            loadFailed = false
-        } catch {
-            found = Self.nothingFound
-            loadFailed = true
-        }
+        // By name the phone has three files to read: what the person
+        // remembered, food.db, and the bundled USDA products. All three, then
+        // one update, so the list never shows half of an answer. A food.db that
+        // cannot be read no longer empties the other two.
+        let mine = FoodNameSearch.remembered(matching: trimmed, in: context)
+        let products = await FoodNameSearch.branded(matching: trimmed, in: BrandedFoods.bundled)
+        let answer = try? await ReferenceDatabase.shared.findFoods(trimmed)
+        guard !Task.isCancelled else { return }
+        nameFoods = FoodNameSearch.combine(remembered: mine, branded: products)
+        found = answer ?? Self.nothingFound
+        loadFailed = answer == nil
         searching = false
     }
 
@@ -679,6 +714,12 @@ struct FoodSearchView: View {
         amountText = ""
         // An Edit or a Forget may have changed what the typed code finds.
         lookUpTypedCode()
+        // And what the person remembers, which leads the list by name.
+        if !trimmedQuery.isEmpty {
+            nameFoods = FoodNameSearch.combine(
+                remembered: FoodNameSearch.remembered(matching: trimmedQuery, in: context),
+                branded: packaged)
+        }
     }
 
     private func lookUpTypedCode() {

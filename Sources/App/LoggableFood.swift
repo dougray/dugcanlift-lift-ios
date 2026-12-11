@@ -50,12 +50,19 @@ struct LoggableFood: Identifiable, Equatable {
     }
 
     init(branded product: BrandedProduct, barcode code: Barcode, released: String) {
-        id = "barcode:" + code.normalised
+        self.init(branded: product, code: code.normalised, released: released)
+    }
+
+    /// A product by the code it is filed under (`Barcode.normalised`), which is
+    /// how a name search names it. The same food a scan of that code gives:
+    /// name, brand, figures, source line and drink handling.
+    init(branded product: BrandedProduct, code: String, released: String) {
+        id = "barcode:" + code
         name = product.name
         brand = product.brand
         per100g = product.per100
         rememberedCode = nil
-        barcode = code.normalised
+        barcode = code
         serving = product.serving
         perMilliliter = product.perMilliliter
         sourceLine = BrandedFoodWords.sourceLine(released: released)
@@ -103,26 +110,4 @@ struct LoggableFood: Identifiable, Equatable {
             mealType: meal
         )
     }
-}
-
-/// What an amount is typed in: weight for food, volume for a drink listed per
-/// 100 ml. Follows the person's g / oz choice either way (LIFT Android's rule).
-struct AmountUnit: Equatable {
-    let abbreviation: String
-    /// Grams, or milliliters, in one of this unit.
-    private let size: Double
-
-    private static let millilitersPerFluidOunce = 29.5735295625
-
-    static func of(_ preferred: ServingUnit, perMilliliter: Bool) -> AmountUnit {
-        guard perMilliliter else {
-            return AmountUnit(abbreviation: preferred.abbreviation, size: preferred.toGrams(1))
-        }
-        return preferred == .ounces
-            ? AmountUnit(abbreviation: "fl oz", size: millilitersPerFluidOunce)
-            : AmountUnit(abbreviation: "ml", size: 1)
-    }
-
-    func toBase(_ typed: Double) -> Double { typed * size }
-    func fromBase(_ amount: Double) -> Double { amount / size }
 }

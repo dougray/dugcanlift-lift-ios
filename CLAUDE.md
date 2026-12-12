@@ -1183,6 +1183,14 @@ written back, and **a drink is never given an `amountGrams`**. An untouched
 amount changes nothing, not even by rounding (354.9 ml on screen is not a
 rewrite of 12 fl oz).
 
+**A name that ends in the amount follows it** (`FoodEntryEdit.retitled`). Android
+and the browser write the amount into a logged name ("Oats, 40 g", "Cola, 355
+ml"), so a restored entry has it there; this app's own entries show it beside the
+name. A corrected amount, weighed or drink, rewrites that ending in the unit
+shown, only where it states the amount the entry held (to the one decimal it was
+written at): "Bar, 60 g" half eaten is the product's size and is left. Same rule
+in all three LIFT builds.
+
 **In a backup** it is `food[].amountMl` (BACKUP-FORMAT.md): a number above 0,
 **milliliters always**, written only for a drink, never beside `amountGrams`,
 omitted otherwise (never 0 or null), rounded to hundredths. `servings` stays 1

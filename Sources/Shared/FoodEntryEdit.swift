@@ -28,6 +28,13 @@ import LiftCore
 /// typed figure with its unit, still with no `amountGrams`: a drink is never
 /// given a weight.
 ///
+/// **A name that ends in the amount.** LIFT Android and web write the amount
+/// into a logged food's name ("Oats, 40 g", "Cola, 355 ml"), so an entry
+/// restored from their backup has it there. A corrected amount follows into the
+/// name, in the unit shown -- but only where the ending states the amount the
+/// entry held, so a product's size ("Bar, 60 g", half eaten) is left alone.
+/// This app's own entries show the amount beside the name, not in it.
+///
 /// **Macros.** Only editable for a *manual* entry — one whose `foodRefID` is
 /// empty, which is what a restore from LIFT web or Android produces, since
 /// those files carry no reference id, or `barcode:<code>`, whose numbers the
@@ -454,6 +461,10 @@ struct FoodEntryEdit: Equatable {
                     out.servingUnit = amount == 1 ? "serving" : "servings"
                 }
             }
+            // A new food's name is what was just typed, not a record of an amount.
+            if !typesPer100g && abs(amount - originalAmount) > 1e-9 {
+                out.name = Self.retitled(out.name, from: originalAmount, to: amount, mode: mode)
+            }
         }
         return out
     }
@@ -491,6 +502,33 @@ struct FoodEntryEdit: Equatable {
         entry.amountGrams = result.amountGrams
         entry.nutrition = result.nutrition
         return true
+    }
+
+    /// `name` with a trailing ", 40 g" / ", 1.4 oz" / ", 355 ml" / ", 12 fl oz"
+    /// rewritten from `old` to `new` (grams, or milliliters for a drink), or
+    /// `name` itself when it does not end in `old`. A servings count is never
+    /// written into a name.
+    private static func retitled(_ name: String, from old: Double, to new: Double, mode: AmountMode) -> String {
+        guard let tail = name.firstMatch(of: #/,\s*(\d+(?:\.\d+)?)\s*([Ff][Ll] [Oo][Zz]|[Mm][Ll]|[Gg]|[Oo][Zz])\s*$/#),
+              let number = Double(tail.1) else { return name }
+        let written = tail.2.lowercased()
+        let size: Double
+        let amount: String
+        switch mode {
+        case .weight(let unit):
+            guard written == "g" || written == "oz" else { return name }
+            size = written == "oz" ? ServingUnit.ounces.toGrams(1) : 1
+            amount = "\(format(unit.fromGrams(new))) \(unit.abbreviation)"
+        case .volume(let unit):
+            guard written == "ml" || written == "fl oz" else { return name }
+            size = written == "fl oz" ? DrinkAmount.millilitersPerFluidOunce : 1
+            amount = "\(format(unit.fromBase(new))) \(unit.abbreviation)"
+        case .servings:
+            return name
+        }
+        // The ending was written to one decimal of its unit.
+        guard abs(number * size - old) <= 0.05 * size + 1e-6 else { return name }
+        return "\(name[..<tail.range.lowerBound]), \(amount)"
     }
 
     // MARK: - Numbers

@@ -34,6 +34,44 @@ final class FoodEntryEditTests: XCTestCase {
         if let a = actual.saturatedFatG, let e = expected.saturatedFatG { XCTAssertEqual(a, e, accuracy: 1e-9, file: file, line: line) }
     }
 
+    // MARK: - A name that ends in the amount
+
+    private func named(_ name: String, grams: Double? = 40, quantity: Double = 40,
+                       unit: String = "g", preferred: ServingUnit = .grams) -> FoodEntryEdit {
+        FoodEntryEdit(name: name, foodRefID: "", mealType: .breakfast, quantity: quantity,
+                      servingUnit: unit, amountGrams: grams, nutrition: facts, preferredUnit: preferred)
+    }
+
+    private func saved(_ edit: FoodEntryEdit, amount: String) -> String? {
+        var edit = edit
+        edit.amountText = amount
+        return edit.result?.name
+    }
+
+    /// Android and the browser write the amount into the name, so a restored entry has it there.
+    func testACorrectedAmountCarriesIntoANameThatEndsInIt() {
+        XCTAssertEqual(saved(named("Oats, 40 g"), amount: "80"), "Oats, 80 g")
+        XCTAssertEqual(saved(named("Oats, 40 g", preferred: .ounces), amount: "2"), "Oats, 2 oz")
+        XCTAssertEqual(saved(named("Oats, 1.4 oz"), amount: "80"), "Oats, 80 g")
+        let cola = named("Cola, 355 ml", grams: nil, quantity: 355, unit: "ml")
+        XCTAssertEqual(saved(cola, amount: "500"), "Cola, 500 ml")
+        let can = named("Cola, 12 fl oz", grams: nil, quantity: 354.88, unit: "ml", preferred: .ounces)
+        XCTAssertEqual(saved(can, amount: "8"), "Cola, 8 fl oz")
+    }
+
+    func testANameIsLeftWhenItsSizeIsNotTheAmountOrNothingChanged() {
+        // The product's size, with half of it eaten.
+        XCTAssertEqual(saved(named("Bar, 60 g", grams: 30, quantity: 30), amount: "45"), "Bar, 60 g")
+        XCTAssertEqual(named("Oats, 40 g", preferred: .ounces).result?.name, "Oats, 40 g")
+        XCTAssertEqual(saved(named("Oats, 40 g"), amount: "40.0"), "Oats, 40 g")
+        XCTAssertEqual(saved(named("Porridge"), amount: "80"), "Porridge")
+        XCTAssertEqual(saved(named("Ice pop, 40 ml"), amount: "80"), "Ice pop, 40 ml")
+        // A new food's name is what the person just typed.
+        var new = FoodEntryEdit(newNamed: "Rice, 100 g", mealType: .lunch, preferredUnit: .grams)
+        for macro in [FoodEntryEdit.Macro.calories, .protein, .carbs, .fat] { new.setText("1", for: macro) }
+        XCTAssertEqual(saved(new, amount: "150"), "Rice, 100 g")
+    }
+
     // MARK: - Grams
 
     func testChanging150gTo200gScalesEveryValueByFourThirds() throws {

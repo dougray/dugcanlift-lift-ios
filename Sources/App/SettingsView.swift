@@ -185,7 +185,7 @@ struct SettingsView: View {
                     )
                     attribution(
                         String(localized: "Food"),
-                        detail: String(localized: "USDA FoodData Central (public domain) and Open Food Facts (ODbL)")
+                        detail: String(localized: "USDA FoodData Central (public domain)")
                     )
                     attribution(
                         String(localized: "Barcodes"),

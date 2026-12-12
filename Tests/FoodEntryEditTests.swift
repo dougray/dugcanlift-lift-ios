@@ -34,29 +34,6 @@ final class FoodEntryEditTests: XCTestCase {
         if let a = actual.saturatedFatG, let e = expected.saturatedFatG { XCTAssertEqual(a, e, accuracy: 1e-9, file: file, line: line) }
     }
 
-    // MARK: - Rounding
-
-    /// 355 ml at 42 kcal and 11.6 g of carbs per 100 ml, corrected to 500 ml,
-    /// is 210 kcal and 58 g. The log cuts a figure to a whole number, so one
-    /// left a hair under by the arithmetic read 209 kcal and 57 g there while
-    /// the editor said 210 and 58.
-    func testARescaledWholeNumberIsNotLeftAHairUnder() throws {
-        let cola = NutritionFacts(calories: 42.0 * 355 / 100, proteinG: 0, carbsG: 11.6 * 355 / 100, fatG: 0)
-        var edit = FoodEntryEdit(name: "Cola", foodRefID: "", mealType: .breakfast, quantity: 355,
-                                 servingUnit: "ml", amountGrams: nil, nutrition: cola, preferredUnit: .grams)
-        edit.amountText = "500"
-
-        let saved = try XCTUnwrap(edit.result?.nutrition)
-        XCTAssertEqual(saved.calories, 210)
-        XCTAssertEqual(saved.carbsG, 58)
-
-        // Typing one macro first re-bases the others at the new amount.
-        edit.setText("1", for: .fat)
-        let retyped = try XCTUnwrap(edit.result?.nutrition)
-        XCTAssertEqual(retyped.calories, 210)
-        XCTAssertEqual(retyped.carbsG, 58)
-    }
-
     // MARK: - Grams
 
     func testChanging150gTo200gScalesEveryValueByFourThirds() throws {
@@ -307,6 +284,29 @@ final class FoodEntryEditTests: XCTestCase {
         XCTAssertEqual(result.nutrition.calories, 250, accuracy: 1e-9)
         XCTAssertEqual(result.nutrition.proteinG, 24, accuracy: 1e-9)
         XCTAssertEqual(result.quantity, 1)
+    }
+
+    // MARK: - Rounding
+
+    /// 355 ml at 42 kcal and 11.6 g of carbs per 100 ml, corrected to 500 ml,
+    /// is 210 kcal and 58 g. The log cuts a figure to a whole number, so one
+    /// left a hair under by the arithmetic read 209 kcal and 57 g there while
+    /// the editor said 210 and 58.
+    func testARescaledWholeNumberIsNotLeftAHairUnder() throws {
+        let cola = NutritionFacts(calories: 42.0 * 355 / 100, proteinG: 0, carbsG: 11.6 * 355 / 100, fatG: 0)
+        var edit = FoodEntryEdit(name: "Cola", foodRefID: "", mealType: .breakfast, quantity: 355,
+                                 servingUnit: "ml", amountGrams: nil, nutrition: cola, preferredUnit: .grams)
+        edit.amountText = "500"
+
+        let saved = try XCTUnwrap(edit.result?.nutrition)
+        XCTAssertEqual(saved.calories, 210)
+        XCTAssertEqual(saved.carbsG, 58)
+
+        // Typing one macro first re-bases the others at the new amount.
+        edit.setText("1", for: .fat)
+        let retyped = try XCTUnwrap(edit.result?.nutrition)
+        XCTAssertEqual(retyped.calories, 210)
+        XCTAssertEqual(retyped.carbsG, 58)
     }
 
     // MARK: - Applying

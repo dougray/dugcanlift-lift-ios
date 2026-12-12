@@ -378,7 +378,7 @@ struct FoodEntryEdit: Equatable {
         if !typesPer100g, let amount, let ratio, ratio != 1 {
             // Re-base every value at the amount on screen, so what is typed and
             // what is not are totals for the same amount.
-            base = base.mapValues { $0 * ratio }
+            base = base.mapValues { Self.scaled($0, by: ratio) }
             baseAmount = amount
         }
         typedText[macro] = text
@@ -401,15 +401,24 @@ struct FoodEntryEdit: Equatable {
         guard let calories = base[.calories], let protein = base[.protein],
               let carbs = base[.carbs], let fat = base[.fat] else { return nil }
         return NutritionFacts(
-            calories: calories * r,
-            proteinG: protein * r,
-            carbsG: carbs * r,
-            fatG: fat * r,
-            fiberG: base[.fiber].map { $0 * r },
-            sugarG: base[.sugar].map { $0 * r },
-            sodiumMg: base[.sodium].map { $0 * r },
-            saturatedFatG: base[.saturatedFat].map { $0 * r }
+            calories: Self.scaled(calories, by: r),
+            proteinG: Self.scaled(protein, by: r),
+            carbsG: Self.scaled(carbs, by: r),
+            fatG: Self.scaled(fat, by: r),
+            fiberG: base[.fiber].map { Self.scaled($0, by: r) },
+            sugarG: base[.sugar].map { Self.scaled($0, by: r) },
+            sodiumMg: base[.sodium].map { Self.scaled($0, by: r) },
+            saturatedFatG: base[.saturatedFat].map { Self.scaled($0, by: r) }
         )
+    }
+
+    /// A rescaled figure, with the arithmetic's last-digit error taken off:
+    /// 149.1 × 500/355 is 209.99999999999997, which the log, cutting to a whole
+    /// number, showed as 209 beside an editor that said 210. A figure that was
+    /// not rescaled is left exactly as it was.
+    private static func scaled(_ value: Double, by r: Double) -> Double {
+        guard r != 1 else { return value }
+        return (value * r * 1e9).rounded() / 1e9
     }
 
     // MARK: - Saving

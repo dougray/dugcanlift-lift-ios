@@ -24,3 +24,8 @@
 - Shopping list: add your own items and notes, add a recipe's ingredients, scan, share or print. It groups by aisle and shows on your Apple Watch
 - Fill my week from your own recipes, move or drag planned meals, add a tag's recipes to the list, and duplicate recipes and routines
 - Train: warm-up sets, a lighter week, more than one gym, new bests, tape measurements, effort as RIR, a routine editor and ready-made splits
+- Scan or type a barcode and LIFT looks it up on your phone in USDA's branded foods, with no connection needed
+- Food search by name finds branded foods too, with no connection needed
+- Drinks are logged and corrected by volume, in ml or fl oz
+- Restoring a backup brings back the right calories for foods of more than one serving
+- LIFT is now in Spanish, on iPhone and Apple Watch

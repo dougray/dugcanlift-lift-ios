@@ -9209,12 +9209,12 @@
         }
       }
     },
-    "USDA FoodData Central (public domain) and Open Food Facts (ODbL)" : {
+    "USDA FoodData Central (public domain)" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "USDA FoodData Central (dominio público) y Open Food Facts (ODbL)"
+            "value" : "USDA FoodData Central (dominio público)"
           }
         }
       }

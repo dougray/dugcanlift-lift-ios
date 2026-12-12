@@ -9,9 +9,9 @@ CALCULATOR
 Work out a daily calorie and macro goal from your sex, age, weight, height, activity level and whether you want to lose, maintain or gain. Save it and everything else tracks against it.
 
 FOOD
-- Search a bundled food database (USDA FoodData Central and Open Food Facts) with no connection needed
-- Log by weight, in grams or ounces
-- Scan a food's barcode, or type it in. It is looked up on your phone in USDA's branded foods, with no connection needed. One that isn't there you enter once, and LIFT remembers it
+- Search by name in USDA food data, branded foods included, with no connection needed
+- Log food in grams or ounces, and drinks in ml or fl oz
+- Scan or type a barcode, looked up on your phone with no connection. One that isn't found you enter once, and LIFT remembers it
 - Entries grouped by breakfast, lunch, dinner and snack, with calories for each meal
 - Tap an entry to change its amount or meal
 - Re-log anything you've eaten recently in one tap
@@ -50,10 +50,10 @@ PROGRESS
 - Progress photos you can compare. They stay on your phone: they are not in backups and are never sent to a coach
 
 APPLE HEALTH
-LIFT can save your strength workouts, and your runs, walks and hikes with their route, to Apple Health. It reads your body weight and step count.
+LIFT can save your strength workouts, and your runs, walks and hikes with their route, to Apple Health. It reads your body weight, step count, heart rate and VO2 max.
 
 WORKING WITH A COACH
-Send your recent log to a coach as a link, from your own email. A route is only included if you turn that on, and its start and end are trimmed off. Location is used only to record your run, walk or hike. The developer and servers never receive it; only you, and a coach you send it to, can see it. A coach can send you a plan of workouts and meals to add.
+Send your recent log to a coach as a link, from your own email. A route is only included if you turn that on, and its start and end are trimmed off. Location records runs, walks and hikes, and can pick streets to download, which tells the map provider that area. The developer never gets your location. A coach can send you a plan of workouts and meals to add.
 
 YOUR DATA
 Save a backup file and restore it on another phone. Bring in your training history from Strong, Hevy or FitNotes, or export yours as a spreadsheet (CSV).

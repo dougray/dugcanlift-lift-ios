@@ -344,9 +344,11 @@ struct DoughView: View {
     }
 
     private func row<Control: View>(_ title: String, @ViewBuilder control: () -> Control) -> some View {
-        HStack(spacing: 12) {
-            label(title)
-            Spacer(minLength: 8)
+        HStack(spacing: 8) {
+            // Whole, so a long picker ("Levadura seca instantánea") cannot
+            // break the word beside it.
+            label(title).fixedSize()
+            Spacer(minLength: 0)
             control()
         }
         .frame(minHeight: 44)

@@ -99,6 +99,34 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(problems, [])
     }
 
+    /// `Text(verbatim:)` shows its literal in every language, so it is for names
+    /// and pasted code, never a sentence. A sentence that must not be read as
+    /// Markdown goes through `String(localized:)` inside it. A literal joined to
+    /// something with `+` is a `String`, so `Text` shows it in English too:
+    /// interpolate instead.
+    func testNoSentenceBypassesTheCatalog() throws {
+        let patterns = try [
+            #"Text\(verbatim: "[^"\\]*[A-Za-z]+ [A-Za-z]+"#,
+            #"Text\("[^"]*[A-Za-z][^"]*"\s*\+"#,
+        ].map { try NSRegularExpression(pattern: $0) }
+        var found: [String] = []
+        var read = 0
+        for folder in ["Sources", "Watch/LiftWatch"] {
+            let files = try XCTUnwrap(FileManager.default.enumerator(
+                at: Self.root.appendingPathComponent(folder), includingPropertiesForKeys: nil))
+            for case let file as URL in files where file.pathExtension == "swift" {
+                read += 1
+                let source = try String(contentsOf: file, encoding: .utf8)
+                let all = NSRange(source.startIndex..., in: source)
+                if patterns.contains(where: { $0.firstMatch(in: source, range: all) != nil }) {
+                    found.append(file.lastPathComponent)
+                }
+            }
+        }
+        XCTAssertGreaterThan(read, 50)
+        XCTAssertEqual(found, [])
+    }
+
     /// The app bundle carries a Spanish table, and a screen's words come out of it.
     func testATabTitleReadsInSpanish() throws {
         let path = try XCTUnwrap(Bundle.main.path(forResource: "es", ofType: "lproj"))

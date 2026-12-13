@@ -178,11 +178,16 @@ struct RecipeEditorView: View {
             // reading their own recipe should not have to decode initials.
             macroField(String(localized: "Calories"), unit: "kcal", text: $calories)
 
-            HStack(spacing: 10) {
-                macroField(String(localized: "Protein"), unit: "g", text: $protein)
-                macroField(String(localized: "Carbs"), unit: "g", text: $carbs)
-                macroField(String(localized: "Fat"), unit: "g", text: $fat)
-                macroField(String(localized: "Fiber"), unit: "g", text: $fiber)
+            // Four across while every label fits whole, else two by two
+            // ("Carbohidratos (g)" in Spanish).
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    gramFields(whole: true)
+                }
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 2),
+                          spacing: 10) {
+                    gramFields(whole: false)
+                }
             }
 
             moreNutrients
@@ -234,13 +239,24 @@ struct RecipeEditorView: View {
     /// placeholder vanishes the moment the field has a value -- which is
     /// precisely when someone needs to know which number is fat and which is
     /// fibre.
-    private func macroField(_ label: String, unit: String, text: Binding<String>) -> some View {
+    @ViewBuilder private func gramFields(whole: Bool) -> some View {
+        macroField(String(localized: "Protein"), unit: "g", text: $protein, whole: whole)
+        macroField(String(localized: "Carbs"), unit: "g", text: $carbs, whole: whole)
+        macroField(String(localized: "Fat"), unit: "g", text: $fat, whole: whole)
+        macroField(String(localized: "Fiber"), unit: "g", text: $fiber, whole: whole)
+    }
+
+    /// `whole` holds the field to at least its label's full width, which is
+    /// how `ViewThatFits` learns that four across would cut one off.
+    private func macroField(_ label: String, unit: String, text: Binding<String>,
+                            whole: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("\(label) (\(unit))")
                 .font(Theme.detail)
                 .foregroundStyle(Theme.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
+                .fixedSize(horizontal: whole, vertical: false)
             TextField("—", text: text)
                 .keyboardType(.decimalPad)
                 .font(Theme.body)

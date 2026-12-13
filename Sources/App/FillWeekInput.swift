@@ -116,7 +116,7 @@ enum FillWeekWords {
     }
 
     static func servingsOf(_ recipeName: String) -> String { String(localized: "Servings of \(recipeName)") }
-    static func changeLabel(day: String, mealType: MealType) -> String { String(localized: "Change \(day) \(mealType.rawValue)") }
+    static func changeLabel(day: String, mealType: MealType) -> String { String(localized: "Change \(day) \(mealType.displayName.lowercased())") }
     static func removeLabel(_ recipeName: String) -> String { String(localized: "Remove \(recipeName) from the suggestions") }
     static func alreadyPlanned(_ recipeName: String) -> String { "\(alreadyPlanned) \(recipeName)" }
 

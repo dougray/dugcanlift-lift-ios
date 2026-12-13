@@ -139,7 +139,7 @@ struct MusclesThisWeekCard: View {
                     }
                 }
                 if !result.untrained.isEmpty && !result.trained.isEmpty {
-                    Text("No sets yet: " + result.untrained.map(\.capitalized).joined(separator: ", "))
+                    Text("No sets yet: \(result.untrained.map(\.capitalized).joined(separator: ", "))")
                         .font(Theme.detail)
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)

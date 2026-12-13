@@ -71,7 +71,9 @@ struct PastePlanLinkView: View {
             } header: {
                 Text("Paste the link your coach sent you")
             } footer: {
-                Text(verbatim: "It starts with www.dugcanlift.com/lift/#. Nothing is uploaded — the plan travels inside the link itself.")
+                // Verbatim so the address is not turned into a link; the
+                // sentence is still a catalog key.
+                Text(verbatim: String(localized: "It starts with www.dugcanlift.com/lift/#. Nothing is uploaded — the plan travels inside the link itself."))
             }
         }
         .navigationTitle("Paste a Plan Link")

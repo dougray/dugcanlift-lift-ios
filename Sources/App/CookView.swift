@@ -641,6 +641,9 @@ struct MealPlanView: View {
                     Text(meal.displayName)
                         .font(Theme.detail)
                         .foregroundStyle(Theme.textSecondary)
+                        // Shrinks rather than hyphenates ("Refrigerio").
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                         .frame(width: 66, alignment: .leading)
 
                     if meals.isEmpty {

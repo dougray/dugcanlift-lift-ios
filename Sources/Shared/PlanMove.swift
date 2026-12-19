@@ -43,7 +43,7 @@ enum PlanMove {
     /// What a screen reader hears after a move: "Moved Turkey chili to
     /// Tuesday, dinner." The day as the plan labels it, the meal lowercased.
     static func announcement(_ recipeName: String, dayLabel: String, mealType: MealType) -> String {
-        String(localized: "Moved \(recipeName) to \(dayLabel), \(mealType.rawValue).")
+        String(localized: "Moved \(recipeName) to \(dayLabel), \(mealType.displayName.lowercased()).")
     }
 }
 

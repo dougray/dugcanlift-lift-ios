@@ -5099,6 +5099,16 @@
         }
       }
     },
+    "It starts with www.dugcanlift.com/lift/#. Nothing is uploaded — the plan travels inside the link itself." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Empieza con www.dugcanlift.com/lift/#. No se sube nada: el plan viaja dentro del propio enlace."
+          }
+        }
+      }
+    },
     "Its %lld sets will be deleted too. This can't be undone." : {
       "localizations" : {
         "en" : {
@@ -6267,6 +6277,16 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "No se encontraron series en este archivo."
+          }
+        }
+      }
+    },
+    "No sets yet: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aún sin series: %@"
           }
         }
       }

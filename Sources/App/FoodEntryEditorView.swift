@@ -285,11 +285,15 @@ struct FoodEntryEditorView: View {
                 // Calories on its own row and the four gram figures under it,
                 // as the recipe editor lays them out.
                 macroField(.calories)
-                HStack(spacing: 10) {
-                    macroField(.protein)
-                    macroField(.carbs)
-                    macroField(.fat)
-                    macroField(.fiber)
+                // Four across while every label fits whole, else two by two
+                // ("Carbohidratos (g)" in Spanish).
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        ForEach([FoodEntryEdit.Macro.protein, .carbs, .fat, .fiber]) {
+                            macroField($0, whole: true)
+                        }
+                    }
+                    fieldGrid([.protein, .carbs, .fat, .fiber])
                 }
             }
         } else if let nutrition = edit.nutrition {
@@ -438,13 +442,16 @@ struct FoodEntryEditorView: View {
         }
     }
 
-    private func macroField(_ macro: FoodEntryEdit.Macro) -> some View {
+    /// `whole` holds the field to at least its label's full width, which is
+    /// how `ViewThatFits` learns that four across would cut one off.
+    private func macroField(_ macro: FoodEntryEdit.Macro, whole: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(edit.fieldLabel(for: macro))
                 .font(Theme.detail)
                 .foregroundStyle(Theme.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
+                .fixedSize(horizontal: whole, vertical: false)
                 // The field carries it, in words; read once, not twice.
                 .accessibilityHidden(true)
             TextField("—", text: Binding(

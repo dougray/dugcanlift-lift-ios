@@ -1115,31 +1115,44 @@ private struct OutdoorDaySection: View {
         )
     }
 
+    // One run at a time: the card says which one is recording.
+    @ViewBuilder private var startButtons: some View {
+        startButton(.run, "Run", systemImage: "figure.run")
+        startButton(.walk, "Walk", systemImage: "figure.walk")
+        startButton(.hike, "Hike", systemImage: "figure.hiking")
+    }
+
+    private func startButton(_ type: OutdoorActivityType, _ title: LocalizedStringKey,
+                             systemImage: String) -> some View {
+        Button { activeRun.start(type) } label: {
+            Label(title, systemImage: systemImage)
+        }
+        .disabled(activeRun.recording != nil)
+        .opacity(activeRun.recording != nil ? 0.4 : 1)
+    }
+
+    private var seeAll: some View {
+        NavigationLink("See all") {
+            OutdoorActivityListView()
+                .followsWindowAppearance()
+        }
+        .foregroundStyle(Theme.textSecondary)
+    }
+
     var body: some View {
         LiftCard(title: String(localized: "Outdoor")) {
-            // One run at a time: the card below says which one is recording.
-            HStack(spacing: 16) {
-                Button { activeRun.start(.run) } label: {
-                    Label("Run", systemImage: "figure.run")
+            // "See all" drops under the three buttons when they cannot share a
+            // line without breaking a word ("Senderismo" in Spanish).
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 16) {
+                    startButtons
+                    Spacer()
+                    seeAll
                 }
-                .disabled(activeRun.recording != nil)
-                .opacity(activeRun.recording != nil ? 0.4 : 1)
-                Button { activeRun.start(.walk) } label: {
-                    Label("Walk", systemImage: "figure.walk")
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 16) { startButtons }
+                    seeAll
                 }
-                .disabled(activeRun.recording != nil)
-                .opacity(activeRun.recording != nil ? 0.4 : 1)
-                Button { activeRun.start(.hike) } label: {
-                    Label("Hike", systemImage: "figure.hiking")
-                }
-                .disabled(activeRun.recording != nil)
-                .opacity(activeRun.recording != nil ? 0.4 : 1)
-                Spacer()
-                NavigationLink("See all") {
-                    OutdoorActivityListView()
-                        .followsWindowAppearance()
-                }
-                .foregroundStyle(Theme.textSecondary)
             }
             .scaledFont(size: 15, weight: .semibold)
             .foregroundStyle(Theme.accentText)

@@ -67,7 +67,8 @@ packages:
     # (meal types, dough, day totals, lighter weeks, shopping and recipe
     # text, the map sheet) read from the kit's String Catalogs, in the
     # app's language.
-    exactVersion: 1.23.0
+    # 1.23.1 capitalizes the weekday that heads a day card.
+    exactVersion: 1.23.1
   # The watch app's own domain package, in this repo (Watch/LiftWatchKit).
   # Its package is named LiftWatchKit, not LiftKit, so Xcode does not take it
   # for a local override of dugcanlift-kit above, whose package is also named

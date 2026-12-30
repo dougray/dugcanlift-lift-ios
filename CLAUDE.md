@@ -1440,10 +1440,13 @@ that repo is Wear OS only now. `Watch/README.md` has the detail.
   every Info.plist reads `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`: App
   Store validation rejects an embedded watch app whose version differs from
   the app's. Never give a target its own.
-- **Signing on the free team.** The watch needs HealthKit only; nothing a free
-  Personal Team cannot sign. `make device-build` swaps in
-  `Config/Lift-free.entitlements` through `FREE_TEAM_ENTITLEMENTS`, which only
-  the Lift target sets; `make signing` shows every target keeps its own file.
+- **Signing on the free team.** The watch needs HealthKit and an App Group of
+  its own (`group.com.dugcanlift.watch`, shared only with its complications);
+  nothing a free Personal Team cannot sign. `make device-build` swaps in
+  `Config/Lift-free.entitlements` through `FREE_TEAM_ENTITLEMENTS`, and
+  `Config/LiftWatch-free.entitlements` / `Config/LiftWatchWidgets-free.entitlements`
+  are the watch targets' own free variants; `make signing` shows each target and
+  the file it signs with.
   The first device build registers the App ID `com.dugcanlift.lift.watchkitapp`
   and needs `-allowProvisioningUpdates`, which `make device-build` passes. Free
   teams cap new App IDs per week and active apps per device.
@@ -1457,7 +1460,30 @@ that repo is Wear OS only now. `Watch/README.md` has the detail.
   was not running — can only be checked on real devices. The watch's DEBUG
   `LIFT_SYNC_ENVELOPE` launch variable exists for that gap.
 - **HealthKit** authorization is per bundle id: the move asks again on the
-  watch, and the watch's Info.plist carries its own usage strings.
+  watch, and the watch's Info.plist carries its own usage strings. Its read
+  string also says the step count is read to show on the LIFT face.
+- **The face.** The watch app's first screen is the LIFT Face, and
+  `LiftWatchWidgets` (the `LiftToday` rectangular and `LiftSteps` circular and
+  corner complications) puts the same state on Apple's own faces, since a third
+  party cannot ship a watch face. Day mode by default, workout mode while a
+  session runs. The phone adds `dayGoals` and `dayTotals` to the application
+  context (`WatchDayFeed`, pushed on every write at the store, on a goal change
+  and when the app becomes active, always before the acknowledgement it pairs
+  with). The watch keeps a 7-day ledger of what it logged itself
+  (`DayLedger`, never touched by export, acknowledge or clear; acknowledge
+  marks, never deletes) and shows the phone's total plus what the phone has not
+  counted. `LiftFace` in `LiftWatchKit` holds the rules with no view in it;
+  `Watch/FaceShared` holds the lines both targets draw. Rules to keep: a total
+  over two hours old says "as of h:mm"; rest travels as an end time, never
+  seconds left; steps are never a confident zero (`StepsResolver`); a
+  `liftwatch://` link never interrupts a recording or a lift
+  (`WatchLinkAction`); the extension links `LiftFace` and `LiftSync` only
+  (`FaceTargetsTests`). **Steps and the App Group are new on the privacy page**
+  (`dugcanlift-site/app-privacy.md`), and that page changes before this ships.
+  Both the watch app and the extension declare `UserDefaults` with reason
+  `1C8F.1` (the App Group's defaults) in their own `PrivacyInfo.xcprivacy`;
+  `PermissionPinTests` pins the entitlements and the usage-description keys.
+  `Watch/README.md` has the detail and what only hardware can show.
 - **A finished session comes home whole, and is stored as an ordinary
   workout.** `SESSION_FINISHED` carries a `session` payload — every exercise,
   every set with its weight in kilograms, reps, RPE, warmup flag and **side**,

@@ -446,10 +446,13 @@ targets:
         com.apple.security.application-groups: [group.com.dugcanlift.watch]
 
   # ------------------------------------------------ watch complications
-  # The LIFT Face on Apple's own watch faces: a rectangular complication that
-  # shows the day (calories and macros) and, while a lift runs, the workout.
-  # It reads the watch's own App Group (the day's ledger and the phone's
-  # totals, written by the watch app) and makes no request of any kind.
+  # The LIFT Face on Apple's own watch faces: `LiftToday`, a rectangular
+  # complication that shows the day (calories and macros) and, while a lift
+  # runs, the workout; and `LiftSteps`, a circular and corner one. They read the
+  # watch's own App Group (the day's ledger and the phone's totals, written by
+  # the watch app) and make no request of any kind. `LiftSteps` also reads
+  # today's step count from HealthKit (read-only, never asking: the watch app's
+  # own button raises the Health sheet).
   #
   # Links LiftFace and LiftSync only. Never LiftKit: that carries the food
   # library, and a complication has no use for it (FaceTargetsTests). It takes

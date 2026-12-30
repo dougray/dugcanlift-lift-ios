@@ -1,6 +1,66 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ / %@ kcal" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@ / %2$@ kcal"
+          }
+        }
+      }
+    },
+    "%@ calories" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ calorías"
+          }
+        }
+      }
+    },
+    "%@ calories of %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@ calorías de %2$@"
+          }
+        }
+      }
+    },
+    "%@ kcal" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ kcal"
+          }
+        }
+      }
+    },
+    "%@ of %@ kcal" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@ de %2$@ kcal"
+          }
+        }
+      }
+    },
+    "%@ steps" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ pasos"
+          }
+        }
+      }
+    },
     "%lld bpm" : {
       "localizations" : {
         "es" : {
@@ -163,6 +223,16 @@
         }
       }
     },
+    "as of %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "a las %@"
+          }
+        }
+      }
+    },
     "Bodybuilding" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -170,6 +240,46 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Culturismo"
+          }
+        }
+      }
+    },
+    "C %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "C %@"
+          }
+        }
+      }
+    },
+    "C %@/%@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "C %1$@/%2$@"
+          }
+        }
+      }
+    },
+    "Carbs %@ grams" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Carbohidratos %@ gramos"
+          }
+        }
+      }
+    },
+    "Carbs %@ of %@ grams" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Carbohidratos %1$@ de %2$@ gramos"
           }
         }
       }
@@ -313,6 +423,46 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Exportar comidas"
+          }
+        }
+      }
+    },
+    "F %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "G %@"
+          }
+        }
+      }
+    },
+    "F %@/%@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "G %1$@/%2$@"
+          }
+        }
+      }
+    },
+    "Fat %@ grams" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Grasa %@ gramos"
+          }
+        }
+      }
+    },
+    "Fat %@ of %@ grams" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Grasa %1$@ de %2$@ gramos"
           }
         }
       }
@@ -666,6 +816,26 @@
         }
       }
     },
+    "P %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "P %@"
+          }
+        }
+      }
+    },
+    "P %@/%@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "P %1$@/%2$@"
+          }
+        }
+      }
+    },
     "Pace" : {
       "localizations" : {
         "es" : {
@@ -723,6 +893,26 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Anterior"
+          }
+        }
+      }
+    },
+    "Protein %@ grams" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Proteína %@ gramos"
+          }
+        }
+      }
+    },
+    "Protein %@ of %@ grams" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Proteína %1$@ de %2$@ gramos"
           }
         }
       }
@@ -948,6 +1138,16 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Iniciar entrenamiento"
+          }
+        }
+      }
+    },
+    "Steps: allow in LIFT" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pasos: permitir en LIFT"
           }
         }
       }

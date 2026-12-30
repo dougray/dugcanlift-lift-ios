@@ -55,7 +55,7 @@ final class MapTargetsTests: XCTestCase {
 
     func testTheScannerReadsTargets() throws {
         let found = try targets()
-        for name in ["Lift", "LiftWidgets", "LiftShare", "LiftWatch", "LiftTests"] {
+        for name in ["Lift", "LiftWidgets", "LiftShare", "LiftWatch", "LiftWatchWidgets", "LiftTests"] {
             XCTAssertNotNil(found[name], "no target \(name) found in project.yml")
         }
     }
@@ -97,7 +97,7 @@ final class MapTargetsTests: XCTestCase {
     func testNoExtensionSourceImportsTheMap() throws {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
-        for folder in ["Sources/Widgets", "Sources/ShareExtension", "Watch/LiftWatch", "Watch/FaceShared", "Sources/Shared"] {
+        for folder in ["Sources/Widgets", "Sources/ShareExtension", "Watch/LiftWatch", "Watch/FaceShared", "Watch/LiftWatchWidgets", "Sources/Shared"] {
             let files = (FileManager.default.enumerator(at: root.appendingPathComponent(folder),
                                                         includingPropertiesForKeys: nil)?
                 .compactMap { $0 as? URL } ?? []).filter { $0.pathExtension == "swift" }

@@ -341,6 +341,9 @@ targets:
         product: LiftSync
       - package: LiftWatchKit
         product: LiftFace
+      # The LIFT Face complication, in the watch app's PlugIns.
+      - target: LiftWatchWidgets
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dugcanlift.lift.watchkitapp
@@ -440,6 +443,52 @@ targets:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
         com.apple.security.application-groups: [group.com.dugcanlift.watch]
+
+  # ------------------------------------------------ watch complications
+  # The LIFT Face on Apple's own watch faces: a rectangular complication that
+  # shows the day (calories and macros) and, while a lift runs, the workout.
+  # It reads the watch's own App Group (the day's ledger and the phone's
+  # totals, written by the watch app) and makes no request of any kind.
+  #
+  # Links LiftFace and LiftSync only. Never LiftKit: that carries the food
+  # library, and a complication has no use for it (FaceTargetsTests). It takes
+  # the project's version, as the watch app does, because an embedded
+  # extension whose version differs from its container's fails validation.
+  LiftWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources:
+      - path: Watch/LiftWatchWidgets
+      - path: Watch/FaceShared
+    dependencies:
+      - package: LiftWatchKit
+        product: LiftFace
+      - package: LiftWatchKit
+        product: LiftSync
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dugcanlift.lift.watchkitapp.widgets
+        # What `make device-build` signs this target with on the free Personal
+        # Team: the group alone, which a free team signs. See FREE_ENTITLEMENTS
+        # in the Makefile.
+        FREE_TEAM_ENTITLEMENTS: Config/LiftWatchWidgets-free.entitlements
+        SKIP_INSTALL: YES
+    entitlements:
+      path: Config/LiftWatchWidgets.entitlements
+      properties:
+        # The watch app's own group: what lets the complication read the day.
+        com.apple.security.application-groups:
+          - group.com.dugcanlift.watch
+    info:
+      path: Config/LiftWatchWidgets-Info.plist
+      properties:
+        CFBundleDisplayName: LIFT
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
 
   # ------------------------------------------------------ share extension
   # "LIFT" in the share sheet for a coach's plan link shared from Safari,
@@ -571,6 +620,7 @@ schemes:
     build:
       targets:
         LiftWatch: all
+        LiftWatchWidgets: all
     run:
       config: Debug
     archive:

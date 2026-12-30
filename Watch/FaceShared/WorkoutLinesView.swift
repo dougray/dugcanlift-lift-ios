@@ -3,7 +3,10 @@ import SwiftUI
 
 /// The workout, as lines: where the lifter is, what the set asks for, and a
 /// rest countdown while one runs. The countdown is the system's own timer text
-/// driven by the rest's end time, so nothing redraws each second.
+/// driven by the rest's end time, so nothing redraws each second. `.timer` counts
+/// up once the end has passed, so whoever draws this redraws at the end: the
+/// timeline has an entry there for a complication, and `LiftFaceView` waits for
+/// it. (`Text(timerInterval:)` was tried first and did not tick in the simulator.)
 struct WorkoutLinesView: View {
     let workout: WorkoutFaceSnapshot
     let now: Date
@@ -20,7 +23,7 @@ struct WorkoutLinesView: View {
             if let end = workout.restEndsAt, workout.resting(at: now) {
                 HStack(spacing: 4) {
                     Text(FaceWords.rest)
-                    Text(timerInterval: now...end, pauseTime: end, countsDown: true)
+                    Text(end, style: .timer)
                         .monospacedDigit()
                 }
                 .font(.caption2)

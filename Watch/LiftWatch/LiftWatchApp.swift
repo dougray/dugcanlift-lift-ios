@@ -1,7 +1,9 @@
 import HealthKit
+import LiftFace
 import LiftKit
 import SwiftUI
 import WatchKit
+import WidgetKit
 
 /// Receives the workout configuration the phone sends with
 /// `HKHealthStore.startWatchApp(with:completion:)` when it starts a run whose heart
@@ -40,6 +42,9 @@ struct LiftWatchApp: App {
         // The face's inputs live in the watch's own App Group. A snapshot a
         // killed process left behind is cleared before anything reads it.
         let faceFeed = FaceFeed()
+        // A complication cannot read the world; it reads what this app wrote. So
+        // every real change reloads it, once.
+        faceFeed.onChange = { WidgetCenter.shared.reloadTimelines(ofKind: FaceKinds.today) }
         faceFeed.launch()
         let session = WorkoutSessionModel(heartRate: heartRate, faceFeed: faceFeed)
         _heartRate = StateObject(wrappedValue: heartRate)

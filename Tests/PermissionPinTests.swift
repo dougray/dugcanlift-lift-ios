@@ -74,6 +74,9 @@ final class PermissionPinTests: XCTestCase {
         // store, and the share extension reads only what the share sheet hands it.
         "PlugIns/LiftShare.appex": BundlePin(),
         "PlugIns/LiftWidgets.appex": BundlePin(),
+        // The LIFT Face complication reads the watch's own App Group and nothing
+        // else: no usage key, no background mode.
+        "Watch/LiftWatch.app/PlugIns/LiftWatchWidgets.appex": BundlePin(),
         // "Health Connect and Apple Health" > "Apple Watch", "Location" >
         // "Apple Watch" and "The watch apps".
         "Watch/LiftWatch.app": BundlePin(
@@ -113,6 +116,12 @@ final class PermissionPinTests: XCTestCase {
             "com.apple.developer.healthkit.access": [String](),
             "com.apple.security.application-groups": ["group.com.dugcanlift.watch"],
         ],
+        "LiftWatchWidgets.entitlements": [
+            "com.apple.security.application-groups": ["group.com.dugcanlift.watch"],
+        ],
+        "LiftWatchWidgets-free.entitlements": [
+            "com.apple.security.application-groups": ["group.com.dugcanlift.watch"],
+        ],
         "LiftWatch-free.entitlements": [
             "com.apple.developer.healthkit": true,
             "com.apple.developer.healthkit.access": [String](),
@@ -147,6 +156,7 @@ final class PermissionPinTests: XCTestCase {
                 .filter { $0.pathExtension == ext }.map { "\(folder)/\($0.lastPathComponent)" }
         }
         let found = ["Lift.app"] + children("PlugIns", "appex") + children("Watch", "app")
+            + children("Watch/LiftWatch.app/PlugIns", "appex")
         // A new extension, or a watch app under another name, is a new bundle
         // with its own Info.plist, so it must be pinned before it can ship.
         XCTAssertEqual(Set(found), Set(Self.bundles.keys), "the set of shipped bundles changed -- pin it, and check \(Self.page)")

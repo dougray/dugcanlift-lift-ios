@@ -44,7 +44,7 @@ struct LiftWatchApp: App {
         let faceFeed = FaceFeed()
         // A complication cannot read the world; it reads what this app wrote. So
         // every real change reloads it, once.
-        faceFeed.onChange = { WidgetCenter.shared.reloadTimelines(ofKind: FaceKinds.today) }
+        faceFeed.onChange = { Self.reloadComplications() }
         faceFeed.launch()
         let session = WorkoutSessionModel(heartRate: heartRate, faceFeed: faceFeed)
         _heartRate = StateObject(wrappedValue: heartRate)
@@ -57,6 +57,13 @@ struct LiftWatchApp: App {
             outdoorRecorder.activity != nil || outdoorRecorder.finishingSession != nil || heartRate.isRunning
         }
         _outdoorLibrary = StateObject(wrappedValue: OutdoorActivityLibrary(session: session))
+    }
+
+    /// Both kinds: the day's complication and the steps one, which moves without
+    /// the app (so the scene becoming active reloads them as well).
+    private static func reloadComplications() {
+        WidgetCenter.shared.reloadTimelines(ofKind: FaceKinds.today)
+        WidgetCenter.shared.reloadTimelines(ofKind: FaceKinds.steps)
     }
 
     var body: some Scene {
@@ -76,7 +83,10 @@ struct LiftWatchApp: App {
                 // moment it is most likely to be stale — the phone may have
                 // accepted a coach's plan while this app was asleep.
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { session.requestPlan() }
+                    if phase == .active {
+                        session.requestPlan()
+                        Self.reloadComplications()
+                    }
                 }
         }
     }

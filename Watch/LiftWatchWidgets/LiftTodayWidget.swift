@@ -29,6 +29,8 @@ struct LiftTodayView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        // The tap: the food log on a day, the workout during one.
+        .widgetURL(entry.state.link.url)
     }
 }
 

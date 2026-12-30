@@ -4,9 +4,11 @@ import SwiftUI
 struct WorkoutView: View {
     @EnvironmentObject private var session: WorkoutSessionModel
     @Binding var path: [FaceDestination]
+    /// nil is the default page. Owned by `RootView` so a `liftwatch://workout`
+    /// link can reset it from outside.
+    @Binding var chosen: Page?
 
     enum Page: Hashable { case face, now, exercises, rest, summary }
-    @State private var chosen: Page?
 
     /// Where the pager opens: the LIFT Face is page 0 above it, and the page the
     /// lifter lands on is what it always was.

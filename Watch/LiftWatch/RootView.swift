@@ -1,3 +1,4 @@
+import LiftFace
 import LiftKit
 import LiftSync
 import SwiftUI
@@ -6,6 +7,7 @@ struct RootView: View {
     @EnvironmentObject private var session: WorkoutSessionModel
     @EnvironmentObject private var outdoorRecorder: OutdoorActivityRecorder
     @State private var path: [FaceDestination] = []
+    @State private var workoutPage: WorkoutView.Page?
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -30,7 +32,7 @@ struct RootView: View {
                     }
                     .tabViewStyle(.verticalPage)
                 case .workout:
-                    WorkoutView(path: $path)
+                    WorkoutView(path: $path, chosen: $workoutPage)
                 }
             }
             // On the stack's own content, or SwiftUI ignores it.
@@ -38,6 +40,18 @@ struct RootView: View {
                 switch destination {
                 case .log: RecentFoodsListView()
                 }
+            }
+        }
+        // A complication's tap. It is only a request: `WatchLinkAction` says whether
+        // it can be honoured, and a recording or a lift is never interrupted.
+        .onOpenURL { url in
+            guard let link = WatchLink(url: url) else { return }
+            let route = WatchRoute.resolve(draft: session.draft,
+                                           isRecordingOutdoor: outdoorRecorder.activity != nil)
+            switch WatchLinkAction.resolve(link, route: route) {
+            case .ignore: break
+            case .pushLog: path = [.log]
+            case .showWorkout: workoutPage = nil   // the default page: Now, or the exercise list
             }
         }
     }

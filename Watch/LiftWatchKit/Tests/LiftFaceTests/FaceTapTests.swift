@@ -12,8 +12,12 @@ final class FaceTapTests: XCTestCase {
     }
 
     func testTapGoesWhereTheModeSays() {
-        XCTAssertEqual(FaceState.make(now: now, inputs: inputs(workout: nil)).mode, .day)
+        let day = FaceState.make(now: now, inputs: inputs(workout: nil))
+        XCTAssertEqual(day.mode, .day)
+        XCTAssertEqual(day.link, .log)
         let live = WorkoutFaceSnapshot(title: "Bench · set 1 of 3", prescription: nil, restEndsAt: nil, updatedAt: now)
-        XCTAssertEqual(FaceState.make(now: now, inputs: inputs(workout: live)).mode, .workout)
+        let workout = FaceState.make(now: now, inputs: inputs(workout: live))
+        XCTAssertEqual(workout.mode, .workout)
+        XCTAssertEqual(workout.link, .workout)
     }
 }

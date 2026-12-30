@@ -36,6 +36,9 @@ public struct FaceState: Equatable, Sendable {
     public var day: DayFace
     public var workout: WorkoutFaceSnapshot?
 
+    /// Where a tap on the face goes: the food log on a day, the workout during one.
+    public var link: WatchLink { mode == .workout ? .workout : .log }
+
     public static func make(now: Date, calendar: Calendar = .current, locale: Locale = .current,
                             inputs: FaceInputs) -> FaceState {
         let day = DayFaceBuilder.build(now: now, calendar: calendar, locale: locale, ledger: inputs.ledger,

@@ -4,4 +4,5 @@ import Foundation
 /// the watch app that reloads it cannot disagree.
 public enum FaceKinds {
     public static let today = "LiftToday"
+    public static let steps = "LiftSteps"
 }

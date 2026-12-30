@@ -1,3 +1,5 @@
+> Superseded by the LIFT superproject's `docs/superpowers/specs/2026-12-29-lift-face-design.md`.
+
 # LIFT watch face: complications and portal
 
 Date: 2026-09-13

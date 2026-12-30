@@ -223,6 +223,16 @@
         }
       }
     },
+    "allow" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "permitir"
+          }
+        }
+      }
+    },
     "Amount" : {
       "localizations" : {
         "es" : {

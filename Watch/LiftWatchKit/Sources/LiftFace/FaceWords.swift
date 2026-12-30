@@ -28,6 +28,8 @@ public enum FaceWords {
     public static func asOf(_ time: String) -> String { String(localized: "as of \(time)") }
     public static func steps(_ count: String) -> String { String(localized: "\(count) steps") }
     public static var stepsAllow: String { String(localized: "Steps: allow in LIFT") }
+    /// The one word under the walking figure on a circular complication.
+    public static var allow: String { String(localized: "allow") }
 
     // Workout mode.
     public static func plannedTitle(_ exercise: String, _ number: Int, _ count: Int) -> String {
@@ -60,7 +62,7 @@ public enum FaceWords {
     public static let all: [String] = [
         "%@ / %@ kcal", "%@ of %@ kcal", "%@ kcal",
         "P %@/%@", "C %@/%@", "F %@/%@", "P %@", "C %@", "F %@",
-        "as of %@", "%@ steps", "Steps: allow in LIFT",
+        "as of %@", "%@ steps", "Steps: allow in LIFT", "allow",
         "%@ calories of %@", "%@ calories",
         "Protein %@ of %@ grams", "Carbs %@ of %@ grams", "Fat %@ of %@ grams",
         "Protein %@ grams", "Carbs %@ grams", "Fat %@ grams",

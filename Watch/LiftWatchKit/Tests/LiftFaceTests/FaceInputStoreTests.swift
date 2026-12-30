@@ -47,4 +47,17 @@ final class FaceInputStoreTests: XCTestCase {
         FaceInputStore(defaults: defaults).receive(context: try DayFeedContext.adding(goals: goals, totals: totals, to: [:]))
         XCTAssertEqual(FaceInputStore(defaults: defaults).totals, totals)
     }
+
+    func testTheStepsCacheRoundTripsAndRemembersAnyRead() {
+        let store = FaceInputStore(defaults: isolatedDefaults())
+        XCTAssertFalse(store.stepsEverRead)
+        XCTAssertNil(store.cachedSteps(todayKey: "2026-12-29"))
+        store.recordStepsRead(count: 0, dayKey: "2026-12-29")
+        XCTAssertTrue(store.stepsEverRead, "even a zero read counts: it worked")
+        XCTAssertEqual(store.cachedSteps(todayKey: "2026-12-29"), 0)
+        store.recordStepsRead(count: 6240, dayKey: "2026-12-29")
+        XCTAssertEqual(store.cachedSteps(todayKey: "2026-12-29"), 6240)
+        XCTAssertNil(store.cachedSteps(todayKey: "2026-12-30"), "another day's count is not today's")
+        XCTAssertTrue(store.stepsEverRead)
+    }
 }

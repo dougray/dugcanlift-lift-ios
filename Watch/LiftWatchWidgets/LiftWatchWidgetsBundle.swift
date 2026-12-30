@@ -5,5 +5,6 @@ import WidgetKit
 struct LiftWatchWidgetsBundle: WidgetBundle {
     var body: some Widget {
         LiftTodayWidget()
+        LiftStepsWidget()
     }
 }

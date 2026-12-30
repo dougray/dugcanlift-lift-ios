@@ -12,6 +12,8 @@ struct DayLinesView: View {
     /// A rectangular complication holds three lines and clips a fourth, so it
     /// shows the stale label or, when the totals are fresh, the steps: never both.
     var compact = false
+    /// The watch app draws the steps line itself (a button, when access is needed).
+    var showsSteps = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -24,7 +26,7 @@ struct DayLinesView: View {
             if let stale = day.staleLabel {
                 Text(stale).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
             }
-            if let steps = day.steps, !(compact && day.staleLabel != nil) {
+            if showsSteps, let steps = day.steps, !(compact && day.staleLabel != nil) {
                 Text(steps).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
             }
         }

@@ -117,9 +117,13 @@ final class PermissionPinTests: XCTestCase {
             "com.apple.security.application-groups": ["group.com.dugcanlift.watch"],
         ],
         "LiftWatchWidgets.entitlements": [
+            "com.apple.developer.healthkit": true,
+            "com.apple.developer.healthkit.access": [String](),
             "com.apple.security.application-groups": ["group.com.dugcanlift.watch"],
         ],
         "LiftWatchWidgets-free.entitlements": [
+            "com.apple.developer.healthkit": true,
+            "com.apple.developer.healthkit.access": [String](),
             "com.apple.security.application-groups": ["group.com.dugcanlift.watch"],
         ],
         "LiftWatch-free.entitlements": [

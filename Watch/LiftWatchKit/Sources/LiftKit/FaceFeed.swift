@@ -71,6 +71,18 @@ public final class FaceFeed: ObservableObject {
         changed()
     }
 
+    /// Today's count, remembered. No change is announced: the complication that
+    /// shows steps reloads on its own schedule and when the app becomes active.
+    public func recordSteps(count: Int, dayKey: String) {
+        inputs.recordStepsRead(count: count, dayKey: dayKey)
+    }
+
+    public func cachedSteps(todayKey: String) -> (dayKey: String, count: Int)? {
+        inputs.cachedSteps(todayKey: todayKey).map { (dayKey: todayKey, count: $0) }
+    }
+
+    public var stepsEverRead: Bool { inputs.stepsEverRead }
+
     public func faceInputs(steps: StepsState) -> FaceInputs {
         FaceInputs.load(ledger: ledger, inputs: inputs, steps: steps)
     }

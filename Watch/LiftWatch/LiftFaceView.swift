@@ -1,6 +1,9 @@
+import HealthKit
 import LiftFace
 import LiftKit
+import LiftSync
 import SwiftUI
+import WidgetKit
 
 /// Where a tap on the face can go.
 enum FaceDestination: Hashable {
@@ -14,8 +17,11 @@ struct LiftFaceView: View {
     @EnvironmentObject private var feed: FaceFeed
     @Binding var path: [FaceDestination]
     let openWorkout: () -> Void
+    @Environment(\.scenePhase) private var scenePhase
     /// Bumped when a rest ends, so the countdown is not left counting up.
     @State private var restEnded = 0
+    @State private var steps: StepsState = .unknown
+    private let health = HKHealthStore()
 
     var body: some View {
         _ = restEnded
@@ -23,7 +29,8 @@ struct LiftFaceView: View {
         // Every minute, and whenever the feed says something changed. The rest
         // countdown draws itself from its end time between those.
         return TimelineView(.everyMinute) { context in
-            let state = FaceState.make(now: max(context.date, .now), inputs: feed.faceInputs(steps: .unknown))
+            let state = FaceState.make(now: max(context.date, .now), inputs: feed.faceInputs(steps: steps))
+            VStack(alignment: .leading, spacing: 2) {
             Button {
                 switch state.mode {
                 case .day: path.append(.log)
@@ -34,14 +41,27 @@ struct LiftFaceView: View {
                     if state.mode == .workout, let workout = state.workout {
                         WorkoutLinesView(workout: workout, now: .now)
                     } else {
-                        DayLinesView(day: state.day)
+                        DayLinesView(day: state.day, showsSteps: false)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.plain)
+            if state.mode == .day { stepsLine(state.day) }
+            }
         }
         .padding(.horizontal, 4)
+        // Steps: on appear and each minute while this screen is showing, and when
+        // the app comes back to the foreground. Never asks: only the button does.
+        .task {
+            while !Task.isCancelled {
+                await refreshSteps()
+                try? await Task.sleep(for: .seconds(60))
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await refreshSteps() } }
+        }
         // Redraw the moment the rest ends, once.
         .task(id: restEnd) {
             guard let restEnd else { return }
@@ -50,5 +70,41 @@ struct LiftFaceView: View {
             try? await Task.sleep(for: .seconds(wait))
             restEnded += 1
         }
+    }
+
+    /// The steps line is its own row, not part of the face's button: when access
+    /// is needed it is a button of its own that raises the Health sheet.
+    @ViewBuilder private func stepsLine(_ day: DayFace) -> some View {
+        if steps == .needsPermission {
+            Button {
+                Task {
+                    await StepsQuery.requestAccess(store: health)
+                    await refreshSteps()
+                }
+            } label: {
+                Text(FaceWords.stepsAllow).font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+        } else if let line = day.steps {
+            Text(line).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+        }
+    }
+
+    @MainActor private func refreshSteps() async {
+        let now = Date.now
+        let calendar = Calendar.current
+        let todayKey = WireDay.key(for: now)
+        let reading = await StepsQuery.read(store: health, now: now, calendar: calendar)
+        let state = StepsResolver.state(reading, todayKey: todayKey,
+                                        cache: feed.cachedSteps(todayKey: todayKey), everRead: feed.stepsEverRead)
+        if case .count(let count) = state, !reading.failed {
+            // Remember a count that was really read, so a failed read can show it
+            // and a quiet new day can say 0.
+            let changed = feed.cachedSteps(todayKey: todayKey)?.count != count
+            feed.recordSteps(count: count, dayKey: todayKey)
+            if changed { WidgetCenter.shared.reloadTimelines(ofKind: FaceKinds.steps) }
+        }
+        if state != steps { steps = state }
     }
 }

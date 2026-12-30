@@ -1,3 +1,4 @@
+import HealthKit
 import LiftFace
 import LiftSync
 import SwiftUI
@@ -22,12 +23,31 @@ struct FaceProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<FaceEntry>) -> Void) {
-        let now = Date()
-        // Steps are the watch app's to read (HealthKit); a complication shows none yet.
-        let inputs = FaceInputs.load(ledger: DayLedgerStore(), inputs: FaceInputStore(), steps: .unknown)
-        let entries = FaceTimeline.entries(now: now, inputs: inputs)
-            .map { FaceEntry(date: $0.date, state: $0.state) }
-        completion(Timeline(entries: entries, policy: .after(entries.last?.date ?? now.addingTimeInterval(3600))))
+        Task {
+            let now = Date()
+            let steps = await StepsToday.current(now: now)
+            let inputs = FaceInputs.load(ledger: DayLedgerStore(), inputs: FaceInputStore(), steps: steps)
+            let entries = FaceTimeline.entries(now: now, inputs: inputs)
+                .map { FaceEntry(date: $0.date, state: $0.state) }
+            completion(Timeline(entries: entries, policy: .after(entries.last?.date ?? now.addingTimeInterval(3600))))
+        }
+    }
+}
+
+/// Today's steps for a complication. It reads and never asks: the Health sheet is
+/// the watch app's button, so a complication that is not allowed yet says "allow".
+enum StepsToday {
+    static func current(now: Date) async -> StepsState {
+        let key = WireDay.key(for: now)
+        let inputs = FaceInputStore()
+        let reading = await StepsQuery.read(store: HKHealthStore(), now: now, calendar: .current)
+        let state = StepsResolver.state(reading, todayKey: key,
+                                        cache: inputs.cachedSteps(todayKey: key).map { (dayKey: key, count: $0) },
+                                        everRead: inputs.stepsEverRead)
+        if case .count(let count) = state, !reading.failed {
+            inputs.recordStepsRead(count: count, dayKey: key)
+        }
+        return state
     }
 }
 

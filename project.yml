@@ -422,6 +422,7 @@ targets:
         NSHealthShareUsageDescription: >-
           LIFT reads your heart rate while you lift, and during runs you
           start on your iPhone, to show it and keep it with the workout. It
+          reads your step count to show it on the LIFT face. It
           runs a workout session to keep GPS on while your watch records a
           run or hike.
         NSHealthUpdateUsageDescription: >-
@@ -477,7 +478,11 @@ targets:
     entitlements:
       path: Config/LiftWatchWidgets.entitlements
       properties:
-        # The watch app's own group: what lets the complication read the day.
+        # HealthKit for the steps complication (read-only: `access` is empty and
+        # the extension never asks, only the watch app's button does), and the
+        # watch app's own group: what lets the complication read the day.
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
         com.apple.security.application-groups:
           - group.com.dugcanlift.watch
     info:

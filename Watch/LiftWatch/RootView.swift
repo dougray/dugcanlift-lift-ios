@@ -7,7 +7,10 @@ struct RootView: View {
     @EnvironmentObject private var session: WorkoutSessionModel
     @EnvironmentObject private var outdoorRecorder: OutdoorActivityRecorder
     @State private var path: [FaceDestination] = []
-    @State private var workoutPage: WorkoutView.Page?
+    @EnvironmentObject private var outdoorLibrary: OutdoorActivityLibrary
+    /// The pager's page, for the live workout only (cleared when it changes or ends).
+    @State private var pageChoice = WorkoutPageChoice<WorkoutView.Page>()
+    @State private var startPage: StartPagerPage = .face
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -26,13 +29,18 @@ struct RootView: View {
                 case .start:
                     // The LIFT Face over the start list, as a vertical pager. No
                     // session runs here, so the face is the day.
-                    TabView {
-                        LiftFaceView(path: $path, openWorkout: {})
-                        StartWorkoutView()
+                    TabView(selection: $startPage) {
+                        LiftFaceView(path: $path, openWorkout: {}).tag(StartPagerPage.face)
+                        StartWorkoutView().tag(StartPagerPage.start)
                     }
                     .tabViewStyle(.verticalPage)
+                    // A run that did not reach Health says so on the start page, one
+                    // page below where Finish lands: open there while it is pending.
+                    .onChange(of: outdoorLibrary.failedExport != nil, initial: true) { _, pending in
+                        startPage = StartPagerPage.landing(failedExportPending: pending)
+                    }
                 case .workout:
-                    WorkoutView(path: $path, chosen: $workoutPage)
+                    WorkoutView(path: $path, chosen: $pageChoice.chosen)
                 }
             }
             // On the stack's own content, or SwiftUI ignores it.
@@ -41,6 +49,9 @@ struct RootView: View {
                 case .log: RecentFoodsListView()
                 }
             }
+        }
+        .onChange(of: session.draft?.id, initial: true) { _, id in
+            pageChoice.observe(draftID: id)
         }
         // A complication's tap. It is only a request: `WatchLinkAction` says whether
         // it can be honoured, and a recording or a lift is never interrupted.
@@ -51,7 +62,7 @@ struct RootView: View {
             switch WatchLinkAction.resolve(link, route: route) {
             case .ignore: break
             case .pushLog: path = [.log]
-            case .showWorkout: workoutPage = nil   // the default page: Now, or the exercise list
+            case .showWorkout: pageChoice.chosen = nil   // the default page: Now, or the exercise list
             }
         }
     }

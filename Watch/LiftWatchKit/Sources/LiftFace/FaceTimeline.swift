@@ -12,7 +12,10 @@ public enum FaceTimeline {
     /// Ascending and de-duplicated: now; the moment a rest ends; the moment the
     /// phone's totals become two hours old (the "as of" label appears); and the
     /// next local midnight, when the day starts over. Nothing after midnight is
-    /// predicted: the phone's next push, or the next launch, will say.
+    /// predicted: the phone's next push, or the next launch, will say. The one
+    /// exception is a workout snapshot's expiry, which can fall after midnight: a
+    /// watch app killed mid-workout can never clear it, so the entry that does has
+    /// to be in the schedule.
     public static func entries(now: Date, calendar: Calendar = .current, locale: Locale = .current,
                                inputs: FaceInputs) -> [Entry] {
         // The next local midnight by calendar, never now + 86_400: the day of a
@@ -25,6 +28,10 @@ public enum FaceTimeline {
         if let phone = inputs.phone {
             let stale = phone.generatedAt.addingTimeInterval(DayFaceBuilder.staleAfter + 1)
             if stale > now, stale < midnight { dates.append(stale) }
+        }
+        if let workout = inputs.workout {
+            let expiry = workout.updatedAt.addingTimeInterval(WorkoutFaceSnapshot.maxAge + 1)
+            if expiry > now { dates.append(expiry) }
         }
         dates.append(midnight)
 
@@ -40,5 +47,14 @@ public enum FaceTimeline {
             }
             return Entry(date: date, state: FaceState.make(now: date, calendar: calendar, locale: locale, inputs: at))
         }
+    }
+
+    /// When a complication asks to be reloaded: at the last entry, but never later
+    /// than half an hour from now (the steps move without any push) and never
+    /// sooner than a minute (a one-entry timeline must not reload in a loop).
+    public static func refreshDate(now: Date, lastEntry: Date?) -> Date {
+        let ceiling = now.addingTimeInterval(1_800)
+        guard let lastEntry else { return ceiling }
+        return min(ceiling, max(lastEntry, now.addingTimeInterval(60)))
     }
 }

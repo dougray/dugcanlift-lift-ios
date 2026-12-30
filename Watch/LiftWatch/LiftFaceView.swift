@@ -103,7 +103,11 @@ struct LiftFaceView: View {
             // and a quiet new day can say 0.
             let changed = feed.cachedSteps(todayKey: todayKey)?.count != count
             feed.recordSteps(count: count, dayKey: todayKey)
-            if changed { WidgetCenter.shared.reloadTimelines(ofKind: FaceKinds.steps) }
+            if changed {
+                // Both: the rectangular one shows the steps line too.
+                WidgetCenter.shared.reloadTimelines(ofKind: FaceKinds.steps)
+                WidgetCenter.shared.reloadTimelines(ofKind: FaceKinds.today)
+            }
         }
         if state != steps { steps = state }
     }

@@ -474,8 +474,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dugcanlift.lift.watchkitapp.widgets
         # What `make device-build` signs this target with on the free Personal
-        # Team: the group alone, which a free team signs. See FREE_ENTITLEMENTS
-        # in the Makefile.
+        # Team: HealthKit and the group, which a free team signs. See
+        # FREE_ENTITLEMENTS in the Makefile.
         FREE_TEAM_ENTITLEMENTS: Config/LiftWatchWidgets-free.entitlements
         SKIP_INSTALL: YES
     entitlements:
@@ -495,6 +495,10 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
+        # The steps complication reads today's step count. It never asks; the
+        # watch app's button does.
+        NSHealthShareUsageDescription: >-
+          LIFT reads your step count to show it on the LIFT face.
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
 

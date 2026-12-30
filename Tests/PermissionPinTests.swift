@@ -74,9 +74,11 @@ final class PermissionPinTests: XCTestCase {
         // store, and the share extension reads only what the share sheet hands it.
         "PlugIns/LiftShare.appex": BundlePin(),
         "PlugIns/LiftWidgets.appex": BundlePin(),
-        // The LIFT Face complication reads the watch's own App Group and nothing
-        // else: no usage key, no background mode.
-        "Watch/LiftWatch.app/PlugIns/LiftWatchWidgets.appex": BundlePin(),
+        // The LIFT Face complication reads the watch's own App Group and today's
+        // step count (read-only, never asking), so it carries the Health read
+        // string and no other key, and no background mode.
+        "Watch/LiftWatch.app/PlugIns/LiftWatchWidgets.appex": BundlePin(
+            usageDescriptions: ["NSHealthShareUsageDescription"]),
         // "Health Connect and Apple Health" > "Apple Watch", "Location" >
         // "Apple Watch" and "The watch apps".
         "Watch/LiftWatch.app": BundlePin(

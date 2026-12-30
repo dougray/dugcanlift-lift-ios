@@ -29,7 +29,8 @@ struct FaceProvider: TimelineProvider {
             let inputs = FaceInputs.load(ledger: DayLedgerStore(), inputs: FaceInputStore(), steps: steps)
             let entries = FaceTimeline.entries(now: now, inputs: inputs)
                 .map { FaceEntry(date: $0.date, state: $0.state) }
-            completion(Timeline(entries: entries, policy: .after(entries.last?.date ?? now.addingTimeInterval(3600))))
+            completion(Timeline(entries: entries,
+                                policy: .after(FaceTimeline.refreshDate(now: now, lastEntry: entries.last?.date))))
         }
     }
 }

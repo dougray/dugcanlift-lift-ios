@@ -76,4 +76,32 @@ final class FaceTimelineTests: XCTestCase {
         XCTAssertEqual(entries.last?.state.day.steps, "Steps: allow in LIFT")
         XCTAssertFalse(entries.map { $0.state.day.steps }.contains("0 steps"))
     }
+
+    func testAKilledWorkoutExpiresOnTheTimelineEvenAfterMidnight() {
+        // Killed at 6 pm: the snapshot is only 6 hours old at midnight, so the
+        // midnight entry still shows it. The entry that clears it has to exist.
+        let now = date(12, 29, 18)
+        let workout = WorkoutFaceSnapshot(title: "Bench · set 3 of 4", prescription: nil,
+                                          restEndsAt: nil, updatedAt: now)
+        let inputs = FaceInputs(ledger: [], phone: nil, goals: goals, steps: .unknown, stepsEverRead: false,
+                                workout: workout)
+        let entries = FaceTimeline.entries(now: now, calendar: calendar, locale: locale, inputs: inputs)
+        let expiry = now.addingTimeInterval(WorkoutFaceSnapshot.maxAge + 1)
+        let entry = entries.first { $0.date == expiry }
+        XCTAssertNotNil(entry, "an entry just past maxAge, after midnight too")
+        XCTAssertEqual(entry?.state.mode, .day)
+        XCTAssertEqual(entries.last?.date, expiry, "the timeline runs to the expiry")
+        XCTAssertEqual(entries.first?.state.mode, .workout)
+    }
+
+    func testTheRefreshIsHalfAnHourAtMostAndNeverImmediate() {
+        let now = date(12, 29, 8)
+        XCTAssertEqual(FaceTimeline.refreshDate(now: now, lastEntry: date(12, 30, 0)), now.addingTimeInterval(1_800),
+                       "a day-long timeline still reloads in half an hour, so the steps line moves")
+        XCTAssertEqual(FaceTimeline.refreshDate(now: now, lastEntry: now.addingTimeInterval(600)),
+                       now.addingTimeInterval(600))
+        XCTAssertEqual(FaceTimeline.refreshDate(now: now, lastEntry: now), now.addingTimeInterval(60),
+                       "never a reload loop")
+        XCTAssertEqual(FaceTimeline.refreshDate(now: now, lastEntry: nil), now.addingTimeInterval(1_800))
+    }
 }

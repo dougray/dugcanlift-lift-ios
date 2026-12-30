@@ -36,7 +36,7 @@ follows it back through the subtree merge).
   the HealthKit steps query, compiled into both the watch app and the extension
   so the two draw the same words the same way.
 - `docs/` — the watch-face complications design and plan (2026-09-13,
-  approved, not built yet). Written while the app lived in
+  built as `LiftWatchWidgets`, see "The LIFT Face" below). Written while the app lived in
   `dugcanlift-lift-watch`, so their paths (`apple/...`, `LiftWatch.xcodeproj`)
   are that repo's: `apple/LiftKit` is `Watch/LiftWatchKit` here, and the
   build is `make watch`.

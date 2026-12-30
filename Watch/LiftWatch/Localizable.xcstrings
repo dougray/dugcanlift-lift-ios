@@ -61,6 +61,16 @@
         }
       }
     },
+    "%@ · set %lld of %lld" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@ · serie %2$lld de %3$lld"
+          }
+        }
+      }
+    },
     "%lld bpm" : {
       "localizations" : {
         "es" : {
@@ -527,6 +537,16 @@
         }
       }
     },
+    "Freestyle · set %lld" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Libre · serie %lld"
+          }
+        }
+      }
+    },
     "From your coach" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -934,6 +954,16 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "DESCANSO"
+          }
+        }
+      }
+    },
+    "rest" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "descanso"
           }
         }
       }

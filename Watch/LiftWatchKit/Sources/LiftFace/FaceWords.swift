@@ -29,6 +29,14 @@ public enum FaceWords {
     public static func steps(_ count: String) -> String { String(localized: "\(count) steps") }
     public static var stepsAllow: String { String(localized: "Steps: allow in LIFT") }
 
+    // Workout mode.
+    public static func plannedTitle(_ exercise: String, _ number: Int, _ count: Int) -> String {
+        String(localized: "\(exercise) · set \(number) of \(count)")
+    }
+    public static func freestyleTitle(_ number: Int) -> String { String(localized: "Freestyle · set \(number)") }
+    /// The label beside a rest countdown. The digits are the platform's own.
+    public static var rest: String { String(localized: "rest") }
+
     // Spoken forms, for VoiceOver and the complication's accessibility label.
     public static func spokenCalories(_ eaten: String, _ goal: String) -> String {
         String(localized: "\(eaten) calories of \(goal)")
@@ -56,5 +64,6 @@ public enum FaceWords {
         "%@ calories of %@", "%@ calories",
         "Protein %@ of %@ grams", "Carbs %@ of %@ grams", "Fat %@ of %@ grams",
         "Protein %@ grams", "Carbs %@ grams", "Fat %@ grams",
+        "%@ · set %lld of %lld", "Freestyle · set %lld", "rest",
     ]
 }

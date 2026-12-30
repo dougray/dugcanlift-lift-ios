@@ -5,9 +5,10 @@ import SwiftUI
 struct RootView: View {
     @EnvironmentObject private var session: WorkoutSessionModel
     @EnvironmentObject private var outdoorRecorder: OutdoorActivityRecorder
+    @State private var path: [FaceDestination] = []
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             // An in-progress outdoor recording takes priority: once
             // `start(type:)` is called, `activity` stays non-nil (even right
             // after `finish()`, until `OutdoorActivityView` resets it) so
@@ -15,14 +16,28 @@ struct RootView: View {
             //
             // Routed through `WatchRoute` so a finished workout always lands
             // back on the start screen (tested in LiftKit's WatchRouteTests).
-            switch WatchRoute.resolve(draft: session.draft,
-                                      isRecordingOutdoor: outdoorRecorder.activity != nil) {
-            case .outdoorActivity:
-                OutdoorActivityView()
-            case .start:
-                StartWorkoutView()
-            case .workout:
-                WorkoutView()
+            Group {
+                switch WatchRoute.resolve(draft: session.draft,
+                                          isRecordingOutdoor: outdoorRecorder.activity != nil) {
+                case .outdoorActivity:
+                    OutdoorActivityView()
+                case .start:
+                    // The LIFT Face over the start list, as a vertical pager. No
+                    // session runs here, so the face is the day.
+                    TabView {
+                        LiftFaceView(path: $path, openWorkout: {})
+                        StartWorkoutView()
+                    }
+                    .tabViewStyle(.verticalPage)
+                case .workout:
+                    WorkoutView(path: $path)
+                }
+            }
+            // On the stack's own content, or SwiftUI ignores it.
+            .navigationDestination(for: FaceDestination.self) { destination in
+                switch destination {
+                case .log: RecentFoodsListView()
+                }
             }
         }
     }

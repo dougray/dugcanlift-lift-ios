@@ -97,7 +97,7 @@ final class MapTargetsTests: XCTestCase {
     func testNoExtensionSourceImportsTheMap() throws {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
-        for folder in ["Sources/Widgets", "Sources/ShareExtension", "Watch/LiftWatch", "Sources/Shared"] {
+        for folder in ["Sources/Widgets", "Sources/ShareExtension", "Watch/LiftWatch", "Watch/FaceShared", "Sources/Shared"] {
             let files = (FileManager.default.enumerator(at: root.appendingPathComponent(folder),
                                                         includingPropertiesForKeys: nil)?
                 .compactMap { $0 as? URL } ?? []).filter { $0.pathExtension == "swift" }

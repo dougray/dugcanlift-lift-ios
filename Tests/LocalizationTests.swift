@@ -111,7 +111,7 @@ final class LocalizationTests: XCTestCase {
         ].map { try NSRegularExpression(pattern: $0) }
         var found: [String] = []
         var read = 0
-        for folder in ["Sources", "Watch/LiftWatch"] {
+        for folder in ["Sources", "Watch/LiftWatch", "Watch/FaceShared"] {
             let files = try XCTUnwrap(FileManager.default.enumerator(
                 at: Self.root.appendingPathComponent(folder), includingPropertiesForKeys: nil))
             for case let file as URL in files where file.pathExtension == "swift" {

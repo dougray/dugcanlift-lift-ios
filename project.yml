@@ -333,6 +333,7 @@ targets:
     deploymentTarget: "10.0"
     sources:
       - path: Watch/LiftWatch
+      - path: Watch/FaceShared
     dependencies:
       - package: LiftWatchKit
         product: LiftKit

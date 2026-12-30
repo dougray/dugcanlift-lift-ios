@@ -10,6 +10,7 @@ Config/*-Info.plist
 # it existed only on the Mac it was written on, and a fresh clone's device
 # build failed for want of it.
 !Config/Lift-free.entitlements
+!Config/LiftWatch-free.entitlements
 
 # Your signing Team ID (see Config/Signing.xcconfig)
 Config/Local.xcconfig

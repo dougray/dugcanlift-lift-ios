@@ -1,4 +1,5 @@
 import HealthKit
+import LiftKit
 import SwiftUI
 import WatchKit
 
@@ -36,7 +37,11 @@ struct LiftWatchApp: App {
     // delegate (see `WorkoutSessionModel.enqueueOutdoorActivityFinished`).
     init() {
         let heartRate = LiftingSessionRecorder()
-        let session = WorkoutSessionModel(heartRate: heartRate)
+        // The face's inputs live in the watch's own App Group. A snapshot a
+        // killed process left behind is cleared before anything reads it.
+        let faceFeed = FaceFeed()
+        faceFeed.launch()
+        let session = WorkoutSessionModel(heartRate: heartRate, faceFeed: faceFeed)
         _heartRate = StateObject(wrappedValue: heartRate)
         _session = StateObject(wrappedValue: session)
         let outdoorRecorder = OutdoorActivityRecorder()

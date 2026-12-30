@@ -24,14 +24,17 @@
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array>
 		<!-- StandaloneFoodLog and RecentFoodsSnapshotStore (LiftWatchKit) read
-		     and write UserDefaults.standard, this app's own, never a shared App
-		     Group suite, so CA92.1 applies. -->
+		     and write UserDefaults.standard, this app's own, so CA92.1 applies.
+		     The LIFT Face's ledger and inputs (LiftFace) live in UserDefaults
+		     too, in the App Group the watch app shares with its own
+		     complications and with nothing else: 1C8F.1 applies. -->
 		<dict>
 			<key>NSPrivacyAccessedAPIType</key>
 			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
 			<key>NSPrivacyAccessedAPITypeReasons</key>
 			<array>
 				<string>CA92.1</string>
+				<string>1C8F.1</string>
 			</array>
 		</dict>
 	</array>

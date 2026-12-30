@@ -338,9 +338,17 @@ targets:
         product: LiftKit
       - package: LiftWatchKit
         product: LiftSync
+      - package: LiftWatchKit
+        product: LiftFace
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dugcanlift.lift.watchkitapp
+        # What `make device-build` signs this target with on the free Personal
+        # Team. Both entitlements here sign on one: HealthKit and an App Group
+        # (the phone's own widgets ship with one). It is its own file so the
+        # day this target gains something a free team refuses, the swap
+        # already exists. See FREE_ENTITLEMENTS in the Makefile.
+        FREE_TEAM_ENTITLEMENTS: Config/LiftWatch-free.entitlements
         # LiftWatch.app, named after its target. It was LIFT.app, and an App
         # Store archive then failed: LIFT.app.dSYM and Lift.app.dSYM are one
         # name on a case-insensitive disk, and the archive's dSYMs folder
@@ -420,14 +428,17 @@ targets:
         # use of a location API, driven off this key.
         NSLocationWhenInUseUsageDescription: >-
           LIFT uses your location to record the route of a run or hike.
-    # HealthKit only: WatchConnectivity needs no entitlement, and the watch
-    # shares no App Group with the phone (they talk over WCSession, never a
-    # shared container). Nothing here a free Personal Team cannot sign.
+    # HealthKit, and an App Group of the watch's own. WatchConnectivity needs no
+    # entitlement, and the watch still shares no group with the phone: they
+    # talk over WCSession, never a shared container. The group is the watch
+    # app's and its complications' (LIFT Face), so a complication can read the
+    # day's ledger. Nothing here a free Personal Team cannot sign.
     entitlements:
       path: Config/LiftWatch.entitlements
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
+        com.apple.security.application-groups: [group.com.dugcanlift.watch]
 
   # ------------------------------------------------------ share extension
   # "LIFT" in the share sheet for a coach's plan link shared from Safari,

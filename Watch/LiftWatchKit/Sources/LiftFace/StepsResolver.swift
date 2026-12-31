@@ -28,7 +28,9 @@ public enum StepsResolver {
     /// - a sum: that count;
     /// - no value: a zero only if a read has ever worked here (a new day, or a
     ///   person who has not moved), otherwise `.needsPermission`, because a refusal
-    ///   looks exactly like no steps.
+    ///   looks exactly like no steps. Not a zero either once today already counted
+    ///   some: a day's steps only add up, so "no data" after that is access taken
+    ///   away, and the face says nothing.
     public static func state(_ reading: StepsReading, todayKey: String,
                              cache: (dayKey: String, count: Int)?, everRead: Bool) -> StepsState {
         if reading.request == .shouldRequest { return .needsPermission }
@@ -39,6 +41,7 @@ public enum StepsResolver {
         if let sum = reading.sum {
             return .count(sum.isFinite ? Int(max(0, sum).rounded(.towardZero)) : 0)
         }
+        if let cache, cache.dayKey == todayKey, cache.count > 0 { return .unknown }
         return everRead ? .count(0) : .needsPermission
     }
 }

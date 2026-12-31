@@ -33,6 +33,18 @@ final class StepsResolverTests: XCTestCase {
         XCTAssertEqual(StepsResolver.state(reading(sum: nil), todayKey: today, cache: nil, everRead: true), .count(0))
     }
 
+    func testNoValueAfterTodayWasAlreadyCountedIsNotAZero() {
+        // Steps only add up through a day: a count of 4,100 this morning and "no
+        // data" now means access was taken away, not that the person un-walked.
+        XCTAssertEqual(StepsResolver.state(reading(sum: nil), todayKey: today,
+                                           cache: (dayKey: today, count: 4_100), everRead: true), .unknown)
+        XCTAssertEqual(StepsResolver.state(reading(sum: nil), todayKey: today,
+                                           cache: (dayKey: today, count: 0), everRead: true), .count(0))
+        XCTAssertEqual(StepsResolver.state(reading(sum: nil), todayKey: today,
+                                           cache: (dayKey: "2026-12-28", count: 9_000), everRead: true), .count(0),
+                       "yesterday's count says nothing about today")
+    }
+
     func testAQueryErrorUsesTodaysCache() {
         XCTAssertEqual(StepsResolver.state(reading(failed: true), todayKey: today,
                                            cache: (dayKey: today, count: 4100), everRead: true), .count(4100))

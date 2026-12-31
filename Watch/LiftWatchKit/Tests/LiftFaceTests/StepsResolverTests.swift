@@ -64,3 +64,23 @@ final class StepsResolverTests: XCTestCase {
         XCTAssertEqual(StepsResolver.state(reading(sum: -5), todayKey: today, cache: nil, everRead: true), .count(0))
     }
 }
+
+/// A count the face holds in memory belongs to the day it was read, so a watch
+/// woken after midnight does not show yesterday's walk until the new read ends.
+final class StepsForDayTests: XCTestCase {
+    func testACountIsShownOnItsOwnDay() {
+        let held = StepsForDay(dayKey: "2026-12-29", state: .count(8_200))
+        XCTAssertEqual(held.state(onDay: "2026-12-29"), .count(8_200))
+    }
+
+    func testYesterdaysCountIsUnknownToday() {
+        let held = StepsForDay(dayKey: "2026-12-29", state: .count(8_200))
+        XCTAssertEqual(held.state(onDay: "2026-12-30"), .unknown)
+    }
+
+    func testAPermissionLineSurvivesTheNewDay() {
+        // "Allow in LIFT" is about the watch, not the day.
+        let held = StepsForDay(dayKey: "2026-12-29", state: .needsPermission)
+        XCTAssertEqual(held.state(onDay: "2026-12-30"), .needsPermission)
+    }
+}

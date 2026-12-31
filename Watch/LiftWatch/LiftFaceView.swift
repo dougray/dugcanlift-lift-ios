@@ -36,7 +36,7 @@ struct LiftFaceView: View {
     @Binding var path: [FaceDestination]
     let openWorkout: () -> Void
     @Environment(\.scenePhase) private var scenePhase
-    @State private var steps: StepsState = .unknown
+    @State private var held = StepsForDay(dayKey: "", state: .unknown)
     private let health = HKHealthStore()
 
     var body: some View {
@@ -45,6 +45,7 @@ struct LiftFaceView: View {
         // (`FaceRedraw`), so a face that was off screen then still comes back
         // without the countdown. Also whenever the feed says something changed.
         return TimelineView(FaceSchedule(restEndsAt: restEnd)) { context in
+            let steps = held.state(onDay: WireDay.key(for: max(context.date, .now)))
             let state = FaceState.make(now: max(context.date, .now), inputs: feed.faceInputs(steps: steps))
             VStack(alignment: .leading, spacing: 2) {
             Button {
@@ -63,7 +64,7 @@ struct LiftFaceView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.plain)
-            if state.mode == .day { stepsLine(state.day) }
+            if state.mode == .day { stepsLine(state.day, steps: steps) }
             }
         }
         .padding(.horizontal, 4)
@@ -82,7 +83,7 @@ struct LiftFaceView: View {
 
     /// The steps line is its own row, not part of the face's button: when access
     /// is needed it is a button of its own that raises the Health sheet.
-    @ViewBuilder private func stepsLine(_ day: DayFace) -> some View {
+    @ViewBuilder private func stepsLine(_ day: DayFace, steps: StepsState) -> some View {
         if steps == .needsPermission {
             Button {
                 Task {
@@ -117,6 +118,7 @@ struct LiftFaceView: View {
                 WidgetCenter.shared.reloadTimelines(ofKind: FaceKinds.today)
             }
         }
-        if state != steps { steps = state }
+        let next = StepsForDay(dayKey: todayKey, state: state)
+        if next != held { held = next }
     }
 }

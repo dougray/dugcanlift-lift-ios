@@ -18,17 +18,30 @@ struct FaceProvider: TimelineProvider {
         FaceEntry(date: .now, state: FaceSamples.day)
     }
 
+    /// A sample in the gallery and the face picker; the real day anywhere else, since
+    /// that is what the system shows from a snapshot.
     func getSnapshot(in context: Context, completion: @escaping (FaceEntry) -> Void) {
-        completion(FaceEntry(date: .now, state: FaceSamples.day))
+        if context.isPreview {
+            completion(FaceEntry(date: .now, state: FaceSamples.day))
+            return
+        }
+        Task {
+            let entries = await currentEntries(now: Date())
+            completion(entries.first ?? FaceEntry(date: .now, state: FaceSamples.day))
+        }
+    }
+
+    private func currentEntries(now: Date) async -> [FaceEntry] {
+        let steps = await StepsToday.current(now: now)
+        let inputs = FaceInputs.load(ledger: DayLedgerStore(), inputs: FaceInputStore(), steps: steps)
+        return FaceTimeline.entries(now: now, inputs: inputs)
+            .map { FaceEntry(date: $0.date, state: $0.state) }
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<FaceEntry>) -> Void) {
         Task {
             let now = Date()
-            let steps = await StepsToday.current(now: now)
-            let inputs = FaceInputs.load(ledger: DayLedgerStore(), inputs: FaceInputStore(), steps: steps)
-            let entries = FaceTimeline.entries(now: now, inputs: inputs)
-                .map { FaceEntry(date: $0.date, state: $0.state) }
+            let entries = await currentEntries(now: now)
             completion(Timeline(entries: entries,
                                 policy: .after(FaceTimeline.refreshDate(now: now, lastEntry: entries.last?.date))))
         }

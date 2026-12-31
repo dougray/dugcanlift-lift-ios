@@ -18,8 +18,18 @@ struct StepsProvider: TimelineProvider {
         StepsEntry(date: .now, steps: .count(6240), goal: 10_000)
     }
 
+    /// A sample in the gallery and the face picker; today's real count anywhere else.
     func getSnapshot(in context: Context, completion: @escaping (StepsEntry) -> Void) {
-        completion(placeholder(in: context))
+        if context.isPreview {
+            completion(placeholder(in: context))
+            return
+        }
+        Task {
+            let now = Date()
+            let steps = await StepsToday.current(now: now)
+            let goal = FaceInputStore().goals.flatMap { $0.steps > 0 ? Int($0.steps) : nil }
+            completion(StepsEntry(date: now, steps: steps, goal: goal))
+        }
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<StepsEntry>) -> Void) {

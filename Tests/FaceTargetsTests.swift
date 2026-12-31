@@ -94,4 +94,21 @@ final class FaceTargetsTests: XCTestCase {
             XCTAssertTrue(FileManager.default.fileExists(atPath: file.path), "\(file.lastPathComponent) is not tracked")
         }
     }
+
+    /// The gallery and the face picker ask for a snapshot in a preview, and a
+    /// sample is right there. Outside a preview a snapshot is what the face is
+    /// about to show, and system surfaces use it: a sample there is somebody
+    /// else's calories on their wrist.
+    func testASnapshotOutsideAPreviewIsTheRealDay() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        for file in ["FaceProvider.swift", "LiftStepsWidget.swift"] {
+            let source = try String(contentsOf: root.appendingPathComponent("Watch/LiftWatchWidgets/\(file)"),
+                                    encoding: .utf8)
+            let start = try XCTUnwrap(source.range(of: "func getSnapshot"), "\(file) has no getSnapshot")
+            let end = try XCTUnwrap(source.range(of: "func getTimeline"), "\(file) has no getTimeline")
+            let body = String(source[start.lowerBound..<end.lowerBound])
+            XCTAssertTrue(body.contains("context.isPreview"), "\(file): getSnapshot ignores isPreview")
+            XCTAssertTrue(body.contains("Task"), "\(file): getSnapshot never reads the real day")
+        }
+    }
 }

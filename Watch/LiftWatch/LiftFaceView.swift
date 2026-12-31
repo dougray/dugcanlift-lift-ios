@@ -10,6 +10,24 @@ enum FaceDestination: Hashable {
     case log
 }
 
+/// `FaceRedraw`'s moments, as a schedule for the face's `TimelineView`.
+struct FaceSchedule: TimelineSchedule {
+    let restEndsAt: Date?
+
+    func entries(from startDate: Date, mode: Mode) -> Moments {
+        Moments(at: startDate, restEndsAt: restEndsAt)
+    }
+
+    struct Moments: Sequence, IteratorProtocol {
+        var at: Date
+        let restEndsAt: Date?
+        mutating func next() -> Date? {
+            defer { at = FaceRedraw.next(after: at, restEndsAt: restEndsAt) }
+            return at
+        }
+    }
+}
+
 /// The first screen of the watch app: the day by default, and the workout over
 /// it while a session runs. A tap goes where the mode says: the food list on a
 /// day, back into the workout during one.
@@ -18,17 +36,15 @@ struct LiftFaceView: View {
     @Binding var path: [FaceDestination]
     let openWorkout: () -> Void
     @Environment(\.scenePhase) private var scenePhase
-    /// Bumped when a rest ends, so the countdown is not left counting up.
-    @State private var restEnded = 0
     @State private var steps: StepsState = .unknown
     private let health = HKHealthStore()
 
     var body: some View {
-        _ = restEnded
         let restEnd = feed.faceInputs(steps: .unknown).workout?.restEndsAt
-        // Every minute, and whenever the feed says something changed. The rest
-        // countdown draws itself from its end time between those.
-        return TimelineView(.everyMinute) { context in
+        // Every minute, every second while a rest runs, and at the instant it ends
+        // (`FaceRedraw`), so a face that was off screen then still comes back
+        // without the countdown. Also whenever the feed says something changed.
+        return TimelineView(FaceSchedule(restEndsAt: restEnd)) { context in
             let state = FaceState.make(now: max(context.date, .now), inputs: feed.faceInputs(steps: steps))
             VStack(alignment: .leading, spacing: 2) {
             Button {
@@ -39,7 +55,7 @@ struct LiftFaceView: View {
             } label: {
                 Group {
                     if state.mode == .workout, let workout = state.workout {
-                        WorkoutLinesView(workout: workout, now: .now)
+                        WorkoutLinesView(workout: workout, now: max(context.date, .now), ticks: true)
                     } else {
                         DayLinesView(day: state.day, showsSteps: false)
                     }
@@ -61,14 +77,6 @@ struct LiftFaceView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await refreshSteps() } }
-        }
-        // Redraw the moment the rest ends, once.
-        .task(id: restEnd) {
-            guard let restEnd else { return }
-            let wait = restEnd.timeIntervalSinceNow
-            guard wait > 0 else { return }
-            try? await Task.sleep(for: .seconds(wait))
-            restEnded += 1
         }
     }
 

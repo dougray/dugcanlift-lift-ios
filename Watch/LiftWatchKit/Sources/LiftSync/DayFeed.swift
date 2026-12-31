@@ -28,15 +28,21 @@ public struct DayTotals: Codable, Equatable, Sendable {
     /// The phone's local day, `yyyy-MM-dd`.
     public var dayKey: String
     public var generatedAt: Date
+    /// The `FOOD_LOGGED` ids of foods the watch logged that these totals already
+    /// include. Optional: an older phone leaves it out and an older watch ignores
+    /// it. It makes the totals complete on their own, so the watch never counts a
+    /// food it logged twice when these arrive before the phone's acknowledgement.
+    public var watchFoodIDs: [UUID]?
 
     public init(calories: Double, protein: Double, carbs: Double, fat: Double,
-                dayKey: String, generatedAt: Date) {
+                dayKey: String, generatedAt: Date, watchFoodIDs: [UUID]? = nil) {
         self.calories = calories
         self.protein = protein
         self.carbs = carbs
         self.fat = fat
         self.dayKey = dayKey
         self.generatedAt = generatedAt
+        self.watchFoodIDs = watchFoodIDs
     }
 }
 

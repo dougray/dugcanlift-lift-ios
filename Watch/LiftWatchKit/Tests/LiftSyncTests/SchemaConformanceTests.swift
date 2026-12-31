@@ -196,7 +196,8 @@ final class SchemaConformanceTests: XCTestCase {
         let context = try DayFeedContext.adding(
             goals: DayGoals(calories: 2300, protein: 160, carbs: 167, fat: 49, steps: 10_000),
             totals: DayTotals(calories: 1420, protein: 98, carbs: 142, fat: 44,
-                              dayKey: "2026-12-29", generatedAt: Date(timeIntervalSince1970: 1_758_358_800)),
+                              dayKey: "2026-12-29", generatedAt: Date(timeIntervalSince1970: 1_758_358_800),
+                              watchFoodIDs: [UUID()]),
             to: try snapshot.messageBody())
         XCTAssertEqual(schema.violations(of: context, requireEveryProperty: true), [])
     }
@@ -208,13 +209,17 @@ final class SchemaConformanceTests: XCTestCase {
         let context = try DayFeedContext.adding(
             goals: DayGoals(calories: 1, protein: 1, carbs: 1, fat: 1, steps: 1),
             totals: DayTotals(calories: 1, protein: 1, carbs: 1, fat: 1,
-                              dayKey: "2026-12-29", generatedAt: Date(timeIntervalSince1970: 0)),
+                              dayKey: "2026-12-29", generatedAt: Date(timeIntervalSince1970: 0),
+                              watchFoodIDs: [UUID()]),
             to: [:])
         XCTAssertEqual(Set((context["dayGoals"] as? [String: Any] ?? [:]).keys), goalKeys)
         XCTAssertEqual(Set((context["dayTotals"] as? [String: Any] ?? [:]).keys), totalKeys)
         let required = try XCTUnwrap(schema.root["required"] as? [String])
         XCTAssertFalse(required.contains("dayGoals") || required.contains("dayTotals"),
                        "both keys are optional: an older phone sends neither")
+        let requiredTotals = try XCTUnwrap(schema.requiredNames(at: ["properties", "dayTotals"]))
+        XCTAssertFalse(requiredTotals.contains("watchFoodIDs"),
+                       "an older phone does not name the foods its totals already count")
     }
 
     func testASnapshotGeneratedFromTheSchemaDecodesWithNothingLost() throws {
@@ -287,6 +292,12 @@ private struct Schema {
         for key in path { node = try XCTUnwrap((node as? [String: Any])?[key], "no \(key)") }
         let properties = try XCTUnwrap((node as? [String: Any])?["properties"] as? [String: Any])
         return Array(properties.keys)
+    }
+
+    func requiredNames(at path: [String]) throws -> [String]? {
+        var node: Any = root
+        for key in path { node = try XCTUnwrap((node as? [String: Any])?[key], "no \(key)") }
+        return (node as? [String: Any])?["required"] as? [String]
     }
 
     private func resolve(_ node: [String: Any]) -> [String: Any] {

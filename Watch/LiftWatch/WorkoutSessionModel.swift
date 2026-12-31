@@ -12,7 +12,9 @@ import WatchKit
 @MainActor
 final class WorkoutSessionModel: ObservableObject {
 
-    @Published private(set) var draft: WorkoutDraft?
+    @Published private(set) var draft: WorkoutDraft? {
+        didSet { scheduleFacePublish() }
+    }
     @Published private(set) var store = WorkoutStore()
     @Published private(set) var outbox = SyncOutbox()
     /// Retained regardless of whether a phone exists. See
@@ -29,13 +31,20 @@ final class WorkoutSessionModel: ObservableObject {
     /// scheduled -- not in `RestTimerView`, whose timer only runs while that
     /// page is on screen. After Log Set the lifter is on the exercise list.
     @Published var restTimer = RestTimer() {
-        didSet { scheduleRestAlert() }
+        didSet {
+            scheduleRestAlert()
+            scheduleFacePublish()
+        }
     }
     /// The phone's kg/lb setting, as its application context last carried it
     /// (`DisplayUnitsContext`), and kept across launches. Pounds until a phone
     /// says otherwise, which is what this always was.
     @Published var unit: WeightUnit = WorkoutSessionModel.storedUnit(DisplayUnitsContext.weightUnitKey, .pounds) {
-        didSet { UserDefaults.standard.set(unit.rawValue, forKey: DisplayUnitsContext.weightUnitKey) }
+        didSet {
+            UserDefaults.standard.set(unit.rawValue, forKey: DisplayUnitsContext.weightUnitKey)
+            // The face prints the prescription in this unit.
+            scheduleFacePublish()
+        }
     }
     /// The phone's mi/km setting, for outdoor distance, pace and elevation.
     @Published var distanceUnit: DistanceUnit = WorkoutSessionModel.storedUnit(DisplayUnitsContext.distanceUnitKey, .miles) {
@@ -50,7 +59,11 @@ final class WorkoutSessionModel: ObservableObject {
     /// Kept on the watch so a free-entry set reads the same way; only the
     /// words change, and every set logged still carries RPE.
     @Published private(set) var showsRIR: Bool = UserDefaults.standard.bool(forKey: WorkoutSessionModel.effortKey) {
-        didSet { UserDefaults.standard.set(showsRIR, forKey: WorkoutSessionModel.effortKey) }
+        didSet {
+            UserDefaults.standard.set(showsRIR, forKey: WorkoutSessionModel.effortKey)
+            // A freestyle set's effort reads RPE or RIR on the face.
+            scheduleFacePublish()
+        }
     }
     static let effortKey = "showsEffortAsRIR"
 
@@ -67,7 +80,9 @@ final class WorkoutSessionModel: ObservableObject {
     }
     /// Where the lifter is inside that plan. Non-nil only while a planned
     /// workout is actually being trained.
-    @Published private(set) var guided: GuidedSession?
+    @Published private(set) var guided: GuidedSession? {
+        didSet { scheduleFacePublish() }
+    }
     /// What the Now screen says when the set just logged starts no rest:
     /// "Next: Seated Cable Rows" inside a superset round, "Drop set next"
     /// before a drop set (`GuidedSession.Rest`). `nil` whenever a rest did
@@ -89,6 +104,9 @@ final class WorkoutSessionModel: ObservableObject {
     static let defaultRestSeconds = 90
 
     private let transport: PhoneSyncTransport
+    /// The LIFT Face's ledger and inputs, in the watch's own App Group.
+    let faceFeed: FaceFeed
+    private var facePublishPending = false
     private let foodSnapshotStore: RecentFoodsSnapshotStore
     /// The phone's shopping list, newest push kept on disk. Shown by
     /// `ShoppingListView`; ticks go back through this model's transport.
@@ -100,7 +118,9 @@ final class WorkoutSessionModel: ObservableObject {
     init(transport: PhoneSyncTransport = PhoneSyncTransport(),
          foodSnapshotStore: RecentFoodsSnapshotStore = RecentFoodsSnapshotStore(),
          shoppingList: ShoppingListStore = ShoppingListStore(fileURL: ShoppingListStore.defaultURL),
-         heartRate: LiftingSessionRecorder? = nil) {
+         heartRate: LiftingSessionRecorder? = nil,
+         faceFeed: FaceFeed = FaceFeed()) {
+        self.faceFeed = faceFeed
         self.transport = transport
         self.foodSnapshotStore = foodSnapshotStore
         self.shoppingList = shoppingList
@@ -140,6 +160,7 @@ final class WorkoutSessionModel: ObservableObject {
         }
         #if DEBUG
         ingestEnvelopeFromLaunchEnvironment()
+        ingestDayFeedFromLaunchEnvironment()
         #endif
         heartRate?.onSamples = { [weak self] in self?.updateSetHeartRates() }
     }
@@ -174,6 +195,16 @@ final class WorkoutSessionModel: ObservableObject {
               let envelope = try? SyncEnvelope.decoder.decode(SyncEnvelope.self, from: data)
         else { return }
         receive(envelope)
+    }
+
+    /// DEBUG only: `LIFT_DAY_FEED` is a JSON dictionary fed to the day feed as an
+    /// application context would be, so a simulator with no phone can show a day.
+    private func ingestDayFeedFromLaunchEnvironment() {
+        guard let json = ProcessInfo.processInfo.environment["LIFT_DAY_FEED"],
+              let data = json.data(using: .utf8),
+              let context = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return }
+        faceFeed.receive(context: context)
     }
     #endif
 
@@ -512,6 +543,26 @@ final class WorkoutSessionModel: ObservableObject {
                        loggedAt: Date = .now, syncID: UUID? = nil) {
         foodLog.append(LoggedFood(food: food, grams: grams, meal: meal,
                                   loggedAt: loggedAt, syncID: syncID))
+        // The one place a food with known macros is kept, library and phone
+        // list alike. The face's own ledger outlives the log above, which
+        // forgets the food on export or acknowledgement.
+        faceFeed.recordFood(food, grams: grams, loggedAt: loggedAt, syncID: syncID)
+    }
+
+    /// Tells the face what the session looks like now, once per main-actor
+    /// turn however many of the draft, the guided position and the rest timer
+    /// changed together. Complications cannot tick, so what is published is the
+    /// rest's end time, never seconds left.
+    private func scheduleFacePublish() {
+        guard !facePublishPending else { return }
+        facePublishPending = true
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            self.facePublishPending = false
+            self.faceFeed.publishWorkout(
+                WorkoutFaceBuilder.snapshot(draft: self.draft, guided: self.guided, rest: self.restTimer,
+                                            unit: self.unit, rir: self.showsRIR, now: .now))
+        }
     }
 
     private func enqueue(_ event: SyncEnvelope.Event, workoutID: UUID, revision: Int,
@@ -603,8 +654,10 @@ final class WorkoutSessionModel: ObservableObject {
     }
 
     private func receiveApplicationContext(_ context: [String: Any]) {
-        // Units first, and whether or not the snapshot decodes: they are
-        // separate keys in the same dictionary.
+        // The day feed first, and whether or not the snapshot below decodes:
+        // goals and totals are separate keys in the same dictionary.
+        faceFeed.receive(context: context)
+        // Units next, for the same reason.
         if let raw = DisplayUnitsContext.weightUnit(in: context),
            let received = WeightUnit(rawValue: raw), received != unit {
             unit = received
@@ -653,6 +706,9 @@ final class WorkoutSessionModel: ObservableObject {
             // it leaves the standalone log, or an export would count it a
             // second time. A workout's id matches nothing there.
             foodLog.acknowledge(syncID: envelope.workoutID)
+            // The face's ledger marks it rather than removes it: the phone's
+            // next total counts it, and until then it still counts here.
+            faceFeed.acknowledgeFood(syncID: envelope.workoutID, at: envelope.updatedAt)
         case .foodLogged:
             // The phone never echoes this back — it refreshes the watch via a
             // separate, non-`SyncEnvelope` channel (`RecentFoodsSnapshot` via

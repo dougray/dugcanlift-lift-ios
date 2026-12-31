@@ -56,7 +56,7 @@ final class NoNetworkTests: XCTestCase {
     }
 
     /// Every folder shipped Swift is compiled from, relative to the repo root.
-    static let shippedRoots = ["Sources", "Watch/LiftWatch", "Watch/LiftWatchKit/Sources"]
+    static let shippedRoots = ["Sources", "Watch/LiftWatch", "Watch/FaceShared", "Watch/LiftWatchWidgets", "Watch/LiftWatchKit/Sources"]
 
     func testLiftMakesNoRequest() throws {
         let root = URL(fileURLWithPath: #filePath)
@@ -78,6 +78,10 @@ final class NoNetworkTests: XCTestCase {
         // The watch app, and the wire types both the watch and this app compile.
         XCTAssertTrue(files.contains { $0.pathComponents.contains("LiftWatch") },
                       "no file under Watch/LiftWatch was scanned")
+        XCTAssertTrue(files.contains { $0.pathComponents.contains("LiftWatchWidgets") },
+                      "no file under Watch/LiftWatchWidgets was scanned")
+        XCTAssertTrue(files.contains { $0.pathComponents.contains("FaceShared") },
+                      "no file under Watch/FaceShared was scanned")
         XCTAssertTrue(files.contains { $0.pathComponents.contains("LiftSync") },
                       "no file under Watch/LiftWatchKit/Sources/LiftSync was scanned")
         // Safari runs this one on whatever page the lifter shares.

@@ -3,17 +3,29 @@ import SwiftUI
 
 struct WorkoutView: View {
     @EnvironmentObject private var session: WorkoutSessionModel
+    @Binding var path: [FaceDestination]
+    /// nil is the default page. Owned by `RootView` so a `liftwatch://workout`
+    /// link can reset it from outside.
+    @Binding var chosen: Page?
+
+    enum Page: Hashable { case face, now, exercises, rest, summary }
+
+    /// Where the pager opens: the LIFT Face is page 0 above it, and the page the
+    /// lifter lands on is what it always was.
+    private var defaultPage: Page { session.guided != nil ? .now : .exercises }
 
     var body: some View {
-        TabView {
+        TabView(selection: Binding(get: { chosen ?? defaultPage }, set: { chosen = $0 })) {
+            LiftFaceView(path: $path, openWorkout: { chosen = defaultPage })
+                .tag(Page.face)
             // Only a planned session gets a Now page. With no plan this is
             // the same three pages it has always been.
             if session.guided != nil {
-                NowView()
+                NowView().tag(Page.now)
             }
-            ExerciseListView()
-            RestTimerView()
-            SummaryView()
+            ExerciseListView().tag(Page.exercises)
+            RestTimerView().tag(Page.rest)
+            SummaryView().tag(Page.summary)
         }
         .tabViewStyle(.verticalPage)
     }

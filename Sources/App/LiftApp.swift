@@ -96,6 +96,9 @@ struct LiftApp: App {
                     guard phase == .active else { return }
                     RestTimer.shared.restore()
                     WatchSyncReceiver.shared?.pushShoppingList()
+                    // The watch's face reads the day from this push, so the
+                    // app coming to the front sends it even when nothing changed.
+                    WatchSyncReceiver.shared?.pushDayFeedIfChanged(force: true)
                     // Reads the recipe files without emptying them: one goes
                     // only when its review finishes, so iOS ending LIFT
                     // mid-review loses nothing.

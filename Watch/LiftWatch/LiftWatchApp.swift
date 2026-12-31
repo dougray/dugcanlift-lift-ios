@@ -1,6 +1,9 @@
 import HealthKit
+import LiftFace
+import LiftKit
 import SwiftUI
 import WatchKit
+import WidgetKit
 
 /// Receives the workout configuration the phone sends with
 /// `HKHealthStore.startWatchApp(with:completion:)` when it starts a run whose heart
@@ -36,7 +39,14 @@ struct LiftWatchApp: App {
     // delegate (see `WorkoutSessionModel.enqueueOutdoorActivityFinished`).
     init() {
         let heartRate = LiftingSessionRecorder()
-        let session = WorkoutSessionModel(heartRate: heartRate)
+        // The face's inputs live in the watch's own App Group. A snapshot a
+        // killed process left behind is cleared before anything reads it.
+        let faceFeed = FaceFeed()
+        // A complication cannot read the world; it reads what this app wrote. So
+        // every real change reloads it, once.
+        faceFeed.onChange = { Self.reloadComplications() }
+        faceFeed.launch()
+        let session = WorkoutSessionModel(heartRate: heartRate, faceFeed: faceFeed)
         _heartRate = StateObject(wrappedValue: heartRate)
         _session = StateObject(wrappedValue: session)
         let outdoorRecorder = OutdoorActivityRecorder()
@@ -49,6 +59,13 @@ struct LiftWatchApp: App {
         _outdoorLibrary = StateObject(wrappedValue: OutdoorActivityLibrary(session: session))
     }
 
+    /// Both kinds: the day's complication and the steps one, which moves without
+    /// the app (so the scene becoming active reloads them as well).
+    private static func reloadComplications() {
+        WidgetCenter.shared.reloadTimelines(ofKind: FaceKinds.today)
+        WidgetCenter.shared.reloadTimelines(ofKind: FaceKinds.steps)
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()
@@ -57,6 +74,7 @@ struct LiftWatchApp: App {
                 .environmentObject(outdoorLibrary)
                 .environmentObject(heartRate)
                 .environmentObject(session.shoppingList)
+                .environmentObject(session.faceFeed)
                 // Applied once at the root rather than per screen: every view
                 // below inherits the palette, so a new screen is themed by
                 // default instead of by remembering to be.
@@ -65,7 +83,10 @@ struct LiftWatchApp: App {
                 // moment it is most likely to be stale — the phone may have
                 // accepted a coach's plan while this app was asleep.
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { session.requestPlan() }
+                    if phase == .active {
+                        session.requestPlan()
+                        Self.reloadComplications()
+                    }
                 }
         }
     }

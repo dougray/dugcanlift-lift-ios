@@ -17,6 +17,11 @@ follows it back through the subtree merge).
     `FoodLogPayload`, `WorkoutPlan` and its parts, `SessionHeartRate`,
     `RecentFoodsSnapshot`, `WatchFood`. **Both apps compile this one copy**:
     the iPhone app links `LiftSync` alone, the watch gets it through `LiftKit`.
+  - `LiftFace` — what the face knows and says, with no view in it: the day
+    ledger (`DayLedger`, `DayLedgerStore`), the day and the workout as lines
+    (`DayFace`, `WorkoutFaceSnapshot`, `FaceState`), the timeline a
+    complication is handed (`FaceTimeline`), `FaceWords`, `StepsResolver`,
+    `WatchLink`. The extension links this and `LiftSync` only.
   - `LiftKit` — the watch's domain: `WorkoutDraft`, revision-based
     reconciliation (`WorkoutStore`), the offline edit queue (`SyncOutbox`),
     `RestTimer`, the guided session (`GuidedSession`, `PlanDisplay`), the
@@ -25,8 +30,13 @@ follows it back through the subtree merge).
     shows, so a finished workout always returns to the start screen).
 
   Unit tested with `swift test`, no simulator (`make watch-test`).
+- `LiftWatchWidgets/` — the WidgetKit extension `LiftWatchWidgets` (see "The
+  LIFT Face" below): the `LiftToday` and `LiftSteps` complications.
+- `FaceShared/` — the SwiftUI lines (`DayLinesView`, `WorkoutLinesView`) and
+  the HealthKit steps query, compiled into both the watch app and the extension
+  so the two draw the same words the same way.
 - `docs/` — the watch-face complications design and plan (2026-09-13,
-  approved, not built yet). Written while the app lived in
+  built as `LiftWatchWidgets`, see "The LIFT Face" below). Written while the app lived in
   `dugcanlift-lift-watch`, so their paths (`apple/...`, `LiftWatch.xcodeproj`)
   are that repo's: `apple/LiftKit` is `Watch/LiftWatchKit` here, and the
   build is `make watch`.
@@ -73,10 +83,13 @@ simulator is the one paired with `$(SIM)`: `WCSession` only connects a pair.
   `CURRENT_PROJECT_VERSION` of its own, and every Info.plist in the project
   reads those two settings: App Store validation rejects an embedded watch app
   whose version differs from its container's.
-- Entitlements: HealthKit only. Nothing a free Personal Team cannot sign, and
-  WatchConnectivity needs no entitlement. `make device-build` swaps the free-team
-  entitlements onto the Lift target only (`FREE_TEAM_ENTITLEMENTS`), so the
-  watch keeps its own.
+- Entitlements: HealthKit, and an App Group of the watch's own,
+  `group.com.dugcanlift.watch` (the watch and its complications only; the watch
+  still shares no group with the phone). Nothing a free Personal Team cannot
+  sign, and WatchConnectivity needs no entitlement. `Config/LiftWatch-free.entitlements`
+  and `Config/LiftWatchWidgets-free.entitlements` are the files the free-team
+  signing path uses (`FREE_TEAM_ENTITLEMENTS`); `make signing` shows every
+  target and the file it signs with. `PermissionPinTests` pins all four files.
 - HealthKit authorization belongs to a bundle id, so the move from
   `com.dugcanlift.watch` asks for it again on first launch. Workouts already
   saved stay in Health.
@@ -241,6 +254,52 @@ not have been reachable for a single one of them.
   hold the only copy. A food from the bundled library never goes to the phone
   (there is no reference id it could resolve) and stays until exported.
 
+## The LIFT Face
+
+An Apple Watch app cannot be a watch face, so the LIFT Face is two things: the
+watch app's first screen (a vertical page above Start Workout), and the
+`LiftWatchWidgets` complications on Apple's own faces. Both read the same
+`FaceState`.
+
+- **Day mode by default, workout mode while a session runs.** The day is
+  `1,420 / 2,300 kcal`, the macros on one line (`P 98/160  C 142/167  F 44/49`),
+  an "as of h:mm" label when the phone's total is more than two hours old, and
+  steps. Over a goal is red and reads the same without the red. No goal gives
+  `1,420 kcal` and totals only; nothing logged gives `0 of 2,300 kcal`.
+  Workout mode is the exercise title ("Bench Press · set 3 of 4", or
+  "Freestyle · set N", N = completed sets + 1), the prescription, and the rest
+  as a timer drawn from its end time.
+- **Data.** The phone adds `dayGoals` (only while a goal is set) and `dayTotals`
+  to the application context. The watch keeps a seven-day **ledger** of what it
+  logged itself (`DayLedger`, in the App Group); an acknowledgement marks an
+  entry as counted by the phone and never deletes it. The face total is the
+  phone's total plus ledger entries it has not counted. The phone pushes the
+  context, then sends the acknowledgement, under one `Date` stamp, so a total
+  never arrives after the acknowledgement that depends on it.
+- **The App Group** is `group.com.dugcanlift.watch`: the ledger, the phone's
+  latest totals and goals, the workout snapshot and the steps cache. It is the
+  watch's own and is never shared with the phone.
+- **Complications.** `LiftToday` (`accessoryRectangular`) and `LiftSteps`
+  (`accessoryCircular`, `accessoryCorner`). A complication cannot tick, so
+  `FaceTimeline` hands WidgetKit every moment the face changes by itself
+  (a rest ending, the total going stale, midnight) and the watch app reloads
+  both kinds whenever its inputs change and when it becomes active.
+- **Links.** A tap is `liftwatch://log` (the food log) or `liftwatch://workout`
+  (the live workout). watchOS needs no URL scheme registered for `widgetURL`,
+  and `simctl openurl` therefore fails; tap the complication instead. A link is
+  only a request: `WatchLinkAction` ignores it during a recording or a lift.
+- **Steps** come from `HKStatisticsQuery` (`StepsQuery`, in both targets) and
+  are never a confident zero (`StepsResolver`): not asked is "Steps: allow in
+  LIFT", a button on the app's face that raises the Health sheet. The
+  complication only reads and never asks.
+- **Debug launch variables** (DEBUG builds only): `LIFT_DAY_FEED` (a JSON
+  dictionary fed to the day feed as an application context) and
+  `LIFT_FACE_STEPS` (a step count, standing in for HealthKit, which a simulator
+  has no data for). Pass them as `SIMCTL_CHILD_<name>=...` to `simctl launch`.
+- **Words.** Every face string is in `FaceWords` and the Spanish catalogs of the
+  app and the extension (each entry "Needs Review"); `FaceWordsCatalogTests`
+  checks both.
+
 ## Device testing
 
 The watch has no link of its own to the Mac: installs ride the paired iPhone's
@@ -259,5 +318,13 @@ What only hardware can show:
    log, and gone from the watch's Export Foods.
 2. **The HealthKit prompt** for the new bundle id, and a heart rate during a
    lifting session.
-3. Launching can be refused while the watch is on its charger or wrist-down
+3. **The LIFT Face on a real watch** (nothing in this repo has run on one):
+   which slots Infograph Modular and the other faces accept for the circular
+   and corner families, text truncation at 41, 45 and 49 mm, tinted faces and
+   whether the over-goal red survives them, the complication refresh budget
+   (a rest ending on a face while the app is closed), `transferUserInfo`
+   acknowledgement ordering, and the Health sheet for steps. The simulator
+   showed the lines, the rest countdown with the app closed, the tap targets and
+   the count path; it has no step data and delivers no `transferUserInfo`.
+4. Launching can be refused while the watch is on its charger or wrist-down
    ("Navigation away from clock is not allowed"); open LIFT from the app list.

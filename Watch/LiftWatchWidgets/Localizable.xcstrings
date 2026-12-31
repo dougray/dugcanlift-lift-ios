@@ -1,0 +1,286 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ / %@ kcal" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@ / %2$@ kcal"
+          }
+        }
+      }
+    },
+    "%@ calories" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ calorías"
+          }
+        }
+      }
+    },
+    "%@ calories of %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@ calorías de %2$@"
+          }
+        }
+      }
+    },
+    "%@ kcal" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ kcal"
+          }
+        }
+      }
+    },
+    "%@ of %@ kcal" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@ de %2$@ kcal"
+          }
+        }
+      }
+    },
+    "%@ steps" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ pasos"
+          }
+        }
+      }
+    },
+    "%@ · set %lld of %lld" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@ · serie %2$lld de %3$lld"
+          }
+        }
+      }
+    },
+    "allow" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "permitir"
+          }
+        }
+      }
+    },
+    "as of %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "a las %@"
+          }
+        }
+      }
+    },
+    "C %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "C %@"
+          }
+        }
+      }
+    },
+    "C %@/%@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "C %1$@/%2$@"
+          }
+        }
+      }
+    },
+    "Carbs %@ grams" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Carbohidratos %@ gramos"
+          }
+        }
+      }
+    },
+    "Carbs %@ of %@ grams" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Carbohidratos %1$@ de %2$@ gramos"
+          }
+        }
+      }
+    },
+    "F %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "G %@"
+          }
+        }
+      }
+    },
+    "F %@/%@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "G %1$@/%2$@"
+          }
+        }
+      }
+    },
+    "Fat %@ grams" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Grasa %@ gramos"
+          }
+        }
+      }
+    },
+    "Fat %@ of %@ grams" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Grasa %1$@ de %2$@ gramos"
+          }
+        }
+      }
+    },
+    "Freestyle · set %lld" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Libre · serie %lld"
+          }
+        }
+      }
+    },
+    "LIFT Steps" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pasos de LIFT"
+          }
+        }
+      }
+    },
+    "LIFT Today" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "LIFT hoy"
+          }
+        }
+      }
+    },
+    "P %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "P %@"
+          }
+        }
+      }
+    },
+    "P %@/%@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "P %1$@/%2$@"
+          }
+        }
+      }
+    },
+    "Protein %@ grams" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Proteína %@ gramos"
+          }
+        }
+      }
+    },
+    "Protein %@ of %@ grams" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Proteína %1$@ de %2$@ gramos"
+          }
+        }
+      }
+    },
+    "rest" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "descanso"
+          }
+        }
+      }
+    },
+    "Steps: allow in LIFT" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pasos: permitir en LIFT"
+          }
+        }
+      }
+    },
+    "Today's calories and macros, and your workout while you lift." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las calorías y macros de hoy, y tu entrenamiento mientras levantas."
+          }
+        }
+      }
+    },
+    "Today's steps." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Los pasos de hoy."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

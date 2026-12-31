@@ -333,14 +333,26 @@ targets:
     deploymentTarget: "10.0"
     sources:
       - path: Watch/LiftWatch
+      - path: Watch/FaceShared
     dependencies:
       - package: LiftWatchKit
         product: LiftKit
       - package: LiftWatchKit
         product: LiftSync
+      - package: LiftWatchKit
+        product: LiftFace
+      # The LIFT Face complication, in the watch app's PlugIns.
+      - target: LiftWatchWidgets
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dugcanlift.lift.watchkitapp
+        # What `make device-build` signs this target with on the free Personal
+        # Team. Both entitlements here sign on one: HealthKit and an App Group
+        # (the phone's own widgets ship with one). It is its own file so the
+        # day this target gains something a free team refuses, the swap
+        # already exists. See FREE_ENTITLEMENTS in the Makefile.
+        FREE_TEAM_ENTITLEMENTS: Config/LiftWatch-free.entitlements
         # LiftWatch.app, named after its target. It was LIFT.app, and an App
         # Store archive then failed: LIFT.app.dSYM and Lift.app.dSYM are one
         # name on a case-insensitive disk, and the archive's dSYMs folder
@@ -410,6 +422,7 @@ targets:
         NSHealthShareUsageDescription: >-
           LIFT reads your heart rate while you lift, and during runs you
           start on your iPhone, to show it and keep it with the workout. It
+          reads your step count to show it on the LIFT face. It
           runs a workout session to keep GPS on while your watch records a
           run or hike.
         NSHealthUpdateUsageDescription: >-
@@ -420,14 +433,74 @@ targets:
         # use of a location API, driven off this key.
         NSLocationWhenInUseUsageDescription: >-
           LIFT uses your location to record the route of a run or hike.
-    # HealthKit only: WatchConnectivity needs no entitlement, and the watch
-    # shares no App Group with the phone (they talk over WCSession, never a
-    # shared container). Nothing here a free Personal Team cannot sign.
+    # HealthKit, and an App Group of the watch's own. WatchConnectivity needs no
+    # entitlement, and the watch still shares no group with the phone: they
+    # talk over WCSession, never a shared container. The group is the watch
+    # app's and its complications' (LIFT Face), so a complication can read the
+    # day's ledger. Nothing here a free Personal Team cannot sign.
     entitlements:
       path: Config/LiftWatch.entitlements
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
+        com.apple.security.application-groups: [group.com.dugcanlift.watch]
+
+  # ------------------------------------------------ watch complications
+  # The LIFT Face on Apple's own watch faces: `LiftToday`, a rectangular
+  # complication that shows the day (calories and macros) and, while a lift
+  # runs, the workout; and `LiftSteps`, a circular and corner one. They read the
+  # watch's own App Group (the day's ledger and the phone's totals, written by
+  # the watch app) and make no request of any kind. `LiftSteps` also reads
+  # today's step count from HealthKit (read-only, never asking: the watch app's
+  # own button raises the Health sheet).
+  #
+  # Links LiftFace and LiftSync only. Never LiftKit: that carries the food
+  # library, and a complication has no use for it (FaceTargetsTests). It takes
+  # the project's version, as the watch app does, because an embedded
+  # extension whose version differs from its container's fails validation.
+  LiftWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources:
+      - path: Watch/LiftWatchWidgets
+      - path: Watch/FaceShared
+    dependencies:
+      - package: LiftWatchKit
+        product: LiftFace
+      - package: LiftWatchKit
+        product: LiftSync
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dugcanlift.lift.watchkitapp.widgets
+        # What `make device-build` signs this target with on the free Personal
+        # Team: HealthKit and the group, which a free team signs. See
+        # FREE_ENTITLEMENTS in the Makefile.
+        FREE_TEAM_ENTITLEMENTS: Config/LiftWatchWidgets-free.entitlements
+        SKIP_INSTALL: YES
+    entitlements:
+      path: Config/LiftWatchWidgets.entitlements
+      properties:
+        # HealthKit for the steps complication (read-only: `access` is empty and
+        # the extension never asks, only the watch app's button does), and the
+        # watch app's own group: what lets the complication read the day.
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+        com.apple.security.application-groups:
+          - group.com.dugcanlift.watch
+    info:
+      path: Config/LiftWatchWidgets-Info.plist
+      properties:
+        CFBundleDisplayName: LIFT
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        # The steps complication reads today's step count. It never asks; the
+        # watch app's button does.
+        NSHealthShareUsageDescription: >-
+          LIFT reads your step count to show it on the LIFT face.
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
 
   # ------------------------------------------------------ share extension
   # "LIFT" in the share sheet for a coach's plan link shared from Safari,
@@ -559,6 +632,7 @@ schemes:
     build:
       targets:
         LiftWatch: all
+        LiftWatchWidgets: all
     run:
       config: Debug
     archive:

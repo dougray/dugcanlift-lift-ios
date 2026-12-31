@@ -61,6 +61,183 @@ final class WatchSyncReceiverTests: XCTestCase {
         )
     }
 
+    // MARK: - The day feed (LIFT Face)
+
+    /// What a receiver with a recording `contextSender` was asked to send,
+    /// in order: a context push or an envelope.
+    private final class Wire {
+        enum Sent { case context([String: Any]), envelope(SyncEnvelope) }
+        var log: [Sent] = []
+        var contexts: [[String: Any]] {
+            log.compactMap { if case .context(let c) = $0 { return c } else { return nil } }
+        }
+        var envelopes: [SyncEnvelope] {
+            log.compactMap { if case .envelope(let e) = $0 { return e } else { return nil } }
+        }
+    }
+
+    @MainActor
+    private func makeFeedReceiver(context: ModelContext, defaults: UserDefaults, wire: Wire) -> WatchSyncReceiver {
+        WatchSyncReceiver(context: context, defaults: defaults, heartRates: isolatedHeartRates(),
+                          sender: { wire.log.append(.envelope($0)) },
+                          contextSender: { wire.log.append(.context($0)) })
+    }
+
+    /// Lets the `.main`-queue notification observers run.
+    @MainActor
+    private func drain() { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
+
+    private func food(kcal: Double, at date: Date = .now) -> FoodEntry {
+        FoodEntry(foodRefID: "usda:1", name: "Food", quantity: 100, servingUnit: "g", amountGrams: 100,
+                  nutrition: NutritionFacts(calories: kcal, proteinG: 0, carbsG: 0, fatG: 0,
+                                            fiberG: 0, sugarG: 0, sodiumMg: 0),
+                  mealType: .lunch, loggedAt: date)
+    }
+
+    private func calories(_ context: [String: Any]?) -> Double? {
+        context.flatMap { DayFeedContext.totals(in: $0) }?.calories
+    }
+
+    @MainActor
+    func testAFoodEntryWrittenAnywhereIsPushed() throws {
+        let context = makeContext()
+        let wire = Wire()
+        let sut = makeFeedReceiver(context: context, defaults: isolatedDefaults(), wire: wire)
+        withExtendedLifetime(sut) {
+            let entry = food(kcal: 300)
+            context.insert(entry)          // as Cook, Road and import do
+            try? context.save()
+            drain()
+            XCTAssertEqual(calories(wire.contexts.last), 300)
+
+            entry.nutrition = NutritionFacts(calories: 450, proteinG: 0, carbsG: 0, fatG: 0,
+                                             fiberG: 0, sugarG: 0, sodiumMg: 0)
+            try? context.save()
+            drain()
+            XCTAssertEqual(calories(wire.contexts.last), 450)
+
+            context.delete(entry)
+            try? context.save()
+            drain()
+            XCTAssertEqual(calories(wire.contexts.last), 0)
+        }
+    }
+
+    @MainActor
+    func testASaveThatChangesNothingPushesNothing() throws {
+        let context = makeContext()
+        let wire = Wire()
+        let sut = makeFeedReceiver(context: context, defaults: isolatedDefaults(), wire: wire)
+        withExtendedLifetime(sut) {
+            context.insert(food(kcal: 100))
+            try? context.save()
+            drain()
+            let pushed = wire.contexts.count
+            XCTAssertGreaterThan(pushed, 0)
+            try? context.save()
+            drain()
+            XCTAssertEqual(wire.contexts.count, pushed)
+        }
+    }
+
+    @MainActor
+    func testAGoalChangePushes() {
+        let context = makeContext()
+        let defaults = isolatedDefaults()
+        let wire = Wire()
+        let sut = makeFeedReceiver(context: context, defaults: defaults, wire: wire)
+        withExtendedLifetime(sut) {
+            defaults.set(true, forKey: "goalIsSet")
+            drain()
+            XCTAssertEqual(wire.contexts.last.flatMap { DayFeedContext.goals(in: $0) }?.calories, 1748)
+
+            defaults.set(2300.0, forKey: "goalCalories")
+            drain()
+            XCTAssertEqual(wire.contexts.last.flatMap { DayFeedContext.goals(in: $0) }?.calories, 2300)
+
+            defaults.set(false, forKey: "goalIsSet")
+            drain()
+            let last = wire.contexts.last
+            XCTAssertNotNil(last)
+            XCTAssertNil(last?["dayGoals"], "no goal is not a zero goal: the key is gone")
+        }
+    }
+
+    @MainActor
+    func testBecomingActivePushesEvenWhenUnchanged() {
+        let wire = Wire()
+        let sut = makeFeedReceiver(context: makeContext(), defaults: isolatedDefaults(), wire: wire)
+        XCTAssertTrue(sut.pushDayFeedIfChanged())
+        XCTAssertFalse(sut.pushDayFeedIfChanged())
+        XCTAssertTrue(sut.pushDayFeedIfChanged(force: true))
+        XCTAssertEqual(wire.contexts.count, 2)
+    }
+
+    @MainActor
+    func testEveryContextCarriesTheWholeDictionary() {
+        let wire = Wire()
+        let sut = makeFeedReceiver(context: makeContext(), defaults: isolatedDefaults(), wire: wire)
+        sut.pushDayFeedIfChanged(force: true)
+        sut.pushRecentFoodsSnapshot()
+        XCTAssertGreaterThanOrEqual(wire.contexts.count, 2)
+        for context in wire.contexts {
+            XCTAssertNotNil(context["items"])
+            XCTAssertNotNil(context["generatedAt"])
+            XCTAssertNotNil(context["weightUnit"])
+            XCTAssertNotNil(context["distanceUnit"])
+            XCTAssertNotNil(DayFeedContext.totals(in: context))
+        }
+    }
+
+    @MainActor
+    func testADayRolloverPushesTheNewDaysZeros() throws {
+        let context = makeContext()
+        let wire = Wire()
+        let sut = makeFeedReceiver(context: context, defaults: isolatedDefaults(), wire: wire)
+        let now = Date.now
+        context.insert(food(kcal: 700, at: now))
+        try context.save()
+        let today = DayKey.make(from: now)
+        let tomorrow = try XCTUnwrap(DayKey.adding(days: 1, to: today))
+
+        drain()
+        sut.pushDayFeedIfChanged(today: today)   // already sent by the save; this is a no-op
+        XCTAssertEqual(calories(wire.contexts.last), 700)
+        XCTAssertTrue(sut.pushDayFeedIfChanged(today: tomorrow))
+        let totals = try XCTUnwrap(wire.contexts.last.flatMap { DayFeedContext.totals(in: $0) })
+        XCTAssertEqual(totals.dayKey, tomorrow)
+        XCTAssertEqual(totals.calories, 0)
+    }
+
+    @MainActor
+    func testAFoodIsPushedBeforeItIsAcknowledgedUnderOneStamp() async throws {
+        let wire = Wire()
+        let sut = makeFeedReceiver(context: makeContext(), defaults: isolatedDefaults(), wire: wire)
+        let envelope = foodLoggedEnvelope(foodRefID: "usda:174608", amountGrams: 150, meal: "lunch")
+
+        // First arrival (stored), then the repeat the queued fallback delivers.
+        for _ in 0..<2 {
+            wire.log.removeAll()
+            let handled = await sut.handle(envelope)
+            XCTAssertTrue(handled)
+            let order = wire.log.compactMap { item -> String? in
+                switch item {
+                case .context: return "context"
+                case .envelope(let e): return e.event == .workoutSyncAck ? "ack" : nil
+                }
+            }
+            let firstAck = try XCTUnwrap(order.firstIndex(of: "ack"))
+            let lastContextBeforeAck = order[..<firstAck].lastIndex(of: "context")
+            XCTAssertNotNil(lastContextBeforeAck, "the context goes out before the acknowledgement")
+
+            let ack = try XCTUnwrap(wire.envelopes.first { $0.event == .workoutSyncAck })
+            let totals = try XCTUnwrap(wire.contexts.last.flatMap { DayFeedContext.totals(in: $0) })
+            XCTAssertEqual(Int(ack.updatedAt.timeIntervalSince1970),
+                           Int(totals.generatedAt.timeIntervalSince1970),
+                           "one stamp on both")
+        }
+    }
+
     // MARK: - Well-formed .foodLogged
 
     /// "usda:174608" is the same real `food.db` fixture used by

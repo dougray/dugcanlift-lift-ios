@@ -193,7 +193,28 @@ final class SchemaConformanceTests: XCTestCase {
             )],
             generatedAt: Date(timeIntervalSince1970: 1_758_358_800)
         )
-        XCTAssertEqual(schema.violations(of: try snapshot.messageBody(), requireEveryProperty: true), [])
+        let context = try DayFeedContext.adding(
+            goals: DayGoals(calories: 2300, protein: 160, carbs: 167, fat: 49, steps: 10_000),
+            totals: DayTotals(calories: 1420, protein: 98, carbs: 142, fat: 44,
+                              dayKey: "2026-12-29", generatedAt: Date(timeIntervalSince1970: 1_758_358_800)),
+            to: try snapshot.messageBody())
+        XCTAssertEqual(schema.violations(of: context, requireEveryProperty: true), [])
+    }
+
+    func testTheDayFeedShapesAreInTheSchema() throws {
+        let schema = try Schema(file: "recent-foods-snapshot.schema.json")
+        let goalKeys = Set(try schema.propertyNames(at: ["properties", "dayGoals"]))
+        let totalKeys = Set(try schema.propertyNames(at: ["properties", "dayTotals"]))
+        let context = try DayFeedContext.adding(
+            goals: DayGoals(calories: 1, protein: 1, carbs: 1, fat: 1, steps: 1),
+            totals: DayTotals(calories: 1, protein: 1, carbs: 1, fat: 1,
+                              dayKey: "2026-12-29", generatedAt: Date(timeIntervalSince1970: 0)),
+            to: [:])
+        XCTAssertEqual(Set((context["dayGoals"] as? [String: Any] ?? [:]).keys), goalKeys)
+        XCTAssertEqual(Set((context["dayTotals"] as? [String: Any] ?? [:]).keys), totalKeys)
+        let required = try XCTUnwrap(schema.root["required"] as? [String])
+        XCTAssertFalse(required.contains("dayGoals") || required.contains("dayTotals"),
+                       "both keys are optional: an older phone sends neither")
     }
 
     func testASnapshotGeneratedFromTheSchemaDecodesWithNothingLost() throws {
@@ -201,7 +222,10 @@ final class SchemaConformanceTests: XCTestCase {
         let document = try XCTUnwrap(schema.sample() as? [String: Any])
         XCTAssertEqual(schema.violations(of: document, requireEveryProperty: true), [])
 
-        let reencoded = try RecentFoodsSnapshot(messageBody: document).messageBody()
+        let reencoded = try DayFeedContext.adding(
+            goals: DayFeedContext.goals(in: document),
+            totals: DayFeedContext.totals(in: document),
+            to: RecentFoodsSnapshot(messageBody: document).messageBody())
         XCTAssertEqual(reencoded as NSDictionary, document as NSDictionary)
     }
 }
@@ -256,6 +280,13 @@ private struct Schema {
         for key in path { node = try XCTUnwrap((node as? [String: Any])?[key], "no \(key)") }
         let values = try XCTUnwrap((node as? [String: Any])?["enum"] as? [String])
         return Set(values)
+    }
+
+    func propertyNames(at path: [String]) throws -> [String] {
+        var node: Any = root
+        for key in path { node = try XCTUnwrap((node as? [String: Any])?[key], "no \(key)") }
+        let properties = try XCTUnwrap((node as? [String: Any])?["properties"] as? [String: Any])
+        return Array(properties.keys)
     }
 
     private func resolve(_ node: [String: Any]) -> [String: Any] {

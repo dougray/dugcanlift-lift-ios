@@ -43,18 +43,27 @@ final class WatchSyncReceiver: NSObject, WCSessionDelegate {
     /// (`sendOverSession`); a test passes a closure to see what was sent,
     /// since no `WCSession` activates in a unit test process.
     private let sender: ((SyncEnvelope) -> Void)?
+    /// Where an outgoing application context goes. `nil` is
+    /// `WCSession.updateApplicationContext`; a test passes a closure to see
+    /// what was pushed, and it also turns on the day feed's observers.
+    private let contextSender: (([String: Any]) -> Void)?
+    /// The goals last seen, so a change to any other default is not a push.
+    private var seenGoals: DayGoals?
 
     init(context: ModelContext, defaults: UserDefaults = .standard,
          heartRates: WorkoutHeartRateStore,
-         sender: ((SyncEnvelope) -> Void)? = nil) {
+         sender: ((SyncEnvelope) -> Void)? = nil,
+         contextSender: (([String: Any]) -> Void)? = nil) {
         self.context = context
         self.defaults = defaults
         self.heartRates = heartRates
         self.sender = sender
+        self.contextSender = contextSender
         super.init()
         heartRates.absorbLegacyPair(from: defaults)
         // The app's receiver only: a test's sends what it is asked to.
         if sender == nil { observeShoppingList() }
+        if sender == nil || contextSender != nil { observeDayFeed() }
         if WCSession.isSupported() {
             WCSession.default.delegate = self
             WCSession.default.activate()
@@ -136,6 +145,55 @@ final class WatchSyncReceiver: NSObject, WCSessionDelegate {
         case .workoutEdited, .workoutSyncAck, .outdoorActivityFinished:
             return false // no phone-side handler yet for these
         }
+    }
+
+    // MARK: - The day feed
+
+    /// Pushes the day when the store saves a change to it (a food written
+    /// anywhere: Log, Cook, Road, an import, the watch), when a goal changes,
+    /// and when the day turns. A save that leaves the day as it was sends
+    /// nothing.
+    private func observeDayFeed() {
+        seenGoals = WatchDayFeed.goals(defaults: defaults)
+        let center = NotificationCenter.default
+        center.addObserver(forName: ModelContext.didSave, object: context, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { _ = self?.pushDayFeedIfChanged() }
+        }
+        // Cheap first: only the goals, and only when they moved, so the many
+        // other defaults this app writes cost a comparison and nothing else.
+        center.addObserver(forName: UserDefaults.didChangeNotification, object: defaults, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                let goals = WatchDayFeed.goals(defaults: self.defaults)
+                guard goals != self.seenGoals else { return }
+                self.seenGoals = goals
+                _ = self.pushDayFeedIfChanged()
+            }
+        }
+        center.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { _ = self?.pushDayFeedIfChanged() }
+        }
+    }
+
+    /// Sends the whole context when the day differs from the last one sent,
+    /// or always with `force` (the app coming to the front). Every push
+    /// carries items, units and the day together, because
+    /// `updateApplicationContext` replaces the dictionary.
+    @MainActor
+    @discardableResult
+    func pushDayFeedIfChanged(force: Bool = false, today: String = DayKey.today) -> Bool {
+        guard canPushContext else { return false }
+        let now = Date.now
+        let changed = WatchDayFeed.needsPush(goals: WatchDayFeed.goals(defaults: defaults),
+                                             totals: WatchDayFeed.totals(in: context, today: today, now: now),
+                                             defaults: defaults)
+        guard force || changed else { return false }
+        pushRecentFoodsSnapshot(stamp: now, today: today)
+        return true
+    }
+
+    private var canPushContext: Bool {
+        contextSender != nil || (WCSession.isSupported() && WCSession.default.activationState == .activated)
     }
 
     // MARK: - The shopping list
@@ -330,7 +388,9 @@ final class WatchSyncReceiver: NSObject, WCSessionDelegate {
     @discardableResult
     private func handleFoodLogged(_ envelope: SyncEnvelope) async -> Bool {
         if WatchFoodLogReceipts.contains(envelope.workoutID, in: defaults) {
-            acknowledge(envelope)
+            let stamp = Date()
+            pushRecentFoodsSnapshot(stamp: stamp)
+            acknowledge(envelope, stamp: stamp)
             return true
         }
         guard let payload = envelope.foodLog,
@@ -353,7 +413,9 @@ final class WatchSyncReceiver: NSObject, WCSessionDelegate {
         // stored while this one was being resolved. Nothing below suspends,
         // so on the main actor this check and `record` cannot be split.
         if WatchFoodLogReceipts.contains(envelope.workoutID, in: defaults) {
-            acknowledge(envelope)
+            let stamp = Date()
+            pushRecentFoodsSnapshot(stamp: stamp)
+            acknowledge(envelope, stamp: stamp)
             return true
         }
 
@@ -377,19 +439,24 @@ final class WatchSyncReceiver: NSObject, WCSessionDelegate {
             return false
         }
         WatchFoodLogReceipts.record(envelope.workoutID, in: defaults)
-        acknowledge(envelope)
         WidgetCenter.shared.reloadAllTimelines()
-        pushRecentFoodsSnapshot()
+        // The day first, then the acknowledgement, **under one stamp**: the
+        // watch counts a food it logged until it holds totals no older than
+        // the acknowledgement, so the totals this food is in must be sent
+        // before the receipt that releases it.
+        let stamp = Date()
+        pushRecentFoodsSnapshot(stamp: stamp)
+        acknowledge(envelope, stamp: stamp)
         return true
     }
 
     @MainActor
-    private func acknowledge(_ envelope: SyncEnvelope) {
+    private func acknowledge(_ envelope: SyncEnvelope, stamp: Date = .now) {
         send(SyncEnvelope(
             event: .workoutSyncAck,
             workoutID: envelope.workoutID,
             revision: envelope.revision,
-            updatedAt: .now,
+            updatedAt: stamp,
             origin: .ios
         ))
     }
@@ -401,19 +468,30 @@ final class WatchSyncReceiver: NSObject, WCSessionDelegate {
     /// files for the call — so a phone-logged food reaches the watch's
     /// cache immediately rather than waiting for some unrelated sync event.
     @MainActor
-    func pushRecentFoodsSnapshot() {
-        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+    func pushRecentFoodsSnapshot(stamp: Date = .now, today: String = DayKey.today) {
+        guard canPushContext else { return }
         let recent = RecentFoodsQuery.recent(context: context, limit: 20)
-        let snapshot = Self.makeSnapshot(from: recent)
+        let snapshot = Self.makeSnapshot(from: recent, generatedAt: stamp)
         guard let dict = try? snapshot.messageBody() else { return }
         // The kg/lb and mi/km settings ride along, so the watch shows a
         // kilogram lifter kilograms. Display only: weights travel in kg.
-        let defaults = UserDefaults.standard
+        let units = UserDefaults.standard
         let withUnits = DisplayUnitsContext.adding(
-            weightUnit: defaults.string(forKey: "weightUnit") ?? WeightUnit.pounds.rawValue,
-            distanceUnit: defaults.string(forKey: "distanceUnit") ?? DistanceUnit.miles.rawValue,
+            weightUnit: units.string(forKey: "weightUnit") ?? WeightUnit.pounds.rawValue,
+            distanceUnit: units.string(forKey: "distanceUnit") ?? DistanceUnit.miles.rawValue,
             to: dict)
-        try? WCSession.default.updateApplicationContext(withUnits)
+        // The day rides in every push: goals only while one is set, totals as
+        // of `stamp`. Recording the hash here keeps a push from any trigger
+        // from being followed by a duplicate when the store next saves.
+        let goals = WatchDayFeed.goals(defaults: defaults)
+        let totals = WatchDayFeed.totals(in: context, today: today, now: stamp)
+        _ = WatchDayFeed.needsPush(goals: goals, totals: totals, defaults: defaults)
+        guard let withDay = try? DayFeedContext.adding(goals: goals, totals: totals, to: withUnits) else { return }
+        if let contextSender {
+            contextSender(withDay)
+        } else {
+            try? WCSession.default.updateApplicationContext(withDay)
+        }
     }
 
     /// The pure phone -> watch mapping half of `pushRecentFoodsSnapshot()`,

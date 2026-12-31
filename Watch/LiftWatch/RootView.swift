@@ -1,3 +1,4 @@
+import LiftFace
 import LiftKit
 import LiftSync
 import SwiftUI
@@ -5,9 +6,14 @@ import SwiftUI
 struct RootView: View {
     @EnvironmentObject private var session: WorkoutSessionModel
     @EnvironmentObject private var outdoorRecorder: OutdoorActivityRecorder
+    @State private var path: [FaceDestination] = []
+    @EnvironmentObject private var outdoorLibrary: OutdoorActivityLibrary
+    /// The pager's page, for the live workout only (cleared when it changes or ends).
+    @State private var pageChoice = WorkoutPageChoice<WorkoutView.Page>()
+    @State private var startPage: StartPagerPage = .face
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             // An in-progress outdoor recording takes priority: once
             // `start(type:)` is called, `activity` stays non-nil (even right
             // after `finish()`, until `OutdoorActivityView` resets it) so
@@ -15,14 +21,48 @@ struct RootView: View {
             //
             // Routed through `WatchRoute` so a finished workout always lands
             // back on the start screen (tested in LiftKit's WatchRouteTests).
-            switch WatchRoute.resolve(draft: session.draft,
-                                      isRecordingOutdoor: outdoorRecorder.activity != nil) {
-            case .outdoorActivity:
-                OutdoorActivityView()
-            case .start:
-                StartWorkoutView()
-            case .workout:
-                WorkoutView()
+            Group {
+                switch WatchRoute.resolve(draft: session.draft,
+                                          isRecordingOutdoor: outdoorRecorder.activity != nil) {
+                case .outdoorActivity:
+                    OutdoorActivityView()
+                case .start:
+                    // The LIFT Face over the start list, as a vertical pager. No
+                    // session runs here, so the face is the day.
+                    TabView(selection: $startPage) {
+                        LiftFaceView(path: $path, openWorkout: {}).tag(StartPagerPage.face)
+                        StartWorkoutView().tag(StartPagerPage.start)
+                    }
+                    .tabViewStyle(.verticalPage)
+                    // A run that did not reach Health says so on the start page, one
+                    // page below where Finish lands: open there while it is pending.
+                    .onChange(of: outdoorLibrary.failedExport != nil, initial: true) { _, pending in
+                        startPage = StartPagerPage.landing(failedExportPending: pending)
+                    }
+                case .workout:
+                    WorkoutView(path: $path, chosen: $pageChoice.chosen)
+                }
+            }
+            // On the stack's own content, or SwiftUI ignores it.
+            .navigationDestination(for: FaceDestination.self) { destination in
+                switch destination {
+                case .log: RecentFoodsListView()
+                }
+            }
+        }
+        .onChange(of: session.draft?.id, initial: true) { _, id in
+            pageChoice.observe(draftID: id)
+        }
+        // A complication's tap. It is only a request: `WatchLinkAction` says whether
+        // it can be honoured, and a recording or a lift is never interrupted.
+        .onOpenURL { url in
+            guard let link = WatchLink(url: url) else { return }
+            let route = WatchRoute.resolve(draft: session.draft,
+                                           isRecordingOutdoor: outdoorRecorder.activity != nil)
+            switch WatchLinkAction.resolve(link, route: route) {
+            case .ignore: break
+            case .pushLog: path = [.log]
+            case .showWorkout: pageChoice.chosen = nil   // the default page: Now, or the exercise list
             }
         }
     }

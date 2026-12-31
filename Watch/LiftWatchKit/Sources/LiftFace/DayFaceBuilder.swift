@@ -36,6 +36,9 @@ public enum DayTotalsReconciler {
     ///   acknowledged it, or it was acknowledged but the phone's total was made
     ///   before that, so the food is not in it yet. At or after the
     ///   acknowledgement the phone's total includes it and it is not counted.
+    /// - Totals that name the entry (`watchFoodIDs`) already include it, so it is
+    ///   not counted, whether or not the acknowledgement has arrived. That is what
+    ///   keeps a food from counting twice when the totals get here first.
     public static func total(todayKey: String, ledger: [DayLedger.Entry], phone: DayTotals?)
         -> (macros: Macros, phoneUsed: DayTotals?) {
         let used = phone.flatMap { $0.dayKey == todayKey ? $0 : nil }
@@ -43,7 +46,9 @@ public enum DayTotalsReconciler {
                          carbs: used?.carbs ?? 0, fat: used?.fat ?? 0)
         for entry in ledger where entry.dayKey == todayKey {
             let counted: Bool
-            if entry.syncID == nil || entry.acknowledgedAt == nil {
+            if let id = entry.syncID, used?.watchFoodIDs?.contains(id) == true {
+                counted = false
+            } else if entry.syncID == nil || entry.acknowledgedAt == nil {
                 counted = true
             } else if let used, let acked = entry.acknowledgedAt {
                 counted = used.generatedAt < acked

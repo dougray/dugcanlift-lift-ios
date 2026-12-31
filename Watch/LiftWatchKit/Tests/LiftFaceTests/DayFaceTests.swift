@@ -104,6 +104,62 @@ final class DayFaceTests: XCTestCase {
                              goals: goals).kcal.text, "1,000 / 2,300 kcal")
     }
 
+    // MARK: - Totals that name the watch foods they count
+
+    private func phone(_ kcal: Double, counting ids: [UUID], day: String = "2026-12-29",
+                       at: Date? = nil) -> DayTotals {
+        DayTotals(calories: kcal, protein: 0, carbs: 0, fat: 0, dayKey: day,
+                  generatedAt: at ?? now, watchFoodIDs: ids)
+    }
+
+    func testTotalsThatArriveBeforeTheAcknowledgementDoNotCountTheFoodTwice() {
+        let id = UUID()
+        let food = entry(kcal: 200, syncID: id)   // the acknowledgement has not arrived
+        let face = build(ledger: [food], phone: phone(1200, counting: [id]), goals: goals)
+        XCTAssertEqual(face.kcal.text, "1,200 / 2,300 kcal")
+    }
+
+    func testTheAcknowledgementArrivingAfterwardsChangesNothing() {
+        let id = UUID()
+        let totals = phone(1200, counting: [id])
+        var food = entry(kcal: 200, syncID: id)
+        XCTAssertEqual(build(ledger: [food], phone: totals, goals: goals).kcal.text, "1,200 / 2,300 kcal")
+        food.acknowledgedAt = now.addingTimeInterval(1)
+        XCTAssertEqual(build(ledger: [food], phone: totals, goals: goals).kcal.text, "1,200 / 2,300 kcal")
+    }
+
+    func testAFoodTheTotalsDoNotNameIsStillCountedFromTheLedger() {
+        let named = UUID()
+        let face = build(ledger: [entry(kcal: 200, syncID: named), entry(kcal: 50, syncID: UUID())],
+                         phone: phone(1200, counting: [named]), goals: goals)
+        XCTAssertEqual(face.kcal.text, "1,250 / 2,300 kcal")
+    }
+
+    func testAnOlderPhoneWithoutTheKeyKeepsCountingByTheAcknowledgement() {
+        let id = UUID()
+        let face = build(ledger: [entry(kcal: 200, syncID: id)], phone: phone(1000), goals: goals)
+        XCTAssertEqual(face.kcal.text, "1,200 / 2,300 kcal")
+    }
+
+    func testIdsOnTotalsFromAnotherDayAreIgnored() {
+        let id = UUID()
+        let face = build(ledger: [entry(kcal: 200, syncID: id)],
+                         phone: phone(5000, counting: [id], day: "2026-12-28"), goals: goals)
+        XCTAssertEqual(face.kcal.text, "200 / 2,300 kcal", "the ledger alone")
+    }
+
+    func testAnIdTheLedgerDoesNotHoldChangesNothing() {
+        let face = build(ledger: [entry(kcal: 80, syncID: UUID())],
+                         phone: phone(1000, counting: [UUID()]), goals: goals)
+        XCTAssertEqual(face.kcal.text, "1,080 / 2,300 kcal")
+    }
+
+    func testALibraryFoodIsNeverNamedAndStillCounts() {
+        let face = build(ledger: [entry(kcal: 80, syncID: nil)],
+                         phone: phone(1000, counting: [UUID()]), goals: goals)
+        XCTAssertEqual(face.kcal.text, "1,080 / 2,300 kcal")
+    }
+
     func testStaleLabelOnlyAfterTwoHoursAndOnlyWhenPhoneTotalsAreUsed() {
         let fresh = build(phone: phone(100, at: now.addingTimeInterval(-7200)), goals: goals)
         XCTAssertNil(fresh.staleLabel, "exactly two hours is not stale")

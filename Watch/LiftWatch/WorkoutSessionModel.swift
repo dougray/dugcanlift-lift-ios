@@ -40,7 +40,11 @@ final class WorkoutSessionModel: ObservableObject {
     /// (`DisplayUnitsContext`), and kept across launches. Pounds until a phone
     /// says otherwise, which is what this always was.
     @Published var unit: WeightUnit = WorkoutSessionModel.storedUnit(DisplayUnitsContext.weightUnitKey, .pounds) {
-        didSet { UserDefaults.standard.set(unit.rawValue, forKey: DisplayUnitsContext.weightUnitKey) }
+        didSet {
+            UserDefaults.standard.set(unit.rawValue, forKey: DisplayUnitsContext.weightUnitKey)
+            // The face prints the prescription in this unit.
+            scheduleFacePublish()
+        }
     }
     /// The phone's mi/km setting, for outdoor distance, pace and elevation.
     @Published var distanceUnit: DistanceUnit = WorkoutSessionModel.storedUnit(DisplayUnitsContext.distanceUnitKey, .miles) {
@@ -55,7 +59,11 @@ final class WorkoutSessionModel: ObservableObject {
     /// Kept on the watch so a free-entry set reads the same way; only the
     /// words change, and every set logged still carries RPE.
     @Published private(set) var showsRIR: Bool = UserDefaults.standard.bool(forKey: WorkoutSessionModel.effortKey) {
-        didSet { UserDefaults.standard.set(showsRIR, forKey: WorkoutSessionModel.effortKey) }
+        didSet {
+            UserDefaults.standard.set(showsRIR, forKey: WorkoutSessionModel.effortKey)
+            // A freestyle set's effort reads RPE or RIR on the face.
+            scheduleFacePublish()
+        }
     }
     static let effortKey = "showsEffortAsRIR"
 

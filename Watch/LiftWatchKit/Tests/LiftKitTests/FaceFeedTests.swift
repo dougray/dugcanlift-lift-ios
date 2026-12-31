@@ -110,4 +110,22 @@ final class FaceFeedTests: XCTestCase {
         XCTAssertEqual(inputs.phone, totals)
         XCTAssertEqual(inputs.steps, .count(5))
     }
+
+    func testARestEndWithFractionsOfASecondIsNotAChangeOnTheNextPublish() {
+        let defaults = suite()
+        let feed = makeFeed(defaults)
+        var changes = 0
+        feed.onChange = { changes += 1 }
+        // The store keeps whole seconds; the session's rest end has fractions.
+        let end = now.addingTimeInterval(90.37)
+        feed.publishWorkout(WorkoutFaceSnapshot(title: "Bench · set 1 of 3", prescription: "185 x 8",
+                                                restEndsAt: end, updatedAt: now))
+        feed.publishWorkout(WorkoutFaceSnapshot(title: "Bench · set 1 of 3", prescription: "185 x 8",
+                                                restEndsAt: end, updatedAt: now.addingTimeInterval(4.2)))
+        XCTAssertEqual(changes, 1, "a complication reload for nothing")
+        // A real move of the rest end still counts.
+        feed.publishWorkout(WorkoutFaceSnapshot(title: "Bench · set 1 of 3", prescription: "185 x 8",
+                                                restEndsAt: end.addingTimeInterval(30), updatedAt: now))
+        XCTAssertEqual(changes, 2)
+    }
 }

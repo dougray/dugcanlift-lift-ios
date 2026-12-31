@@ -50,17 +50,25 @@ public final class FaceFeed: ObservableObject {
     }
 
     /// The running session, or nil when it ends. A new `updatedAt` alone is not a
-    /// change: it would reload the complications for nothing.
+    /// change: it would reload the complications for nothing. Nor is the rest's end
+    /// at a finer grain than the store keeps: the session's end time has fractions
+    /// of a second, what comes back from the App Group has none, and comparing the
+    /// two reloaded the complications on every publish during a rest.
     public func publishWorkout(_ snapshot: WorkoutFaceSnapshot?) {
         let current = inputs.workout
         if current == snapshot { return }
         if var a = current, var b = snapshot {
             a.updatedAt = b.updatedAt
-            b.updatedAt = a.updatedAt
+            a.restEndsAt = a.restEndsAt.map(Self.wholeSecond)
+            b.restEndsAt = b.restEndsAt.map(Self.wholeSecond)
             if a == b { return }
         }
         inputs.setWorkout(snapshot)
         changed()
+    }
+
+    private static func wholeSecond(_ date: Date) -> Date {
+        Date(timeIntervalSince1970: date.timeIntervalSince1970.rounded())
     }
 
     /// A process that was killed mid-workout leaves its snapshot behind; nothing

@@ -23,7 +23,7 @@ struct LiftTodayView: View {
     var body: some View {
         Group {
             if entry.state.mode == .workout, let workout = entry.state.workout {
-                WorkoutLinesView(workout: workout, now: entry.date)
+                WorkoutLinesView(workout: workout, now: entry.date, compact: true)
             } else {
                 DayLinesView(day: entry.state.day, compact: true)
             }

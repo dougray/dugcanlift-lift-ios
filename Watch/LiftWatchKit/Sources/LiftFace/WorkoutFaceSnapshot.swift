@@ -32,3 +32,31 @@ public struct WorkoutFaceSnapshot: Codable, Equatable, Sendable {
         return restEndsAt > date
     }
 }
+
+/// One row of the workout face. The rectangular complication has room for three
+/// lines, and a two-line title, a prescription and a rest made four.
+public enum WorkoutRow: Equatable, Sendable {
+    case title
+    case prescription
+    case rest
+    /// The prescription and the rest countdown side by side, compact slots only.
+    case prescriptionAndRest
+}
+
+extension WorkoutFaceSnapshot {
+    /// The rows to draw at `date`. Compact (a complication) puts the prescription
+    /// and a running rest on one row, so the face is never more than two rows plus
+    /// a title held to one line.
+    public func rows(compact: Bool, at date: Date) -> [WorkoutRow] {
+        var rows: [WorkoutRow] = [.title]
+        let hasPrescription = prescription != nil
+        let isResting = resting(at: date)
+        if compact, hasPrescription, isResting {
+            rows.append(.prescriptionAndRest)
+        } else {
+            if hasPrescription { rows.append(.prescription) }
+            if isResting { rows.append(.rest) }
+        }
+        return rows
+    }
+}

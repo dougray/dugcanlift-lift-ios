@@ -27,9 +27,15 @@ public enum WorkoutFaceBuilder {
             }
         } else {
             title = FaceWords.freestyleTitle(draft.completedSetCount + 1)
-            let last = draft.exercises.flatMap(\.sets)
-                .filter { $0.completedAt != nil }
-                .max { ($0.completedAt ?? .distantPast) < ($1.completedAt ?? .distantPast) }
+            // The set logged most recently, not the last exercise in the list. A tie
+            // falls back to list order, later first: Wear's rule, so both watches
+            // name the same set.
+            let last = draft.exercises.flatMap(\.sets).enumerated()
+                .filter { $0.element.completedAt != nil }
+                .max { a, b in
+                    let (x, y) = (a.element.completedAt ?? .distantPast, b.element.completedAt ?? .distantPast)
+                    return x == y ? a.offset < b.offset : x < y
+                }?.element
             prescription = last?.display(unit: unit, rir: rir)
         }
 

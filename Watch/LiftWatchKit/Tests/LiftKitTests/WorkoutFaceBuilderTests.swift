@@ -64,6 +64,28 @@ final class WorkoutFaceBuilderTests: XCTestCase {
         XCTAssertEqual(face?.prescription, "185 x 8")
     }
 
+    func testFreestyleTieOnTheLogTimeTakesTheLaterSetInTheList() throws {
+        var draft = WorkoutDraft(name: "Free", now: now)
+        let squat = draft.addExercise(refID: "x", name: "Squat", now: now)
+        let press = draft.addExercise(refID: "y", name: "Press", now: now)
+        let first = draft.appendSet(to: squat, weightKg: 100, reps: 8, now: now)!
+        let second = draft.appendSet(to: press, weightKg: 83.9146, reps: 8, now: now)!
+        // Logged in the same second: Wear's rule is list order, later first.
+        draft.completeSet(first, at: now.addingTimeInterval(5))
+        draft.completeSet(second, at: now.addingTimeInterval(5))
+        let face = snapshot(draft: draft)
+        XCTAssertEqual(face?.prescription, "185 x 8")
+    }
+
+    func testFreestyleNumbersTheNextSetFromWhatWasLoggedNotWhatWasStarted() throws {
+        var draft = WorkoutDraft(name: "Free", now: now)
+        let squat = draft.addExercise(refID: "x", name: "Squat", now: now)
+        let done = draft.appendSet(to: squat, weightKg: 100, reps: 8, now: now)!
+        draft.completeSet(done, at: now.addingTimeInterval(1))
+        _ = draft.appendSet(to: squat, weightKg: 100, reps: 8, now: now)   // started, not logged
+        XCTAssertEqual(snapshot(draft: draft)?.title, "Freestyle · set 2")
+    }
+
     func testFreestyleWithNoSetHasNoSecondLine() {
         let face = snapshot()
         XCTAssertEqual(face?.title, "Freestyle · set 1")

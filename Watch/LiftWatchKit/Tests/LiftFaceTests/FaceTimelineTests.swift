@@ -41,6 +41,19 @@ final class FaceTimelineTests: XCTestCase {
         XCTAssertNil(entries.first?.state.day.staleLabel)
     }
 
+    func testARestThatCrossesMidnightStillGetsItsEndEntry() {
+        let now = date(12, 29, 23, 58)
+        let end = date(12, 30, 0, 3)
+        let workout = WorkoutFaceSnapshot(title: "Squat · set 2 of 5", prescription: "225 x 5",
+                                          restEndsAt: end, updatedAt: now)
+        let inputs = FaceInputs(ledger: [], phone: nil, goals: goals, steps: .count(10), stepsEverRead: true,
+                                workout: workout)
+        let entries = FaceTimeline.entries(now: now, calendar: calendar, locale: locale, inputs: inputs)
+        let atEnd = entries.first { $0.date == end }
+        XCTAssertNotNil(atEnd, "without it the countdown counts up on the complication after midnight")
+        XCTAssertNil(atEnd?.state.workout?.restEndsAt)
+    }
+
     func testTheMidnightEntryIsTheNewDay() {
         let now = date(12, 29, 22)
         let today = DayLedger.Entry(food: WatchFood(name: "F", kcal: 900, protein: 0, fat: 0, carbs: 0, fibre: 0),

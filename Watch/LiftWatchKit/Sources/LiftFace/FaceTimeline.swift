@@ -12,10 +12,11 @@ public enum FaceTimeline {
     /// Ascending and de-duplicated: now; the moment a rest ends; the moment the
     /// phone's totals become two hours old (the "as of" label appears); and the
     /// next local midnight, when the day starts over. Nothing after midnight is
-    /// predicted: the phone's next push, or the next launch, will say. The one
-    /// exception is a workout snapshot's expiry, which can fall after midnight: a
-    /// watch app killed mid-workout can never clear it, so the entry that does has
-    /// to be in the schedule.
+    /// predicted: the phone's next push, or the next launch, will say. The two
+    /// exceptions are a rest's end and a workout snapshot's expiry, which can fall
+    /// after midnight: nothing else clears a countdown that would count up, and a
+    /// watch app killed mid-workout can never clear its snapshot, so the entries
+    /// that do have to be in the schedule.
     public static func entries(now: Date, calendar: Calendar = .current, locale: Locale = .current,
                                inputs: FaceInputs) -> [Entry] {
         // The next local midnight by calendar, never now + 86_400: the day of a
@@ -24,7 +25,7 @@ public enum FaceTimeline {
         let midnight = calendar.startOfDay(for: tomorrow)
 
         var dates: [Date] = [now]
-        if let end = inputs.workout?.restEndsAt, end > now, end < midnight { dates.append(end) }
+        if let end = inputs.workout?.restEndsAt, end > now { dates.append(end) }
         if let phone = inputs.phone {
             let stale = phone.generatedAt.addingTimeInterval(DayFaceBuilder.staleAfter + 1)
             if stale > now, stale < midnight { dates.append(stale) }

@@ -77,4 +77,33 @@ final class WatchDayFeedTests: XCTestCase {
         let goals = DayGoals(calories: 1, protein: 1, carbs: 1, fat: 1, steps: 1)
         XCTAssertTrue(WatchDayFeed.needsPush(goals: goals, totals: b, defaults: defaults), "a goal appeared")
     }
+
+    func testTotalsNameTheWatchFoodsTheyAlreadyCount() throws {
+        let context = makeContext()
+        let now = Date.now
+        let ids = [UUID(), UUID()]
+        let named = WatchDayFeed.totals(in: context, today: DayKey.make(from: now), now: now, watchFoodIDs: ids)
+        XCTAssertEqual(named.watchFoodIDs, ids)
+        let none = WatchDayFeed.totals(in: context, today: DayKey.make(from: now), now: now, watchFoodIDs: [])
+        XCTAssertNil(none.watchFoodIDs, "no foods to name: the key is left out, as an older phone leaves it")
+    }
+
+    func testNamingAnotherFoodIsNewsToTheWatch() {
+        let defaults = isolatedDefaults()
+        let a = DayTotals(calories: 1, protein: 1, carbs: 1, fat: 1, dayKey: "2026-12-29",
+                          generatedAt: Date(timeIntervalSince1970: 0))
+        var b = a
+        XCTAssertTrue(WatchDayFeed.needsPush(goals: nil, totals: a, defaults: defaults))
+        b.watchFoodIDs = [UUID()]
+        XCTAssertTrue(WatchDayFeed.needsPush(goals: nil, totals: b, defaults: defaults))
+        XCTAssertFalse(WatchDayFeed.needsPush(goals: nil, totals: b, defaults: defaults))
+    }
+
+    func testReceiptsAreReadNewestLastAndCapped() {
+        let defaults = isolatedDefaults()
+        let ids = (0..<60).map { _ in UUID() }
+        for id in ids { WatchFoodLogReceipts.record(id, in: defaults) }
+        XCTAssertEqual(WatchFoodLogReceipts.recent(limit: 50, in: defaults), Array(ids.suffix(50)))
+        XCTAssertEqual(WatchFoodLogReceipts.recent(in: isolatedDefaults("none")), [])
+    }
 }

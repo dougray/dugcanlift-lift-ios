@@ -20,15 +20,15 @@ struct StepsProvider: TimelineProvider {
 
     /// A sample in the gallery and the face picker; today's real count anywhere else.
     func getSnapshot(in context: Context, completion: @escaping (StepsEntry) -> Void) {
-        if context.isPreview {
-            completion(placeholder(in: context))
-            return
-        }
+        let isPreview = context.isPreview
+        let sample = placeholder(in: context)
         Task {
-            let now = Date()
-            let steps = await StepsToday.current(now: now)
-            let goal = FaceInputStore().goals.flatMap { $0.steps > 0 ? Int($0.steps) : nil }
-            completion(StepsEntry(date: now, steps: steps, goal: goal))
+            completion(await SnapshotSource.resolve(isPreview: isPreview, sample: sample, real: {
+                let now = Date()
+                let steps = await StepsToday.current(now: now)
+                let goal = FaceInputStore().goals.flatMap { $0.steps > 0 ? Int($0.steps) : nil }
+                return StepsEntry(date: now, steps: steps, goal: goal)
+            }))
         }
     }
 

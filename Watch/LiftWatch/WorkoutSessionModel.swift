@@ -13,7 +13,7 @@ import WatchKit
 final class WorkoutSessionModel: ObservableObject {
 
     @Published private(set) var draft: WorkoutDraft? {
-        didSet { scheduleFacePublish() }
+        didSet { facePublisher.draft = draft }
     }
     @Published private(set) var store = WorkoutStore()
     @Published private(set) var outbox = SyncOutbox()
@@ -33,7 +33,7 @@ final class WorkoutSessionModel: ObservableObject {
     @Published var restTimer = RestTimer() {
         didSet {
             scheduleRestAlert()
-            scheduleFacePublish()
+            facePublisher.rest = restTimer
         }
     }
     /// The phone's kg/lb setting, as its application context last carried it
@@ -43,7 +43,7 @@ final class WorkoutSessionModel: ObservableObject {
         didSet {
             UserDefaults.standard.set(unit.rawValue, forKey: DisplayUnitsContext.weightUnitKey)
             // The face prints the prescription in this unit.
-            scheduleFacePublish()
+            facePublisher.unit = unit
         }
     }
     /// The phone's mi/km setting, for outdoor distance, pace and elevation.
@@ -62,7 +62,7 @@ final class WorkoutSessionModel: ObservableObject {
         didSet {
             UserDefaults.standard.set(showsRIR, forKey: WorkoutSessionModel.effortKey)
             // A freestyle set's effort reads RPE or RIR on the face.
-            scheduleFacePublish()
+            facePublisher.rir = showsRIR
         }
     }
     static let effortKey = "showsEffortAsRIR"
@@ -81,7 +81,7 @@ final class WorkoutSessionModel: ObservableObject {
     /// Where the lifter is inside that plan. Non-nil only while a planned
     /// workout is actually being trained.
     @Published private(set) var guided: GuidedSession? {
-        didSet { scheduleFacePublish() }
+        didSet { facePublisher.guided = guided }
     }
     /// What the Now screen says when the set just logged starts no rest:
     /// "Next: Seated Cable Rows" inside a superset round, "Drop set next"
@@ -106,7 +106,10 @@ final class WorkoutSessionModel: ObservableObject {
     private let transport: PhoneSyncTransport
     /// The LIFT Face's ledger and inputs, in the watch's own App Group.
     let faceFeed: FaceFeed
-    private var facePublishPending = false
+    /// Publishes the session to the face whenever the draft, the guided position,
+    /// the rest, the unit or the RIR setting changes; each of those properties
+    /// forwards to the one of the same name.
+    private let facePublisher: WorkoutFacePublisher
     private let foodSnapshotStore: RecentFoodsSnapshotStore
     /// The phone's shopping list, newest push kept on disk. Shown by
     /// `ShoppingListView`; ticks go back through this model's transport.
@@ -121,6 +124,10 @@ final class WorkoutSessionModel: ObservableObject {
          heartRate: LiftingSessionRecorder? = nil,
          faceFeed: FaceFeed = FaceFeed()) {
         self.faceFeed = faceFeed
+        self.facePublisher = WorkoutFacePublisher(
+            feed: faceFeed,
+            unit: WorkoutSessionModel.storedUnit(DisplayUnitsContext.weightUnitKey, .pounds),
+            rir: UserDefaults.standard.bool(forKey: WorkoutSessionModel.effortKey))
         self.transport = transport
         self.foodSnapshotStore = foodSnapshotStore
         self.shoppingList = shoppingList
@@ -547,22 +554,6 @@ final class WorkoutSessionModel: ObservableObject {
         // list alike. The face's own ledger outlives the log above, which
         // forgets the food on export or acknowledgement.
         faceFeed.recordFood(food, grams: grams, loggedAt: loggedAt, syncID: syncID)
-    }
-
-    /// Tells the face what the session looks like now, once per main-actor
-    /// turn however many of the draft, the guided position and the rest timer
-    /// changed together. Complications cannot tick, so what is published is the
-    /// rest's end time, never seconds left.
-    private func scheduleFacePublish() {
-        guard !facePublishPending else { return }
-        facePublishPending = true
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            self.facePublishPending = false
-            self.faceFeed.publishWorkout(
-                WorkoutFaceBuilder.snapshot(draft: self.draft, guided: self.guided, rest: self.restTimer,
-                                            unit: self.unit, rir: self.showsRIR, now: .now))
-        }
     }
 
     private func enqueue(_ event: SyncEnvelope.Event, workoutID: UUID, revision: Int,

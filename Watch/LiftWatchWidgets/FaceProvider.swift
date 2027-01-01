@@ -21,13 +21,12 @@ struct FaceProvider: TimelineProvider {
     /// A sample in the gallery and the face picker; the real day anywhere else, since
     /// that is what the system shows from a snapshot.
     func getSnapshot(in context: Context, completion: @escaping (FaceEntry) -> Void) {
-        if context.isPreview {
-            completion(FaceEntry(date: .now, state: FaceSamples.day))
-            return
-        }
+        let isPreview = context.isPreview
         Task {
-            let entries = await currentEntries(now: Date())
-            completion(entries.first ?? FaceEntry(date: .now, state: FaceSamples.day))
+            completion(await SnapshotSource.resolve(
+                isPreview: isPreview,
+                sample: FaceEntry(date: .now, state: FaceSamples.day),
+                real: { await currentEntries(now: Date()).first }))
         }
     }
 

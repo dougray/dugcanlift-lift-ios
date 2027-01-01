@@ -32,3 +32,21 @@ public enum FaceRedraw {
         return Date(timeIntervalSinceReferenceDate: (t / 60).rounded(.down) * 60 + 60)
     }
 }
+
+/// What the rest line of the workout face says, decided here so a test can read it
+/// and the view only draws it.
+public enum RestLine: Equatable, Sendable {
+    /// The app's own face: the digits "01:12", redrawn each second.
+    case clock(String)
+    /// A complication: the system's own timer text for this end time. It counts by
+    /// itself and cannot be formatted.
+    case systemTimer(until: Date)
+}
+
+extension WorkoutFaceSnapshot {
+    /// nil when no rest is set. `ticks` is the app's face, which redraws each second.
+    public func restLine(ticks: Bool, now: Date) -> RestLine? {
+        guard let end = restEndsAt else { return nil }
+        return ticks ? .clock(RestClock.text(until: end, now: now)) : .systemTimer(until: end)
+    }
+}

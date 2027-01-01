@@ -50,13 +50,12 @@ struct WorkoutLinesView: View {
     }
 
     @ViewBuilder private var restLine: some View {
-        if let end = workout.restEndsAt {
+        if let line = workout.restLine(ticks: ticks, now: now) {
             HStack(spacing: 4) {
                 Text(FaceWords.rest)
-                if ticks {
-                    Text(RestClock.text(until: end, now: now)).monospacedDigit()
-                } else {
-                    Text(end, style: .timer).monospacedDigit()
+                switch line {
+                case .clock(let text): Text(text).monospacedDigit()
+                case .systemTimer(let end): Text(end, style: .timer).monospacedDigit()
                 }
             }
             .font(.caption2)

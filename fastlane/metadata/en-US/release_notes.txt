@@ -29,3 +29,5 @@
 - Drinks are logged and corrected by volume, in ml or fl oz
 - Restoring a backup brings back the right calories for foods of more than one serving
 - LIFT is now in Spanish, on iPhone and Apple Watch
+- Apple Watch: the LIFT face, the first page of the watch app. It shows today's calories against your goal, your protein, carbs and fat, and your steps, and switches to your workout while you train, with your rest counting down. Add the LIFT complications to an Apple Watch face to see the same there
+- Apple Watch: a food you log on the watch is counted once in the day's total, whether your phone or your watch hears about it first

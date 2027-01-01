@@ -1481,7 +1481,14 @@ that repo is Wear OS only now. `Watch/README.md` has the detail.
   seconds left; steps are never a confident zero (`StepsResolver`); a
   `liftwatch://` link never interrupts a recording or a lift
   (`WatchLinkAction`); the extension links `LiftFace` and `LiftSync` only
-  (`FaceTargetsTests`). **Steps and the App Group are new on the privacy page**
+  (`FaceTargetsTests`). The session reaches the face through
+  `WorkoutFacePublisher` (LiftKit): the watch's session model forwards its
+  draft, guided position, rest, kg/lb and RIR setting to the property of the
+  same name, and a change to any of them republishes once. A complication's
+  snapshot is `SnapshotSource.resolve` (a preview is the sample, anything else
+  the real day) and the rest line is `WorkoutFaceSnapshot.restLine` (the app's
+  "01:12", or the end time for the system to count); tests run all three, so
+  do not pin them by reading source files. **Steps and the App Group are new on the privacy page**
   (`dugcanlift-site/app-privacy.md`), and that page changes before this ships.
   Both the watch app and the extension declare `UserDefaults` with reason
   `1C8F.1` (the App Group's defaults) in their own `PrivacyInfo.xcprivacy`;

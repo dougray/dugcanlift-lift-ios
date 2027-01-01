@@ -123,6 +123,41 @@ final class WatchSyncReceiverTests: XCTestCase {
         }
     }
 
+    /// The food the watch logged is named in the totals the phone pushes, so the
+    /// watch never counts it twice when the totals beat the acknowledgement.
+    @MainActor
+    func testTheTotalsAFoodIsInNameThatFood() async throws {
+        let context = makeContext()
+        let wire = Wire()
+        let sut = makeFeedReceiver(context: context, defaults: isolatedDefaults(), wire: wire)
+        let envelope = foodLoggedEnvelope()
+
+        let handled = await sut.handle(envelope)
+
+        XCTAssertTrue(handled)
+        let totals = try XCTUnwrap(wire.contexts.last.flatMap { DayFeedContext.totals(in: $0) })
+        XCTAssertEqual(totals.watchFoodIDs, [envelope.workoutID])
+        // Totals first, then the acknowledgement: the order that was already kept.
+        let contextAt = try XCTUnwrap(wire.log.lastIndex { if case .context = $0 { return true } else { return false } })
+        let ackAt = try XCTUnwrap(wire.log.lastIndex {
+            if case .envelope(let e) = $0 { return e.event == .workoutSyncAck } else { return false } })
+        XCTAssertLessThan(contextAt, ackAt)
+    }
+
+    @MainActor
+    func testAPushForAnotherReasonStillNamesTheFoodsAlreadyStored() async throws {
+        let context = makeContext()
+        let wire = Wire()
+        let sut = makeFeedReceiver(context: context, defaults: isolatedDefaults(), wire: wire)
+        let envelope = foodLoggedEnvelope()
+        _ = await sut.handle(envelope)
+
+        XCTAssertTrue(sut.pushDayFeedIfChanged(force: true))
+
+        let totals = try XCTUnwrap(wire.contexts.last.flatMap { DayFeedContext.totals(in: $0) })
+        XCTAssertEqual(totals.watchFoodIDs, [envelope.workoutID])
+    }
+
     @MainActor
     func testASaveThatChangesNothingPushesNothing() throws {
         let context = makeContext()

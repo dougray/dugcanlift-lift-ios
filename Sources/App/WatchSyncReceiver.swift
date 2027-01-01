@@ -185,11 +185,19 @@ final class WatchSyncReceiver: NSObject, WCSessionDelegate {
         guard canPushContext else { return false }
         let now = Date.now
         let changed = WatchDayFeed.needsPush(goals: WatchDayFeed.goals(defaults: defaults),
-                                             totals: WatchDayFeed.totals(in: context, today: today, now: now),
+                                             totals: WatchDayFeed.totals(in: context, today: today, now: now,
+                                                                         watchFoodIDs: storedWatchFoodIDs()),
                                              defaults: defaults)
         guard force || changed else { return false }
         pushRecentFoodsSnapshot(stamp: now, today: today)
         return true
+    }
+
+    /// The watch-logged foods this phone has stored, newest last, as many as the
+    /// watch could still be waiting to hear about. The totals name them so a watch
+    /// that gets the totals before the acknowledgement does not count a food twice.
+    private func storedWatchFoodIDs() -> [UUID] {
+        WatchFoodLogReceipts.recent(in: defaults)
     }
 
     private var canPushContext: Bool {
@@ -484,7 +492,8 @@ final class WatchSyncReceiver: NSObject, WCSessionDelegate {
         // of `stamp`. Recording the hash here keeps a push from any trigger
         // from being followed by a duplicate when the store next saves.
         let goals = WatchDayFeed.goals(defaults: defaults)
-        let totals = WatchDayFeed.totals(in: context, today: today, now: stamp)
+        let totals = WatchDayFeed.totals(in: context, today: today, now: stamp,
+                                         watchFoodIDs: storedWatchFoodIDs())
         _ = WatchDayFeed.needsPush(goals: goals, totals: totals, defaults: defaults)
         guard let withDay = try? DayFeedContext.adding(goals: goals, totals: totals, to: withUnits) else { return }
         if let contextSender {
@@ -558,6 +567,13 @@ enum WatchFoodLogReceipts {
 
     static func contains(_ id: UUID, in defaults: UserDefaults = .standard) -> Bool {
         (defaults.stringArray(forKey: defaultsKey) ?? []).contains(id.uuidString)
+    }
+
+    /// The newest stored ids, oldest first. What the day's totals name for the
+    /// watch: fifty cover any food it has not yet heard acknowledged, and keep
+    /// the application context small.
+    static func recent(limit: Int = 50, in defaults: UserDefaults = .standard) -> [UUID] {
+        (defaults.stringArray(forKey: defaultsKey) ?? []).suffix(limit).compactMap(UUID.init(uuidString:))
     }
 
     static func record(_ id: UUID, in defaults: UserDefaults = .standard) {

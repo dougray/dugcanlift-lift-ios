@@ -1472,7 +1472,10 @@ that repo is Wear OS only now. `Watch/README.md` has the detail.
   with). The watch keeps a 7-day ledger of what it logged itself
   (`DayLedger`, never touched by export, acknowledge or clear; acknowledge
   marks, never deletes) and shows the phone's total plus what the phone has not
-  counted. `LiftFace` in `LiftWatchKit` holds the rules with no view in it;
+  counted. The totals also carry `watchFoodIDs`, the watch foods the phone has
+  stored (`WatchFoodLogReceipts.recent`, the newest 50), so a food is never
+  counted twice when the totals reach the watch before the acknowledgement;
+  the key is optional both ways (`DayTotalsReconciler`). `LiftFace` in `LiftWatchKit` holds the rules with no view in it;
   `Watch/FaceShared` holds the lines both targets draw. Rules to keep: a total
   over two hours old says "as of h:mm"; rest travels as an end time, never
   seconds left; steps are never a confident zero (`StepsResolver`); a

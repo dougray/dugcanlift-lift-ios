@@ -31,15 +31,18 @@ enum WatchDayFeed {
     }
 
     /// Today's food as Home adds it up, stamped `now`. Summed unrounded: the
-    /// watch truncates, as Home does.
+    /// watch truncates, as Home does. `watchFoodIDs` names the watch-logged
+    /// foods this phone has stored, which these totals therefore include; empty
+    /// leaves the key out.
     @MainActor
     static func totals(in context: ModelContext, today: String = DayKey.today,
-                       now: Date = .now) -> DayTotals {
+                       now: Date = .now, watchFoodIDs: [UUID] = []) -> DayTotals {
         let entries = (try? context.fetch(FetchDescriptor<FoodEntry>(
             predicate: #Predicate { $0.dayKey == today }))) ?? []
         let sum = entries.totalNutrition
         return DayTotals(calories: sum.calories, protein: sum.proteinG, carbs: sum.carbsG,
-                         fat: sum.fatG, dayKey: today, generatedAt: now)
+                         fat: sum.fatG, dayKey: today, generatedAt: now,
+                         watchFoodIDs: watchFoodIDs.isEmpty ? nil : watchFoodIDs)
     }
 
     /// Whether this day differs from the last one pushed, recording it when it
@@ -56,6 +59,7 @@ enum WatchDayFeed {
         var goals: DayGoals?
         var calories, protein, carbs, fat: Double
         var dayKey: String
+        var watchFoodIDs: [UUID]?
     }
 
     private static func contentHash(goals: DayGoals?, totals: DayTotals) -> String {
@@ -63,7 +67,8 @@ enum WatchDayFeed {
         encoder.outputFormatting = .sortedKeys
         let data = (try? encoder.encode(Hashed(goals: goals, calories: totals.calories,
                                                protein: totals.protein, carbs: totals.carbs,
-                                               fat: totals.fat, dayKey: totals.dayKey))) ?? Data()
+                                               fat: totals.fat, dayKey: totals.dayKey,
+                                               watchFoodIDs: totals.watchFoodIDs))) ?? Data()
         return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 }
